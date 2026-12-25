@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Point;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Handler;
@@ -584,6 +585,15 @@ public final class TouchOverlay {
             @Override
             public void closeEditor() {
                 closeFront();
+            }
+
+            @Override
+            public Point screenSize() {
+                return null;
+            }
+
+            @Override
+            public void turnScreen() {
             }
         });
         bringUp(editor);

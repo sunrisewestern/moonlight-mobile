@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 import android.app.Application;
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.Point;
 import android.view.ContextThemeWrapper;
 import android.view.View;
 import android.widget.ScrollView;
@@ -66,6 +67,15 @@ public class LayoutEditorViewTest {
             @Override
             public void closeEditor() {
                 closed = true;
+            }
+
+            @Override
+            public Point screenSize() {
+                return null;
+            }
+
+            @Override
+            public void turnScreen() {
             }
         });
         layOut();

@@ -13,6 +13,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import com.limelight.R;
 
@@ -33,14 +34,21 @@ final class SnipView extends FrameLayout {
         frame = new Frame();
         addView(frame);
 
-        LinearLayout bar = ui.row();
+        LinearLayout buttons = ui.row();
+        ui.addToRow(buttons, ui.iconButton("minus-thick", R.string.touch_decrease, () -> frame.resize(1 / 1.04f)), 0);
+        ui.addToRow(buttons, ui.iconButton("plus-thick", R.string.touch_increase, () -> frame.resize(1.04f)), 0);
+        ui.addToRow(buttons, ui.button(android.R.string.cancel, false, onCancel), 0);
+        ui.addToRow(buttons, ui.button(R.string.touch_snip_use, true, () -> onCut.accept(frame.cut())), 0);
+        TextView hint = ui.hint(R.string.touch_snip_hint);
+        hint.setGravity(Gravity.CENTER_VERTICAL);
+        hint.setMinHeight(ui.dp(38));
+        FlowLayout flow = ui.flow(); // two lines on an upright screen
+        flow.addView(hint);
+        flow.addView(buttons);
+        FrameLayout bar = new FrameLayout(ui.context);
         bar.setBackground(ui.shape(Ui.PANEL, 14));
         bar.setPadding(ui.dp(12), ui.dp(8), ui.dp(10), ui.dp(8));
-        ui.addToRow(bar, ui.hint(R.string.touch_snip_hint), 0);
-        ui.addToRow(bar, ui.iconButton("minus-thick", R.string.touch_decrease, () -> frame.resize(1 / 1.04f)), 0);
-        ui.addToRow(bar, ui.iconButton("plus-thick", R.string.touch_increase, () -> frame.resize(1.04f)), 0);
-        ui.addToRow(bar, ui.button(android.R.string.cancel, false, onCancel), 0);
-        ui.addToRow(bar, ui.button(R.string.touch_snip_use, true, () -> onCut.accept(frame.cut())), 0);
+        bar.addView(flow, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         LayoutParams params = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         params.topMargin = ui.dp(10);

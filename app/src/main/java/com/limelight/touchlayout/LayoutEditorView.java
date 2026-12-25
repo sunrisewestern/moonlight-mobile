@@ -6,6 +6,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.DashPathEffect;
 import android.graphics.Paint;
+import android.graphics.Point;
 import android.graphics.RectF;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -34,6 +35,9 @@ import java.util.Set;
 /**
  * Visual editor for a layout. Every control is moved, sized and configured on its own; several can
  * be selected to change them together. It is used on top of the stream and in its own activity.
+ * <p>
+ * The board, on which the controls are, usually fills the editor, with the settings on top of it. If the
+ * activity is upright, the board shows the lying screen at the top and the settings are below it.
  */
 final class LayoutEditorView extends FrameLayout {
     interface Host {
@@ -47,10 +51,23 @@ final class LayoutEditorView extends FrameLayout {
         void importPictures(Runnable onImported);
 
         void closeEditor();
+
+        /**
+         * The size of the lying screen that the layout is for, or null if the editor is on top of the
+         * stream and the layout is for exactly the area that it covers.
+         */
+        Point screenSize();
+
+        /** Changes between the lying and the upright editor. Only used if there is a screen size. */
+        void turnScreen();
     }
 
     private static final int MAX_HISTORY = 80;
     private static final float NEW_BUTTON_SIZE = 0.15f;
+    /** The rows above and below the board on an upright screen. */
+    private static final int UPRIGHT_ROW_DP = 54;
+    /** The part of an upright screen that the board may take. The rest is for the settings. */
+    private static final float UPRIGHT_BOARD_HEIGHT = 0.5f;
 
     private final LayoutStore store;
     private final TouchLayout layout;
@@ -66,8 +83,15 @@ final class LayoutEditorView extends FrameLayout {
     private boolean selectingSeveral;
 
     private final Board board;
-    private final HorizontalScrollView toolbar;
+    /** Whether this is the editor's own activity, without a stream behind it. */
+    private final boolean ownScreen;
+    private Bitmap background;
+    private boolean upright;
+    private HorizontalScrollView toolbar;
     private boolean toolbarMovedByUser;
+    /** The row above the board of the upright editor. */
+    private View titleBar;
+    private TextView title;
     private TextView pageButton;
     private ImageView undoButton, redoButton, severalButton;
     private View panel;
@@ -89,19 +113,24 @@ final class LayoutEditorView extends FrameLayout {
         renderer = new ElementRenderer(icons);
         history.add(LayoutStore.snapshot(layout));
 
+        ownScreen = host.screenSize() != null;
         board = new Board(context);
-        addView(board);
-        toolbar = createToolbar();
-        addView(toolbar, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT,
+        addView(board, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT,
                 Gravity.TOP | Gravity.CENTER_HORIZONTAL));
-        updateToolbar();
+        showToolbar();
+    }
+
+    /** Shows a picture of the game behind the controls. */
+    void setBackgroundPicture(Bitmap picture) {
+        background = picture;
+        board.invalidate();
     }
 
     /** Closes whatever is open. Returns false if that was the editor itself. */
     boolean onBackPressed() {
         if (picker != null) {
             closePicker();
-        } else if (!selection.isEmpty() || showingLayoutSettings) {
+        } else if (!selection.isEmpty() || (showingLayoutSettings && !upright)) {
             select(null);
         } else {
             host.closeEditor();
@@ -111,10 +140,33 @@ final class LayoutEditorView extends FrameLayout {
     }
 
     @Override
-    protected void onSizeChanged(int w, int h, int oldW, int oldH) {
-        super.onSizeChanged(w, h, oldW, oldH);
-        geometry = new LayoutGeometry(w, h);
-        post(this::showPanel);
+    protected void onMeasure(int widthSpec, int heightSpec) {
+        arrange(MeasureSpec.getSize(widthSpec), MeasureSpec.getSize(heightSpec));
+        super.onMeasure(widthSpec, heightSpec);
+    }
+
+    /** Chooses the place of the board. */
+    private void arrange(int width, int height) {
+        Point screen = height > width ? host.screenSize() : null;
+        LayoutParams params = (LayoutParams) board.getLayoutParams();
+        if (screen != null) {
+            float scale = Math.min((float) width / screen.x, height * UPRIGHT_BOARD_HEIGHT / screen.y);
+            params.width = Math.round(screen.x * scale);
+            params.height = Math.round(screen.y * scale);
+            params.topMargin = ui.dp(UPRIGHT_ROW_DP);
+        } else {
+            params.width = params.height = LayoutParams.MATCH_PARENT;
+            params.topMargin = 0;
+        }
+        if (upright != (screen != null)) {
+            upright = screen != null;
+            setBackgroundColor(upright ? Ui.PANEL : 0);
+            showToolbar();
+            placePicker();
+        }
+        if (upright) {
+            ((LayoutParams) toolbar.getLayoutParams()).topMargin = params.topMargin + params.height;
+        }
     }
 
     // History
@@ -172,12 +224,42 @@ final class LayoutEditorView extends FrameLayout {
 
     // Toolbar
 
-    @SuppressLint("ClickableViewAccessibility")
-    private HorizontalScrollView createToolbar() {
+    /** Creates the buttons for the current arrangement. */
+    private void showToolbar() {
+        removeView(toolbar);
+        removeView(titleBar);
+        toolbarMovedByUser = false;
+        titleBar = title = null;
         LinearLayout bar = ui.row();
-        bar.setBackground(ui.shape(Ui.PANEL, 14));
-        bar.setPadding(ui.dp(6), ui.dp(6), ui.dp(8), ui.dp(6));
+        toolbar = new HorizontalScrollView(getContext());
+        toolbar.setHorizontalScrollBarEnabled(false);
+        toolbar.addView(bar);
+        if (upright) {
+            LinearLayout top = ui.row();
+            top.setPadding(ui.dp(14), 0, ui.dp(8), 0);
+            title = ui.addToRow(top, ui.heading(""), 1);
+            addCommonButtons(top);
+            titleBar = top;
+            addView(titleBar, 1, new LayoutParams(LayoutParams.MATCH_PARENT, ui.dp(UPRIGHT_ROW_DP), Gravity.TOP));
+            bar.setPadding(ui.dp(8), 0, ui.dp(8), 0);
+            addEditingButtons(bar);
+            addView(toolbar, 1, new LayoutParams(LayoutParams.WRAP_CONTENT, ui.dp(UPRIGHT_ROW_DP),
+                    Gravity.TOP | Gravity.CENTER_HORIZONTAL));
+        } else {
+            bar.setBackground(ui.shape(Ui.PANEL, 14));
+            bar.setPadding(ui.dp(6), ui.dp(6), ui.dp(8), ui.dp(6));
+            addGrip(bar);
+            addEditingButtons(bar);
+            addCommonButtons(bar);
+            toolbar.setPadding(ui.dp(4), ui.dp(6), ui.dp(4), ui.dp(6));
+            addView(toolbar, 1, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT,
+                    Gravity.TOP | Gravity.CENTER_HORIZONTAL));
+        }
+        updateToolbar();
+    }
 
+    @SuppressLint("ClickableViewAccessibility")
+    private void addGrip(LinearLayout bar) {
         ImageView grip = ui.iconButton("drag", R.string.touch_move_toolbar, () -> {
         });
         grip.setBackground(null);
@@ -200,7 +282,9 @@ final class LayoutEditorView extends FrameLayout {
             return true;
         });
         ui.addToRow(bar, grip, 0);
+    }
 
+    private void addEditingButtons(LinearLayout bar) {
         pageButton = ui.addToRow(bar, ui.chip("", false, () -> {
             menuPage = !menuPage;
             select(null);
@@ -218,19 +302,23 @@ final class LayoutEditorView extends FrameLayout {
         undoButton = ui.addToRow(bar, ui.iconButton("undo", R.string.touch_undo, () -> goTo(historyPosition - 1)), 0);
         redoButton = ui.addToRow(bar, ui.iconButton("redo", R.string.touch_redo, () -> goTo(historyPosition + 1)), 0);
         ui.addToRow(bar, ui.iconButton("tune-variant", R.string.touch_layout_settings, () -> {
+            if (upright) { // always shown if nothing is selected
+                select(null);
+                return;
+            }
             selection.clear();
             showingLayoutSettings = !showingLayoutSettings;
             board.invalidate();
             showPanel();
         }), 0);
+    }
+
+    private void addCommonButtons(LinearLayout bar) {
+        if (ownScreen) {
+            ui.addToRow(bar, ui.iconButton("screen-rotation", R.string.touch_turn_screen, host::turnScreen), 0);
+        }
         ui.addToRow(bar, ui.button(R.string.ai_short, false, this::openAssistant), 0);
         ui.addToRow(bar, ui.button(R.string.touch_done, true, host::closeEditor), 0);
-
-        HorizontalScrollView scroll = new HorizontalScrollView(getContext());
-        scroll.setHorizontalScrollBarEnabled(false);
-        scroll.setPadding(ui.dp(4), ui.dp(6), ui.dp(4), ui.dp(6));
-        scroll.addView(bar);
-        return scroll;
     }
 
     private void openAssistant() {
@@ -261,6 +349,9 @@ final class LayoutEditorView extends FrameLayout {
     }
 
     private void updateToolbar() {
+        if (title != null) {
+            title.setText(layout.name);
+        }
         pageButton.setText(menuPage ? R.string.touch_page_menu : R.string.touch_page_combat);
         setAvailable(undoButton, historyPosition > 0);
         setAvailable(redoButton, historyPosition < history.size() - 1);
@@ -275,7 +366,7 @@ final class LayoutEditorView extends FrameLayout {
 
     /** Keeps the toolbar beside the panel, and at the lower edge if it would cover the selected control. */
     private void placeToolbar() {
-        if (toolbarMovedByUser) {
+        if (toolbarMovedByUser || upright) {
             return;
         }
         // Centred in what the panel leaves over; the toolbar can be scrolled if that is too narrow
@@ -310,13 +401,16 @@ final class LayoutEditorView extends FrameLayout {
 
     /** Hides the panels while something is dragged, so that it can be placed anywhere. */
     private void setPanelsVisible(boolean visible) {
+        if (upright) {
+            return; // they do not cover the board
+        }
         toolbar.setVisibility(visible ? VISIBLE : INVISIBLE);
         if (panel != null) {
             panel.setVisibility(visible ? VISIBLE : INVISIBLE);
         }
     }
 
-    // Side panel
+    // Settings
 
     private void showPanel() {
         List<String> subject = new ArrayList<>();
@@ -331,7 +425,7 @@ final class LayoutEditorView extends FrameLayout {
             panel = null;
         }
         setPanelsVisible(true);
-        if (getWidth() == 0 || (selection.isEmpty() && !showingLayoutSettings)) {
+        if (getWidth() == 0 || (selection.isEmpty() && !showingLayoutSettings && !upright)) {
             placeToolbar();
             return;
         }
@@ -339,6 +433,7 @@ final class LayoutEditorView extends FrameLayout {
         column.setBackground(ui.shape(Ui.PANEL, 16));
         column.setClickable(true);
         LinearLayout header = ui.row();
+        header.setMinimumHeight(ui.dp(56));
         header.setPadding(ui.dp(14), ui.dp(10), ui.dp(10), ui.dp(8));
         LinearLayout content = ui.column();
         content.setPadding(ui.dp(14), 0, ui.dp(14), ui.dp(16));
@@ -351,7 +446,9 @@ final class LayoutEditorView extends FrameLayout {
         } else {
             buildButtonSettings(header, content, selection.get(0));
         }
-        ui.addToRow(header, ui.iconButton("close", R.string.touch_close, () -> select(null)), 0);
+        if (!upright || !selection.isEmpty()) {
+            ui.addToRow(header, ui.iconButton("close", R.string.touch_close, () -> select(null)), 0);
+        }
         ui.add(column, header, 0);
         panelScroll = new ScrollView(getContext());
         panelScroll.addView(content);
@@ -367,7 +464,20 @@ final class LayoutEditorView extends FrameLayout {
             });
         }
 
-        // On the side where it does not cover what is being edited
+        panel = column;
+        LayoutParams params;
+        if (upright) {
+            params = new LayoutParams(Math.min(ui.dp(600), getWidth()), LayoutParams.MATCH_PARENT, Gravity.CENTER_HORIZONTAL);
+            params.topMargin = ((LayoutParams) toolbar.getLayoutParams()).topMargin + ui.dp(UPRIGHT_ROW_DP);
+        } else {
+            params = besideSelection();
+        }
+        addView(panel, picker == null ? getChildCount() : getChildCount() - 1, params);
+        placeToolbar();
+    }
+
+    /** The place of the panel on the side where it does not cover what is being edited. */
+    private LayoutParams besideSelection() {
         if (!selection.isEmpty()) {
             float center = 0;
             for (TouchElement element : selection) {
@@ -378,9 +488,7 @@ final class LayoutEditorView extends FrameLayout {
         LayoutParams params = new LayoutParams(Math.min(ui.dp(304), Math.round(getWidth() * 0.9f)),
                 LayoutParams.MATCH_PARENT, panelOnRight ? Gravity.END : Gravity.START);
         params.setMargins(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8));
-        panel = column;
-        addView(panel, picker == null ? getChildCount() : getChildCount() - 1, params);
-        placeToolbar();
+        return params;
     }
 
     private void refresh() {
@@ -752,6 +860,9 @@ final class LayoutEditorView extends FrameLayout {
 
     private void buildLayoutSettings(LinearLayout header, LinearLayout content) {
         addHeader(header, getContext().getString(R.string.touch_layout_settings), false);
+        if (upright) {
+            ui.add(content, ui.hint(R.string.touch_upright_hint), 0);
+        }
         LinearLayout name = ui.row();
         LinearLayout nameText = ui.column();
         ui.add(nameText, ui.label(R.string.touch_layout_name), 0);
@@ -764,7 +875,7 @@ final class LayoutEditorView extends FrameLayout {
                         refresh();
                     }
                 })), 0);
-        ui.add(content, name, 0);
+        ui.add(content, name, upright ? 14 : 0);
         ui.add(content, ui.slider(R.string.touch_opacity_all, 0.05f, 1, 0.05f, layout.opacity, LayoutEditorView::percent, value -> {
             layout.opacity = value;
             board.invalidate();
@@ -959,9 +1070,17 @@ final class LayoutEditorView extends FrameLayout {
     private void openPicker(View view) {
         closePicker();
         picker = view;
-        LayoutParams params = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
-        params.setMargins(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10));
-        addView(view, params);
+        addView(view, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        placePicker();
+    }
+
+    /** On an upright screen a margin would only show parts of the buttons below. */
+    private void placePicker() {
+        if (picker != null && !(picker instanceof SnipView)) {
+            int margin = upright ? 0 : ui.dp(10);
+            ((LayoutParams) picker.getLayoutParams()).setMargins(margin, margin, margin, margin);
+            picker.setBackground(ui.shape(Ui.PANEL, upright ? 0 : 16));
+        }
     }
 
     private void closePicker() {
@@ -1046,6 +1165,7 @@ final class LayoutEditorView extends FrameLayout {
     private final class Board extends View {
         private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint picture = new Paint(Paint.FILTER_BITMAP_FLAG);
         private final int touchSlop;
 
         private Mode mode = Mode.NONE;
@@ -1064,7 +1184,29 @@ final class LayoutEditorView extends FrameLayout {
         }
 
         @Override
+        protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+            super.onSizeChanged(w, h, oldW, oldH);
+            geometry = new LayoutGeometry(w, h);
+            LayoutEditorView.this.post(LayoutEditorView.this::showPanel);
+        }
+
+        /** Fills the board without distorting the picture. */
+        private void drawBackground(Canvas canvas) {
+            canvas.drawColor(0xFF1B2027);
+            if (background != null) {
+                float scale = Math.max((float) getWidth() / background.getWidth(), (float) getHeight() / background.getHeight());
+                float width = background.getWidth() * scale, height = background.getHeight() * scale;
+                RectF place = new RectF(0, 0, width, height);
+                place.offset((getWidth() - width) / 2, (getHeight() - height) / 2);
+                canvas.drawBitmap(background, null, place, picture);
+            }
+        }
+
+        @Override
         protected void onDraw(Canvas canvas) {
+            if (ownScreen) {
+                drawBackground(canvas);
+            }
             canvas.drawColor(0x66000000);
             List<TouchElement> elements = layout.visible(menuPage);
             for (int pass = 0; pass < 2; pass++) {
@@ -1115,9 +1257,10 @@ final class LayoutEditorView extends FrameLayout {
             canvas.drawRoundRect(box, ui.dp(10), ui.dp(10), line);
             if (selection.size() == 1) {
                 float[] handle = handle(e);
+                float radius = Math.max(ui.dp(6), Math.min(ui.dp(10), 0.3f * Math.min(geometry.width(e), geometry.height(e))));
                 fill.setColor(Ui.ACCENT);
-                canvas.drawCircle(handle[0], handle[1], ui.dp(10), fill);
-                renderer.drawGlyph(canvas, ui.icons.glyph("glyph:arrow-expand-all"), handle[0], handle[1], ui.dp(13),
+                canvas.drawCircle(handle[0], handle[1], radius, fill);
+                renderer.drawGlyph(canvas, ui.icons.glyph("glyph:arrow-expand-all"), handle[0], handle[1], radius * 1.3f,
                         Ui.ON_ACCENT, 1);
             }
         }
@@ -1189,8 +1332,11 @@ final class LayoutEditorView extends FrameLayout {
             mode = Mode.TAP;
             grabbed = null;
             if (selection.size() == 1) {
-                float[] handle = handle(selection.get(0));
-                if (Math.hypot(x - handle[0], y - handle[1]) < ui.dp(22)) {
+                TouchElement e = selection.get(0);
+                float[] handle = handle(e);
+                // On a small control most of the space has to remain for moving it
+                double reach = Math.min(ui.dp(22), 0.6 * Math.hypot(geometry.centerX(e) - handle[0], geometry.centerY(e) - handle[1]));
+                if (Math.hypot(x - handle[0], y - handle[1]) < reach) {
                     mode = Mode.RESIZE;
                     remember();
                     return;
@@ -1288,7 +1434,7 @@ final class LayoutEditorView extends FrameLayout {
         }
 
         private Float snap(float position, boolean horizontal) {
-            float best = ui.dp(4);
+            float best = Math.min(ui.dp(4), 0.012f * geometry.unit);
             Float result = null;
             float middle = (horizontal ? getWidth() : getHeight()) / 2f;
             if (Math.abs(position - middle) < best) {

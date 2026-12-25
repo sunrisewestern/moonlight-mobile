@@ -14,7 +14,7 @@ SETS = {
     "move": "run-fast run walk exit-run debug-step-over chevron-double-right chevron-triple-right chevron-triple-up feather arrow-all rotate-3d-variant arrow-up-bold arrow-down-bold arrow-left-bold arrow-right-bold",
     "ui": "map map-legend compass-rose bag-personal sack treasure-chest account door-open gate-open swap-horizontal-bold sync refresh menu cog book-open-variant keyboard mouse mouse-left-click mouse-right-click mouse-scroll-wheel mouse-move-up mouse-move-down cursor-default-click gesture-tap chat magnify-plus hand-pointing-up check-bold close-thick plus-thick minus-thick store hammer-wrench home microsoft-xbox-controller microsoft-xbox-controller-menu microsoft-xbox-controller-view star",
     # Only for the app's own buttons, not offered in the icon list
-    "app": "undo redo delete content-copy check close plus pencil drag dots-vertical chevron-left chevron-right chevron-up chevron-down crop image-plus image-off-outline export-variant import selection-multiple tune-variant eye-off pan arrow-expand-all",
+    "app": "undo redo delete content-copy check close plus pencil drag dots-vertical chevron-left chevron-right chevron-up chevron-down crop image-plus image-off-outline export-variant import selection-multiple tune-variant eye-off pan arrow-expand-all screen-rotation",
 }
 HEADER = """# Icons for touch controls: category<TAB>name<TAB>path on a 24x24 grid.
 # From Material Design Icons 7.4.47 by Pictogrammers (https://pictogrammers.com), Apache License 2.0

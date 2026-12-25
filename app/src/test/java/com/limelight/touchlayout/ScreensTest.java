@@ -357,4 +357,51 @@ public class ScreensTest {
         assertTrue(!activity.isFinishing());
         save(activity.getWindow().getDecorView(), "editor_activity");
     }
+
+    private static void clickIn(View view, String text) {
+        View found = TestApp.find(view, text);
+        assertNotNull(text, found);
+        found.performClick();
+        TestApp.runMainThread(100);
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w412dp-h915dp-port-420dpi")
+    public void editorUpright() throws IOException {
+        dressUp();
+        LayoutEditorActivity activity = Robolectric.buildActivity(LayoutEditorActivity.class,
+                LayoutEditorActivity.intent(context, layout)).setup().get();
+        TestApp.runMainThread(100);
+        View window = activity.getWindow().getDecorView();
+        save(window, "editor_upright_overview");
+        Bitmap game = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888);
+        drawScene(new Canvas(game));
+        LayoutEditorView editor = TestApp.find(window, LayoutEditorView.class);
+        editor.setBackgroundPicture(game);
+        View board = editor.getChildAt(0);
+        LayoutGeometry geometry = new LayoutGeometry(board.getWidth(), board.getHeight());
+        TouchElement skill = find("pad:a");
+        new Fingers(board).tap(geometry.centerX(skill), geometry.centerY(skill));
+        TestApp.runMainThread(100);
+        save(window, "editor_upright");
+        clickIn(window, context.getString(R.string.touch_mapping) + ": " + context.getString(R.string.touch_change));
+        save(window, "editor_upright_mapping");
+        editor.onBackPressed();
+        clickIn(window, context.getString(R.string.touch_choose_icon));
+        clickIn(window, context.getString(R.string.touch_icons_mine));
+        save(window, "editor_upright_icons");
+        editor.onBackPressed();
+        clickIn(window, context.getString(R.string.touch_add));
+        clickIn(window, "LT");
+        clickIn(window, "X");
+        save(window, "editor_upright_add");
+        editor.onBackPressed();
+
+        SnipView snip = new SnipView(new Ui(activity), game, () -> {
+        }, picture -> {
+        });
+        editor.addView(snip);
+        TestApp.runMainThread(100);
+        save(window, "snip_upright");
+    }
 }
