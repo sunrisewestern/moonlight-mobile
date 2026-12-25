@@ -1,1 +1,88 @@
-# moonlight-mobile
+# Moonlight Mobile
+
+把 PC 游戏的手柄操作做成手游式触控的 Android 串流客户端，主要为《流放之路 2》（POE2）的手柄模式设计。
+
+基于 [Artemis](https://github.com/ClassicOldSong/moonlight-android)（Moonlight Android 的增强分支）20.2.6，并移植了官方 [Moonlight](https://github.com/moonlight-stream/moonlight-android) 的部分修复。串流功能与它们相同，电脑端使用 [Sunshine](https://github.com/LizardByte/Sunshine) 或 [Apollo](https://github.com/ClassicOldSong/Apollo)。
+
+![设置了图标和名称的 POE2 布局](docs/images/combat.png)
+
+*示意图：背景不是游戏画面，图标是应用内置的。*
+
+## 功能
+
+- **每个按键完全独立**：位置、大小、形状、颜色、透明度、图标、名称、映射都单独设置。十字键是上、下、左、右四个按键，可以拆开放在任何地方。
+- **任意映射**：手柄全部按键（包括背键、触摸板、摇杆方向）、键盘、鼠标、滚轮，以及 `LT+X` 这样的组合键。
+- **按游戏和角色保存**：每个游戏可以有多个角色，每个角色一套布局。串流时自动打开该游戏上次使用的布局，游戏中可随时切换。
+- **POE2 技能图标**：按中文或英文名搜索技能并用作按键图标；也可以从游戏画面里截取，或导入图片和 ZIP 图标包。
+- **手游式操作**：移动摇杆跟随手指出现，按住技能拖动可以瞄准方向，支持松手触发和开关式按键。
+- **战斗页和菜单页**：战斗时屏蔽按键之间的误触；切到菜单页后，直接点画面就是鼠标点击，适合整理背包和天赋树。
+- **可视化编辑**：在串流画面上直接拖动和双指缩放，支持多选、对齐、撤销和重做。
+- **布局可以导出和导入**，包括用到的图片。
+
+| 编辑布局 | 选择图标 |
+| --- | --- |
+| ![编辑布局](docs/images/editor.png) | ![选择图标](docs/images/icons.png) |
+
+## 安装
+
+在 [Actions](https://github.com/sunrisewestern/moonlight-mobile/actions/workflows/build.yml) 里打开最近一次成功的构建，下载 `arm64-v8a` 的 APK（需要登录 GitHub）。近几年的手机都用这个版本。支持 Android 5.0 以上，从画面截取图标需要 Android 7.0 以上。
+
+本应用使用独立的应用 ID，可以和 Moonlight、Artemis 同时安装。
+
+## POE2 快速上手
+
+1. 电脑上安装并配对 Sunshine 或 Apollo，把 POE2 添加到应用列表。应用名称包含“Path of Exile 2”“POE2”或“流放之路2”时，会自动使用 POE2 布局。用其他名称时，在应用列表里长按该应用，选择“触控布局…”。
+2. 串流前打开 **设置 → 屏幕控制按钮设置 → 触控布局**，点“导入 POE2 技能图标”。
+3. 开始串流。游戏检测到手柄后会进入手柄模式。
+4. 点左上角的齿轮打开布局面板，再点“编辑布局”。点一个按键就能换图标、改映射或拖动位置。
+5. 为新角色点“新建角色”，会复制当前布局，之后两套互不影响。
+
+### POE2 预设的键位
+
+| 按键 | 作用 |
+| --- | --- |
+| 左侧区域 | 移动（左摇杆） |
+| RB | 普通攻击 |
+| A、X、Y、RT | 第一组技能 |
+| LT + A、X、Y、RB、RT | 第二组技能 |
+| B | 翻滚 |
+| ← / → | 生命药剂 / 魔力药剂 |
+| ↓ | 地图 |
+| Menu / View | 菜单和背包 / 查看并修改键位 |
+
+这些键位整理自社区资料，尚未在 1.0 正式版里逐个核对。如果和你的游戏不同，在编辑器里改映射，或在游戏里改键位即可。
+
+技能按键默认开启“按住拖动瞄准”：按下立即施放，拖动时用右摇杆控制方向。想先瞄准再施放，把“触发方式”改为“松手触发”。
+
+### 关于游戏规则
+
+每次触摸只产生一次对应的按键操作，和实体手柄相同。应用不提供连发、宏或自动施放。
+
+### 关于技能图标
+
+技能名称和图标的版权归 Grinding Gear Games 所有，**不包含在本仓库和 APK 里**。点击导入后，应用从社区提取的公开数据（[RePoE](https://github.com/repoe-fork/repoe)、[poe-art](https://github.com/pobredux/poe-art)）下载到你的手机，仅供个人使用。中文名来自游戏的繁体中文数据，简体名称由字形转换得到，与国服译名可能不同；搜索时简体、繁体和英文都可以用。
+
+本项目与 Grinding Gear Games 没有任何关联。
+
+## 构建
+
+需要 JDK 17 或更高版本、Android SDK 36 和 NDK 27.0.12077973。
+
+```sh
+git clone --recursive https://github.com/sunrisewestern/moonlight-mobile
+cd moonlight-mobile
+./gradlew :app:assembleNonRoot_gameRelease      # APK 在 app/build/outputs/apk/
+./gradlew :app:testNonRoot_gameDebugUnitTest    # 测试
+```
+
+`app/signing/shared.keystore` 是公开的签名密钥，只用来保证不同电脑构建的版本可以互相覆盖安装。如果要公开发布，请换成自己的密钥。
+
+触控布局的代码在 [`app/src/main/java/com/limelight/touchlayout`](app/src/main/java/com/limelight/touchlayout)，其余部分尽量保持与 Artemis 一致，方便合并上游更新。
+
+## 许可和致谢
+
+本项目按 [GPLv3](LICENSE.txt) 发布。
+
+- [Moonlight](https://github.com/moonlight-stream/moonlight-android) 和 [Artemis](https://github.com/ClassicOldSong/moonlight-android)：GPLv3
+- 内置图标来自 [Material Design Icons](https://pictogrammers.com/library/mdi/)：Apache 2.0
+- 简繁对照表来自 [OpenCC](https://github.com/BYVoid/OpenCC)：Apache 2.0
