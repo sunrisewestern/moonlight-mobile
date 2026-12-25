@@ -1,0 +1,449 @@
+package com.limelight.touchlayout;
+
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.os.Build;
+import android.text.InputType;
+import android.text.TextUtils;
+import android.view.ContextThemeWrapper;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.SeekBar;
+import android.widget.Switch;
+import android.widget.TextView;
+
+import com.limelight.R;
+
+/** Builds the dark panels shown on top of the stream and in the editor. */
+final class Ui {
+    interface OnValue<T> {
+        void accept(T value);
+    }
+
+    interface Format {
+        String format(float value);
+    }
+
+    static final int ACCENT = 0xFFE8B866;
+    static final int ON_ACCENT = 0xFF1D1508;
+    static final int PANEL = 0xF5161A20;
+    static final int CARD = 0xFF262C36;
+    static final int TEXT = 0xFFECEFF4;
+    static final int MUTED = 0xFF9BA5B4;
+    static final int DANGER = 0xFFF0756F;
+
+    /** Colours offered for controls. */
+    static final int[] COLORS = {
+            0xFFFFFFFF, 0xFFF0625D, 0xFFF2994A, 0xFFF2C94C, 0xFFE8B866, 0xFF7BD15A,
+            0xFF3FC1A5, 0xFF56CCF2, 0xFF5AA9F0, 0xFFB08CF0, 0xFFF07CC0, 0xFF9BA5B4,
+    };
+
+    final Context context;
+    final IconLibrary icons;
+    private final float density;
+
+    Ui(Context context, IconLibrary icons) {
+        this.context = context;
+        this.icons = icons;
+        this.density = context.getResources().getDisplayMetrics().density;
+    }
+
+    int dp(float value) {
+        return Math.round(value * density);
+    }
+
+    // Drawables
+
+    GradientDrawable shape(int color, float radiusDp) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(color);
+        shape.setCornerRadius(radiusDp * density);
+        return shape;
+    }
+
+    private Drawable clickable(int color, float radiusDp) {
+        return new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), shape(color, radiusDp),
+                shape(Color.WHITE, radiusDp));
+    }
+
+    /** One of the app's glyphs as a drawable. */
+    Drawable glyph(String icon, int color) {
+        return new GlyphDrawable(icons.glyph(icon), color);
+    }
+
+    private static final class GlyphDrawable extends Drawable {
+        private final Path path;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        GlyphDrawable(Path path, int color) {
+            this.path = path;
+            paint.setColor(color);
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            if (path == null) {
+                return;
+            }
+            Rect bounds = getBounds();
+            float size = Math.min(bounds.width(), bounds.height());
+            canvas.save();
+            canvas.translate(bounds.exactCenterX() - size / 2, bounds.exactCenterY() - size / 2);
+            canvas.scale(size / IconLibrary.GLYPH_SIZE, size / IconLibrary.GLYPH_SIZE);
+            canvas.drawPath(path, paint);
+            canvas.restore();
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            paint.setAlpha(alpha);
+            invalidateSelf();
+        }
+
+        @Override
+        public void setColorFilter(ColorFilter filter) {
+            paint.setColorFilter(filter);
+            invalidateSelf();
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
+    }
+
+    // Views
+
+    TextView text(CharSequence value, float sp, int color) {
+        TextView view = new TextView(context);
+        view.setText(value);
+        view.setTextSize(sp);
+        view.setTextColor(color);
+        view.setIncludeFontPadding(false);
+        return view;
+    }
+
+    TextView heading(CharSequence value) {
+        TextView view = text(value, 16, TEXT);
+        view.setTypeface(Typeface.DEFAULT_BOLD);
+        view.setSingleLine();
+        view.setEllipsize(TextUtils.TruncateAt.END);
+        return view;
+    }
+
+    TextView hint(int text) {
+        TextView view = text(context.getString(text), 11.5f, MUTED);
+        view.setLineSpacing(0, 1.15f);
+        return view;
+    }
+
+    TextView button(int text, boolean primary, Runnable onClick) {
+        return button(context.getString(text), primary, onClick);
+    }
+
+    TextView button(CharSequence text, boolean primary, Runnable onClick) {
+        TextView view = text(text, 13.5f, primary ? ON_ACCENT : TEXT);
+        view.setTypeface(Typeface.DEFAULT_BOLD);
+        view.setGravity(Gravity.CENTER);
+        view.setBackground(clickable(primary ? ACCENT : CARD, 10));
+        view.setPadding(dp(14), dp(6), dp(14), dp(6));
+        view.setMinHeight(dp(38));
+        view.setOnClickListener(v -> onClick.run());
+        return view;
+    }
+
+    TextView chip(CharSequence text, boolean selected, Runnable onClick) {
+        TextView view = text(text, 13, TEXT);
+        view.setGravity(Gravity.CENTER);
+        view.setPadding(dp(11), dp(5), dp(11), dp(5));
+        view.setMinHeight(dp(34));
+        view.setMinWidth(dp(40));
+        view.setOnClickListener(v -> onClick.run());
+        select(view, selected);
+        return view;
+    }
+
+    void select(TextView chip, boolean selected) {
+        chip.setBackground(clickable(selected ? ACCENT : CARD, 9));
+        chip.setTextColor(selected ? ON_ACCENT : TEXT);
+        chip.setSelected(selected);
+    }
+
+    ImageView iconButton(String glyph, int description, Runnable onClick) {
+        ImageView view = new ImageView(context);
+        view.setImageDrawable(glyph(IconLibrary.GLYPH_PREFIX + glyph, TEXT));
+        view.setBackground(clickable(CARD, 10));
+        view.setPadding(dp(9), dp(9), dp(9), dp(9));
+        view.setContentDescription(context.getString(description));
+        view.setOnClickListener(v -> onClick.run());
+        view.setLayoutParams(new LinearLayout.LayoutParams(dp(38), dp(38)));
+        return view;
+    }
+
+    /** Shows an icon of a control: a glyph in the given colour or a picture. */
+    void showIcon(ImageView view, String icon, int color) {
+        Bitmap picture = icons.picture(icon);
+        if (picture != null) {
+            view.setImageBitmap(picture);
+        } else {
+            view.setImageDrawable(icons.glyph(icon) == null ? null : glyph(icon, color));
+        }
+    }
+
+    LinearLayout column() {
+        LinearLayout layout = new LinearLayout(context);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        return layout;
+    }
+
+    LinearLayout row() {
+        LinearLayout layout = new LinearLayout(context);
+        layout.setGravity(Gravity.CENTER_VERTICAL);
+        return layout;
+    }
+
+    FlowLayout flow() {
+        return new FlowLayout(context, dp(6));
+    }
+
+    /** Adds a full-width child below the previous ones. */
+    <T extends View> T add(LinearLayout column, T child, float marginTop) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(marginTop);
+        column.addView(child, params);
+        return child;
+    }
+
+    /** Adds a child to a row. With a weight it takes the remaining space. */
+    <T extends View> T addToRow(LinearLayout row, T child, float weight) {
+        LinearLayout.LayoutParams params = child.getLayoutParams() instanceof LinearLayout.LayoutParams
+                ? (LinearLayout.LayoutParams) child.getLayoutParams()
+                : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        if (weight > 0) {
+            params.width = 0;
+            params.weight = weight;
+        }
+        if (row.getChildCount() > 0) {
+            params.setMarginStart(dp(6));
+        }
+        row.addView(child, params);
+        return child;
+    }
+
+    TextView label(int text) {
+        return text(context.getString(text), 12.5f, MUTED);
+    }
+
+    /** A labelled value with a slider and buttons for small steps. */
+    View slider(int label, float min, float max, float step, float value, Format format,
+                OnValue<Float> onChange, Runnable onDone) {
+        LinearLayout column = column();
+        LinearLayout header = row();
+        addToRow(header, label(label), 1);
+        TextView number = addToRow(header, text(format.format(value), 12.5f, TEXT), 0);
+        add(column, header, 0);
+
+        int steps = Math.round((max - min) / step);
+        SeekBar bar = new SeekBar(context);
+        bar.setMax(steps);
+        bar.setProgress(Math.round((value - min) / step));
+        bar.setProgressTintList(ColorStateList.valueOf(ACCENT));
+        bar.setProgressBackgroundTintList(ColorStateList.valueOf(0xFF6B7583));
+        bar.setThumbTintList(ColorStateList.valueOf(ACCENT));
+        bar.setPadding(dp(12), dp(8), dp(12), dp(8));
+        bar.setContentDescription(context.getString(label));
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                float changed = min + progress * step;
+                number.setText(format.format(changed));
+                onChange.accept(changed);
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+                onDone.run();
+            }
+        });
+        LinearLayout controls = row();
+        addToRow(controls, stepButton("minus-thick", R.string.touch_decrease, bar, -1, onDone), 0);
+        addToRow(controls, bar, 1);
+        addToRow(controls, stepButton("plus-thick", R.string.touch_increase, bar, 1, onDone), 0);
+        add(column, controls, 2);
+        return column;
+    }
+
+    private View stepButton(String glyph, int description, SeekBar bar, int change, Runnable onDone) {
+        ImageView button = iconButton(glyph, description, () -> {
+            bar.setProgress(bar.getProgress() + change);
+            onDone.run();
+        });
+        button.setPadding(dp(8), dp(8), dp(8), dp(8));
+        button.setLayoutParams(new LinearLayout.LayoutParams(dp(30), dp(30)));
+        return button;
+    }
+
+    View toggle(int label, int hint, boolean value, OnValue<Boolean> onChange) {
+        LinearLayout row = row();
+        LinearLayout texts = column();
+        add(texts, text(context.getString(label), 13, TEXT), 0);
+        if (hint != 0) {
+            add(texts, hint(hint), 3);
+        }
+        addToRow(row, texts, 1);
+        Switch view = new Switch(context);
+        view.setChecked(value);
+        view.setContentDescription(context.getString(label));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            int[][] states = {{android.R.attr.state_checked}, {}};
+            view.setThumbTintList(new ColorStateList(states, new int[]{ACCENT, 0xFFC5CCD6}));
+            view.setTrackTintList(new ColorStateList(states, new int[]{ACCENT, 0xFF6B7583}));
+        }
+        view.setOnCheckedChangeListener((button, checked) -> onChange.accept(checked));
+        addToRow(row, view, 0);
+        row.setOnClickListener(v -> view.toggle());
+        return row;
+    }
+
+    /** A labelled group of chips of which one is selected. */
+    View choice(int label, int[] options, int selected, OnValue<Integer> onChange) {
+        LinearLayout column = column();
+        add(column, label(label), 0);
+        FlowLayout flow = flow();
+        for (int i = 0; i < options.length; i++) {
+            final int index = i;
+            flow.addView(chip(context.getString(options[i]), i == selected, () -> {
+                for (int j = 0; j < flow.getChildCount(); j++) {
+                    select((TextView) flow.getChildAt(j), j == index);
+                }
+                onChange.accept(index);
+            }));
+        }
+        add(column, flow, 5);
+        return column;
+    }
+
+    View colors(int label, int selected, OnValue<Integer> onChange) {
+        LinearLayout column = column();
+        add(column, label(label), 0);
+        FlowLayout flow = flow();
+        for (int color : COLORS) {
+            View swatch = new View(context);
+            swatch.setMinimumWidth(dp(34));
+            swatch.setMinimumHeight(dp(34));
+            swatch.setContentDescription(String.format("#%06X", color & 0xFFFFFF));
+            swatch.setBackground(swatch(color, color == selected));
+            swatch.setOnClickListener(v -> {
+                for (int j = 0; j < flow.getChildCount(); j++) {
+                    flow.getChildAt(j).setBackground(swatch(COLORS[j], COLORS[j] == color));
+                }
+                onChange.accept(color);
+            });
+            flow.addView(swatch);
+        }
+        add(column, flow, 5);
+        return column;
+    }
+
+    private Drawable swatch(int color, boolean selected) {
+        return new Drawable() {
+            private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+            @Override
+            public void draw(Canvas canvas) {
+                RectF box = new RectF(getBounds());
+                box.inset(dp(4), dp(4));
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(color);
+                canvas.drawOval(box, paint);
+                if (selected) {
+                    box.inset(-dp(3), -dp(3));
+                    paint.setStyle(Paint.Style.STROKE);
+                    paint.setStrokeWidth(dp(2));
+                    paint.setColor(TEXT);
+                    canvas.drawOval(box, paint);
+                }
+            }
+
+            @Override
+            public void setAlpha(int alpha) {
+            }
+
+            @Override
+            public void setColorFilter(ColorFilter filter) {
+            }
+
+            @Override
+            public int getOpacity() {
+                return PixelFormat.TRANSLUCENT;
+            }
+        };
+    }
+
+    // Dialogs
+
+    AlertDialog.Builder dialog() {
+        return new AlertDialog.Builder(new ContextThemeWrapper(context, R.style.AppTheme));
+    }
+
+    /** Asks for a line of text. */
+    void prompt(int title, String initial, int maxLength, OnValue<String> onText) {
+        AlertDialog.Builder builder = dialog();
+        EditText input = new EditText(builder.getContext());
+        input.setText(initial);
+        input.setSelectAllOnFocus(true);
+        input.setSingleLine();
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(maxLength)});
+        FrameLayout frame = new FrameLayout(context);
+        frame.setPadding(dp(20), dp(8), dp(20), 0);
+        frame.addView(input);
+        AlertDialog dialog = builder.setTitle(title)
+                .setView(frame)
+                .setPositiveButton(android.R.string.ok, (d, which) -> onText.accept(input.getText().toString().trim()))
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+        }
+        input.setOnEditorActionListener((view, action, event) -> {
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+            return true;
+        });
+        dialog.show();
+        input.requestFocus();
+    }
+
+    void confirm(CharSequence message, int action, Runnable onConfirmed) {
+        dialog().setMessage(message)
+                .setPositiveButton(action, (dialog, which) -> onConfirmed.run())
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+}

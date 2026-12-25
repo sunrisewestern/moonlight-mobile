@@ -40,6 +40,9 @@ import com.limelight.nvstream.jni.MoonBridge;
 import com.limelight.preferences.GlPreferences;
 import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.profiles.ProfilesManager;
+import com.limelight.touchlayout.StreamHost;
+import com.limelight.touchlayout.TouchLibrary;
+import com.limelight.touchlayout.TouchOverlay;
 import com.limelight.ui.ExternalControllerView;
 import com.limelight.ui.GameGestures;
 import com.limelight.ui.StreamContainer;
@@ -171,6 +174,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     private ControllerHandler controllerHandler;
     private KeyboardTranslator keyboardTranslator;
     private VirtualController virtualController;
+    private TouchOverlay touchOverlay;
+    private boolean touchOverlayHiddenForPip = false;
+    private int selectedMouseMode = 0;
 
     private KeyBoardController keyBoardController;
 
@@ -395,6 +401,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
 
         onExternelDisplay = currentDisplay.getDisplayId() != Display.DEFAULT_DISPLAY;
+        if (onExternelDisplay) {
+            // On-screen controls would be out of reach
+            prefConfig.onscreenController = false;
+        }
 
         boolean shouldInvertDecoderResolution = false;
 
@@ -1099,9 +1109,26 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     }
 
     private void initVirtualController(){
+        if (!prefConfig.legacyOnscreenControls) {
+            initTouchOverlay();
+            return;
+        }
         virtualController = new VirtualController(controllerHandler, (FrameLayout)rootView, this);
         virtualController.refreshLayout();
         virtualController.show();
+    }
+
+    private void initTouchOverlay() {
+        touchOverlay = new TouchOverlay((FrameLayout)rootView,
+                new StreamHost(this, controllerHandler, streamContainer.getSurfaceView()),
+                TouchLibrary.appKey(getIntent().getStringExtra(EXTRA_PC_UUID), appUUID, appId), appName);
+        updateTouchBlocking();
+        touchOverlay.show();
+    }
+
+    /** The layouts for touch controls, or null if they are not in use. */
+    public TouchOverlay getTouchOverlay() {
+        return touchOverlay != null && touchOverlay.isShown() ? touchOverlay : null;
     }
 
     private void initkeyBoardLayoutController(){
@@ -1133,6 +1160,15 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     //显示隐藏虚拟手柄控制器
     public void toggleVirtualController(){
+        if (touchOverlay != null) {
+            if (touchOverlay.isShown()) {
+                touchOverlay.hide();
+            } else {
+                touchOverlay.show();
+            }
+            prefConfig.onscreenController = touchOverlay.isShown();
+            return;
+        }
         if (virtualController==null) {
             initVirtualController();
             prefConfig.onscreenController=true;
@@ -1225,6 +1261,11 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                     virtualController.hide();
                 }
 
+                if (touchOverlay != null && touchOverlay.isShown()) {
+                    touchOverlay.hide();
+                    touchOverlayHiddenForPip = true;
+                }
+
                 if (keyBoardController != null && keyBoardController.shown) {
                     keyBoardController.hide(true);
                 }
@@ -1261,6 +1302,11 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
                 if (virtualController != null) {
                     virtualController.show();
+                }
+
+                if (touchOverlayHiddenForPip) {
+                    touchOverlayHiddenForPip = false;
+                    touchOverlay.show();
                 }
 
                 if (keyBoardController != null && keyBoardController.shown) {
@@ -1776,6 +1822,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
         if (virtualController != null) {
             virtualController.hide();
+        }
+        if (touchOverlay != null) {
+            touchOverlay.hide();
         }
         if (keyBoardController != null) {
             keyBoardController.hide();
@@ -3723,6 +3772,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
                 updatePipAutoEnter();
 
+                if (touchOverlay != null) {
+                    touchOverlay.connected();
+                }
+
                 // Hide the mouse cursor now after a short delay.
                 // Doing it before dismissing the spinner seems to be undone
                 // when the spinner gets displayed. On Android Q, even now
@@ -4032,6 +4085,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     @Override
     public void onBackPressed() {
+        if (touchOverlay != null && touchOverlay.onBackPressed()) {
+            return;
+        }
         if(prefConfig.enableBackMenu){
             showGameMenu(null);
             return;
@@ -4058,6 +4114,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             Toast.makeText(this, getString(R.string.pan_zoom_mode_disabled), Toast.LENGTH_SHORT).show();
         }
         updateZoomButtonAppearance();
+        updateTouchBlocking();
 
         if (ExternalDisplayControlActivity.instance != null) {
             ExternalDisplayControlActivity.instance.toggleZoomMode(false);
@@ -4212,6 +4269,30 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     }
 
     private void applyMouseMode(int mode) {
+        selectedMouseMode = mode;
+        setMouseMode(mode);
+    }
+
+    /** Uses another mouse mode until {@link #restoreMouseMode} is called. */
+    public void overrideMouseMode(int mode) {
+        if (allowChangeMouseMode) {
+            setMouseMode(mode);
+        }
+    }
+
+    /** Returns to the mouse mode that the user selected. */
+    public void restoreMouseMode() {
+        overrideMouseMode(selectedMouseMode);
+    }
+
+    /** Touches have to reach the picture while it is being moved or if it serves as a trackpad. */
+    private void updateTouchBlocking() {
+        if (touchOverlay != null) {
+            touchOverlay.setBlockingSuspended(isPanZoomMode || !allowChangeMouseMode);
+        }
+    }
+
+    private void setMouseMode(int mode) {
         switch (mode) {
             case 0: // Multi-touch
                 prefConfig.enableMultiTouchScreen = true;
@@ -4251,6 +4332,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         // Always exit zoom mode if mouse mode has changed
         isPanZoomMode = false;
         updateZoomButtonAppearance();
+        updateTouchBlocking();
     }
 
     public void toggleHUD() {

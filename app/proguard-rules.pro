@@ -20,6 +20,9 @@
 -keep class com.limelight.profiles.ProfilesManager$ProfilesData {*;}
 -keep class com.limelight.profiles.SettingsProfile {*;}
 
+# Touch layouts are stored as JSON
+-keep class com.limelight.touchlayout.** {*;}
+
 # Moonlight common
 -keep class com.limelight.nvstream.jni.* {*;}
 

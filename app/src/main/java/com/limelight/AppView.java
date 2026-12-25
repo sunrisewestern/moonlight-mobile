@@ -15,6 +15,8 @@ import com.limelight.nvstream.http.NvHTTP;
 import com.limelight.nvstream.http.PairingManager;
 import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.profiles.ProfilesManager;
+import com.limelight.touchlayout.LayoutsActivity;
+import com.limelight.touchlayout.TouchLibrary;
 import com.limelight.ui.AdapterFragment;
 import com.limelight.ui.AdapterFragmentCallbacks;
 import com.limelight.utils.CacheHelper;
@@ -30,6 +32,7 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.drawable.BitmapDrawable;
@@ -79,6 +82,7 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
     private final static int CREATE_SHORTCUT_ID = 6;
     private final static int EXPORT_LAUNCHER_FILE_ID = 7;
     private final static int HIDE_APP_ID = 8;
+    private final static int TOUCH_LAYOUT_ID = 9;
     private final static int START_WITH_VDISPLAY = 20;
     private final static int START_WITH_QUIT_VDISPLAY = 21;
 
@@ -478,6 +482,10 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
             hideAppItem.setChecked(selectedApp.isHidden);
         }
 
+        if (getPackageManager().hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)) {
+            menu.add(Menu.NONE, TOUCH_LAYOUT_ID, 3, getResources().getString(R.string.touch_layout_for_app));
+        }
+
         menu.add(Menu.NONE, VIEW_DETAILS_ID, 4, getResources().getString(R.string.applist_menu_details));
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -572,6 +580,11 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
                 }, null);
                 return true;
             }
+
+            case TOUCH_LAYOUT_ID:
+                LayoutsActivity.chooseFor(this, TouchLibrary.appKey(uuidString, app.app.getAppUUID(), app.app.getAppId()),
+                        app.app.getAppName());
+                return true;
 
             case VIEW_DETAILS_ID: {
                 Dialog.displayDialog(AppView.this, getResources().getString(R.string.title_details), app.app.toString(), false);
