@@ -19,6 +19,7 @@ import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceScreen;
 
 import com.limelight.R;
+import com.limelight.backup.BackupFragment;
 import com.limelight.ui.LocalizedActivity;
 import com.limelight.utils.ServerHelper;
 import com.limelight.utils.UiHelper;
@@ -32,6 +33,8 @@ public abstract class SettingsActivity extends LocalizedActivity
     private static final String STATE_PAGE = "page";
     private static final String STATE_OPENED = "opened";
     private static final String FIRST_PAGE = "page_video";
+    /** Pages that are not made of the usual settings. */
+    static final String[] OTHER_PAGES = {"page_backup"};
     private static final int TWO_PANES_DP = 600;
 
     /** The page on the right side. */
@@ -183,6 +186,15 @@ public abstract class SettingsActivity extends LocalizedActivity
         return true;
     }
 
+    private static Fragment createPage(String page, @Nullable String setting) {
+        switch (page) {
+            case "page_backup":
+                return new BackupFragment();
+            default:
+                return SettingsFragment.page(page, setting);
+        }
+    }
+
     @Override
     public void openPage(String page, @Nullable String setting) {
         opened = true;
@@ -194,7 +206,7 @@ public abstract class SettingsActivity extends LocalizedActivity
         }
         this.page = page;
         getSupportFragmentManager().beginTransaction()
-                .replace(R.id.stream_settings, SettingsFragment.page(page, setting))
+                .replace(R.id.stream_settings, createPage(page, setting))
                 .commit();
         showPanes();
     }

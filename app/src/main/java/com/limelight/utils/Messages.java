@@ -41,7 +41,9 @@ public final class Messages {
 
     /** What the user should know about a failure. */
     public static String of(Context context, Throwable failure) {
-        if (failure instanceof HostHttpResponseException) {
+        if (failure instanceof LocalizedException) {
+            return ((LocalizedException) failure).getText(context);
+        } else if (failure instanceof HostHttpResponseException) {
             HostHttpResponseException response = (HostHttpResponseException) failure;
             return response.getErrorCode() == NO_AUDIO_DEVICE ? context.getString(R.string.error_no_audio_device)
                     : context.getString(R.string.error_host, response.getErrorMessage(), response.getErrorCode());

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nothing here is saved by the preferences themselves, see BackupFragment -->
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    android:title="@string/page_backup">
+
+    <Preference
+        android:key="backup_contents"
+        android:selectable="false"
+        android:summary="@string/backup_contents" />
+
+    <PreferenceCategory android:title="@string/backup_manual">
+        <Preference
+            android:key="backup_to_file"
+            android:summary="@string/backup_to_file_summary"
+            android:title="@string/backup_to_file" />
+        <Preference
+            android:key="backup_from_file"
+            android:summary="@string/backup_from_file_summary"
+            android:title="@string/backup_from_file" />
+        <Preference
+            android:key="backup_undo"
+            android:title="@string/backup_undo" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/backup_webdav">
+        <Preference
+            android:key="webdav_server"
+            android:title="@string/webdav_server" />
+        <Preference
+            android:key="backup_to_webdav"
+            android:summary="@string/backup_to_webdav_summary"
+            android:title="@string/backup_to_webdav" />
+        <Preference
+            android:key="backup_from_webdav"
+            android:summary="@string/backup_from_webdav_summary"
+            android:title="@string/backup_from_webdav" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/backup_automatic">
+        <SwitchPreferenceCompat
+            android:key="auto_folder"
+            android:persistent="false"
+            android:title="@string/backup_folder" />
+        <Preference
+            android:key="auto_folder_change"
+            android:title="@string/backup_folder_change" />
+        <SwitchPreferenceCompat
+            android:key="auto_webdav"
+            android:persistent="false"
+            android:title="@string/backup_auto_webdav" />
+        <ListPreference
+            android:entries="@array/backup_interval_names"
+            android:entryValues="@array/backup_interval_values"
+            android:key="auto_interval"
+            android:persistent="false"
+            android:title="@string/backup_interval" />
+        <ListPreference
+            android:entries="@array/backup_keep_values"
+            android:entryValues="@array/backup_keep_values"
+            android:key="auto_keep"
+            android:persistent="false"
+            android:title="@string/backup_keep" />
+        <Preference
+            android:key="auto_password"
+            android:title="@string/backup_auto_password" />
+        <Preference
+            android:key="auto_now"
+            android:summary="@string/backup_auto_now_summary"
+            android:title="@string/backup_auto_now" />
+    </PreferenceCategory>
+</PreferenceScreen>

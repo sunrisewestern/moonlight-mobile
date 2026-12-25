@@ -981,6 +981,13 @@
         android:title="@string/settings_group_app"
         app:iconSpaceReserved="false">
 
+        <!-- Shown by BackupFragment -->
+        <Preference
+            android:icon="@drawable/ic_page_backup"
+            android:key="page_backup"
+            android:summary="@string/page_backup_summary"
+            android:title="@string/page_backup" />
+
         <PreferenceScreen
             android:icon="@drawable/ic_page_interface"
             android:key="page_interface"

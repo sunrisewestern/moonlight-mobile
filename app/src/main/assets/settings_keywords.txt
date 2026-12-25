@@ -64,3 +64,4 @@ checkbox_enable_perf_overlay_lite|帧率 延迟 简洁 fps latency 幀率 延遲
 list_languages|中文 英文 简体 繁体 language english chinese 简体中文 繁體中文
 pref_debug_info|手柄测试 振动测试 按键测试 test gamepad 測試
 option_software_release|版本 升级 更新 github version 升級
+page_backup|同步 云端 导出 导入 换手机 迁移 坚果云 nextcloud 群晖 密码 cloud sync export import new phone synology 雲端 匯出 匯入 遷移

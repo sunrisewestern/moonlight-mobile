@@ -87,7 +87,7 @@ public class SettingsFragment extends PreferenceFragmentCompat
     /** These belong to the app or cannot be different in each profile. */
     private static final String[] NOT_IN_PROFILES = {"option_touch_layouts", "option_reset_osc_preference",
             "option_reset_osc", "import_keyboard_file", "export_keyboard_file", "import_special_button_file",
-            "option_help_custom_keys", "page_about"};
+            "option_help_custom_keys", "page_about", "page_backup"};
 
     // HACK for Android 9
     static DisplayCutout displayCutoutP;
@@ -553,6 +553,9 @@ public class SettingsFragment extends PreferenceFragmentCompat
             }
             return true;
         });
+        for (String page : SettingsActivity.OTHER_PAGES) {
+            onClick(page, () -> host().openPage(page, null));
+        }
         onClick("option_touch_layouts", () -> startActivity(new Intent(getActivity(), LayoutsActivity.class)));
         onClick("import_keyboard_file", () -> keyboardFile.launch(new String[]{"application/json"}));
         onClick("import_special_button_file", () -> specialKeysFile.launch(new String[]{"application/json"}));
@@ -677,7 +680,7 @@ public class SettingsFragment extends PreferenceFragmentCompat
     }
 
     /** Rows that need less space than those of the library, so that more settings are visible at once. */
-    static void useLayout(Preference preference) {
+    public static void useLayout(Preference preference) {
         preference.setLayoutResource(preference instanceof PreferenceCategory ? R.layout.settings_category : R.layout.settings_row);
         preference.setSingleLineTitle(false);
     }

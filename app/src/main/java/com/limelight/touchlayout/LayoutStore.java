@@ -289,6 +289,36 @@ public final class LayoutStore {
         return file != null && file.delete();
     }
 
+    // Backups
+
+    /** Everything except for the pictures themselves. */
+    public String toJson() {
+        return GSON.toJson(library);
+    }
+
+    /** Replaces all games and layouts. The user's pictures stay, those of the backup are added. */
+    public void replaceAll(String json, File[] pictures) throws IOException {
+        TouchLibrary loaded = fromJson(json, TouchLibrary.class);
+        loaded.sanitize();
+        presets.translateNames(loaded);
+        loaded.upgrade(gameNames, presets.locale());
+        for (File picture : pictures) {
+            writePicture(read(new FileInputStream(picture)));
+        }
+        Map<String, String> names = new LinkedHashMap<>(library.pictureNames);
+        names.putAll(loaded.pictureNames);
+        // Others hold on to the library, so it is not replaced itself
+        library.games.clear();
+        library.games.addAll(loaded.games);
+        library.apps.clear();
+        library.apps.putAll(loaded.apps);
+        library.pictureNames.clear();
+        library.pictureNames.putAll(names);
+        if (!save()) {
+            throw new IOException("Unable to save the layouts");
+        }
+    }
+
     // Sharing
 
     /** Writes a game with all of its layouts, or with only one of them, including the pictures. */

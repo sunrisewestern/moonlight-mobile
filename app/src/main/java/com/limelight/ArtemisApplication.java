@@ -4,6 +4,7 @@ import android.app.Application;
 import android.content.res.Resources;
 import android.widget.Toast;
 
+import com.limelight.backup.AutoBackup;
 import com.limelight.profiles.ProfilesManager;
 import com.limelight.utils.AppLanguage;
 
@@ -19,6 +20,7 @@ public class ArtemisApplication extends Application {
         if (!profilesManager.load(this)) {
             Toast.makeText(this, R.string.profile_manager_failed_to_load, Toast.LENGTH_LONG).show();
         }
+        AutoBackup.schedule(this, false);
     }
 
     @Override
