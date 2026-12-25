@@ -26,7 +26,7 @@
     <string name="title_decoding_error">Видеодекодерът крашна</string>
     <string name="no_frame_received_error">Мрежовата ви връзка не работи добре. Намалете настройката си за битрейт на видео или опитайте с по-бърза връзка.</string>
     <string name="conn_client_latency">Средна латентност при декодиране на кадър:</string>
-    <string name="conn_starting">Стартиране</string>
+    <string name="conn_starting">Стартиране %1$s</string>
     <string name="conn_terminated_title">Връзката е прекратена</string>
     <string name="yes">Да</string>
     <string name="applist_menu_hide_app">Скриване на приложението</string>
@@ -86,7 +86,7 @@
     <string name="check_ports_msg">Проверете вашата защитна стена и правилата за препращане на портове за порт(ове):</string>
     <string name="conn_establishing_title">Установяване на връзка</string>
     <string name="conn_establishing_msg">Стартиране на връзка</string>
-    <string name="conn_error_msg">Неуспешно стартиране</string>
+    <string name="conn_error_msg">Неуспешно стартиране %1$s</string>
     <string name="conn_terminated_msg">Връзката беше прекратена</string>
     <string name="conn_error_title">Грешка при свързване</string>
     <string name="no">Не</string>

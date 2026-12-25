@@ -16,6 +16,7 @@ import android.view.View;
 import android.widget.FrameLayout;
 
 import com.limelight.Game;
+import com.limelight.R;
 import com.limelight.binding.input.virtual_controller.VirtualController;
 
 import org.json.JSONException;
@@ -242,17 +243,17 @@ public abstract class keyBoardVirtualControllerElement extends View {
     protected void showConfigurationDialog() {
         AlertDialog.Builder alertBuilder = new AlertDialog.Builder(getContext());
 
-        alertBuilder.setTitle("Configuration");
+        alertBuilder.setTitle(R.string.osc_configure);
 
         CharSequence functions[] = new CharSequence[]{
-                "Move",
-                "Resize",
+                getContext().getString(R.string.osc_move),
+                getContext().getString(R.string.osc_resize),
             /*election
             "Set n
             Disable color sormal color",
             "Set pressed color",
             */
-                "Cancel"
+                getContext().getString(R.string.cancel)
         };
 
         alertBuilder.setItems(functions, new DialogInterface.OnClickListener() {

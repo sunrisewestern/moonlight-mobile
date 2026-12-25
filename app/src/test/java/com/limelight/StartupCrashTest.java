@@ -8,7 +8,6 @@ import androidx.test.core.app.ApplicationProvider;
 
 import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.profiles.ProfilesManager;
-import com.limelight.utils.UiHelper;
 import com.limelight.TestLogSuppressor;
 
 import org.junit.Before;
@@ -90,15 +89,15 @@ public class StartupCrashTest {
     }
 
     @Test
-    public void testUiHelperCrash() {
-        // Test UiHelper methods that might cause crashes
+    public void testChosenLanguageCrash() {
+        // The first screen has to open in the language of the settings
         try {
-            // UiHelper.setLocale requires Activity, so we'll test with a mock activity
+            androidx.preference.PreferenceManager.getDefaultSharedPreferences(context).edit()
+                    .putString(PreferenceConfiguration.LANGUAGE_PREF_STRING, "zh-CN").commit();
             PcView activity = Robolectric.buildActivity(PcView.class).create().get();
-            UiHelper.setLocale(activity);
-            // Should not crash
+            assertEquals("zh", activity.getResources().getConfiguration().locale.getLanguage());
         } catch (Exception e) {
-            fail("UiHelper.setLocale should not crash: " + e.getMessage());
+            fail("A chosen language should not crash: " + e.getMessage());
         }
     }
 

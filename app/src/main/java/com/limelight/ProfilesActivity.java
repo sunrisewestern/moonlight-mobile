@@ -4,7 +4,6 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -13,9 +12,10 @@ import android.widget.ImageButton;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.limelight.profiles.ProfilesAdapter;
 import com.limelight.profiles.ProfilesManager;
+import com.limelight.ui.LocalizedActivity;
 import com.limelight.utils.UiHelper;
 
-public class ProfilesActivity extends AppCompatActivity implements ProfilesManager.ProfileChangeListener {
+public class ProfilesActivity extends LocalizedActivity implements ProfilesManager.ProfileChangeListener {
     private ProfilesAdapter adapter;
     private RecyclerView recyclerView;
     private View emptyState;

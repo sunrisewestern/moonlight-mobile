@@ -98,7 +98,7 @@ public class PictureImporterTest {
                 file("Ice_Nova.png", png(Color.BLUE, 64, 64))));
         assertEquals("[Ice Nova, Spark]", names().toString());
         LayoutStore reopened = new LayoutStore(new java.io.File(context.getFilesDir(), "touch_layouts"),
-                new LayoutPresets(id -> ""));
+                new LayoutPresets(id -> ""), GameNames.get(context));
         assertEquals("the names are saved", 2, reopened.library().pictureNames.size());
     }
 

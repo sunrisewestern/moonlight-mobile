@@ -101,9 +101,9 @@
     <string name="conn_client_latency">Độ trễ giải mã khung hình trung bình:</string>
     <string name="conn_client_latency_hw">độ trễ bộ giải mã phần cứng:</string>
     <string name="conn_hardware_latency">Độ trễ giải mã phần cứng trung bình:</string>
-    <string name="conn_starting">Đang bắt đầu</string>
+    <string name="conn_starting">Đang bắt đầu %1$s</string>
     <string name="conn_error_title">Lỗi kết nối</string>
-    <string name="conn_error_msg">Không thể bắt đầu</string>
+    <string name="conn_error_msg">Không thể bắt đầu %1$s</string>
     <string name="conn_terminated_title">Kết nối bị chấm dứt</string>
     <string name="conn_terminated_msg">Kết nối đã bị chấm dứt.</string>
     <string name="error_code_prefix">Mã lỗi:</string>
@@ -383,10 +383,6 @@
 
     <string name="perf_overlay_lite_net">%1$dms</string>
     <string name="perf_overlay_lite_dectime">%1$.2fms</string>
-    <string name="perf_overlay_lite_netdrops">%1$.2f%%</string>
-    <string name="perf_overlay_lite_streamdetails">%1$s</string>
-    <string name="perf_overlay_lite_fps">%1$.2f</string>
-    <string name="perf_overlay_lite_decoder">Bộ giải mã: %1$s</string>
     <string name="title_import_keyboard_layout">Nhập bố cục bàn phím</string>
     <string name="title_export_keyboard_layout">Xuất bố cục bàn phím</string>
     <string name="summary_import_keyboard_layout">Thao tác này sẽ ghi đè bố cục hiện tại.</string>

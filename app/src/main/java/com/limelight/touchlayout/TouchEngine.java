@@ -21,6 +21,8 @@ public final class TouchEngine {
     /** What a control currently shows. */
     public static final class State {
         public boolean pressed;
+        /** Whether a touched button has not been used yet, because it is still being aimed. */
+        public boolean waiting;
         /** Whether a stick or an aiming button is being moved. */
         public boolean moving;
         /** Finger position relative to the centre, from -1 to 1. Down is positive. */
@@ -35,8 +37,22 @@ public final class TouchEngine {
     private static final float AIM_START = 0.02f;
     /** Deflection that games no longer take for the inaccuracy of a stick at rest. */
     private static final float AIM_READY = 0.4f;
-    /** A finger that has not aimed by then is meant to hold the button. */
-    static final int AIM_WAIT_MS = 200;
+    /** Finger movement that is only trembling, in short sides. */
+    private static final float TREMBLE = 0.008f;
+    /** Movement of the stick within which it still points in the same direction. */
+    private static final float SAME_DIRECTION = 0.08f;
+    /** How long a direction has to last to be the one the user wants. Until then the button waits. */
+    static final int AIM_SETTLE_MS = 60;
+    /**
+     * How far the stick is ahead of a button that is pressed because the finger lifts. A game that
+     * reads both at the same moment may still use the direction from before.
+     */
+    static final int AIM_LEAD_MS = 35;
+    /**
+     * How long a skill keeps its direction, even if the finger has left already. Many skills only
+     * leave the hand after a moment and follow the stick until then.
+     */
+    static final int AIM_LAST_MS = 250;
     private static final int TAP_MS = 250;
 
     private final InputMixer mixer;
@@ -52,6 +68,8 @@ public final class TouchEngine {
     private final Map<String, ChordPlayer> latched = new HashMap<>();
     private final Map<String, Long> lastTaps = new HashMap<>();
     private final List<ChordPlayer> players = new ArrayList<>();
+    /** Centre the sticks of fingers that have left. The next press must not go in their direction. */
+    private final List<Runnable> lastingAims = new ArrayList<>();
 
     public TouchEngine(InputMixer mixer, Clock clock, Listener listener) {
         this.mixer = mixer;
@@ -80,10 +98,17 @@ public final class TouchEngine {
         for (ChordPlayer player : players) {
             player.abort();
         }
+        for (Finger finger : fingers.values()) {
+            finger.forget();
+        }
+        for (Runnable end : lastingAims) {
+            clock.cancel(end);
+        }
         players.clear();
         latched.clear();
         fingers.clear();
         lastTaps.clear();
+        lastingAims.clear();
         mixer.releaseAll();
         states.clear();
         for (TouchElement element : elements) {
@@ -174,7 +199,15 @@ public final class TouchEngine {
     }
 
     private ChordPlayer play(TouchElement element, List<Output> chord) {
-        long wait = 0;
+        return play(element, chord, 0);
+    }
+
+    private ChordPlayer play(TouchElement element, List<Output> chord, long delayMs) {
+        for (Runnable end : new ArrayList<>(lastingAims)) {
+            clock.cancel(end);
+            end.run();
+        }
+        long wait = delayMs;
         final List<ChordPlayer> paused = new ArrayList<>();
         for (ChordPlayer other : players) {
             if (other.isReleased()) {
@@ -235,6 +268,10 @@ public final class TouchEngine {
 
         abstract void lift(float x, float y, boolean cancelled);
 
+        /** Everything has been released already. Nothing may happen later on. */
+        void forget() {
+        }
+
         final void show(float dx, float dy, float radius) {
             float length = Math.max(radius, (float) Math.hypot(dx, dy));
             state.knobX = dx / length;
@@ -249,15 +286,28 @@ public final class TouchEngine {
         private ChordPlayer player;
         private boolean aiming;
 
+        // Where the finger and the stick have been since the direction last changed
+        private float steadyX, steadyY;
+        private float[] steadyValue = {0, 0};
+        private long steadySince;
+        /** Uses a button that has waited for its direction. */
+        private final Runnable use;
+
         ButtonFinger(TouchElement element, float x, float y) {
             super(element);
             this.chord = element.chord();
+            this.use = () -> {
+                player = play(element, chord);
+                state.waiting = false;
+                listener.onChanged(element);
+            };
             this.startX = x;
             this.startY = y;
             this.appFunction = !chord.isEmpty() && chord.get(chord.size() - 1).kind == Output.Kind.APP;
             listener.onPressed(element);
             if (appFunction || element.trigger == TouchElement.Trigger.release) {
                 state.pressed = true;
+                state.waiting = !appFunction;
             } else if (element.trigger == TouchElement.Trigger.toggle) {
                 ChordPlayer running = latched.remove(element.id);
                 if (running != null) {
@@ -269,11 +319,8 @@ public final class TouchEngine {
             } else {
                 state.pressed = true;
                 if (isWaiting()) {
-                    clock.post(() -> {
-                        if (isWaiting() && fingers.containsValue(this)) {
-                            player = play(element, chord);
-                        }
-                    }, AIM_WAIT_MS);
+                    state.waiting = true;
+                    settle(x, y, steadyValue);
                 } else {
                     player = play(element, chord);
                 }
@@ -291,7 +338,7 @@ public final class TouchEngine {
             switch (element.drag) {
                 case aim_left:
                 case aim_right:
-                    aim(x - startX, y - startY);
+                    aim(x, y);
                     break;
                 case slide:
                     if (!geometry.contains(element, x, y, 0)) {
@@ -309,21 +356,47 @@ public final class TouchEngine {
             return this;
         }
 
-        private void aim(float dx, float dy) {
-            if (!aiming && Math.hypot(dx, dy) < AIM_START * geometry.unit) {
-                return;
+        private void aim(float x, float y) {
+            float dx = x - startX, dy = y - startY;
+            float[] value = {0, 0};
+            aiming |= Math.hypot(dx, dy) >= AIM_START * geometry.unit;
+            if (aiming) {
+                float radius = element.travel * geometry.unit;
+                value = deflection(dx, dy, radius, 0, element.sensitivity);
+                mixer.setStick(aimsRight(), this, value[0], -value[1]);
+                mixer.commit();
+                state.moving = true;
+                show(dx, dy, radius);
+                listener.onChanged(element);
             }
-            aiming = true;
-            float radius = element.travel * geometry.unit;
-            float[] value = deflection(dx, dy, radius, 0, element.sensitivity);
-            mixer.setStick(aimsRight(), this, value[0], -value[1]);
-            mixer.commit();
-            if (isWaiting() && Math.hypot(value[0], value[1]) >= AIM_READY) {
-                player = play(element, chord);
+            boolean trembling = Math.hypot(x - steadyX, y - steadyY) <= TREMBLE * geometry.unit
+                    || (isDirection(value) && Math.hypot(value[0] - steadyValue[0], value[1] - steadyValue[1]) <= SAME_DIRECTION);
+            if (!trembling || isDirection(value) != isDirection(steadyValue)) {
+                settle(x, y, value);
             }
-            state.moving = true;
-            show(dx, dy, radius);
-            listener.onChanged(element);
+        }
+
+        private boolean isDirection(float[] value) {
+            return Math.hypot(value[0], value[1]) >= AIM_READY;
+        }
+
+        /**
+         * The finger is somewhere else now. As long as it goes on moving, the direction is not the
+         * one the user wants yet. It is only used once the finger rests or lifts.
+         */
+        private void settle(float x, float y, float[] value) {
+            steadyX = x;
+            steadyY = y;
+            steadyValue = value;
+            steadySince = clock.now();
+            clock.cancel(use);
+            if (isWaiting()) {
+                if (isDirection(value)) {
+                    clock.post(use, AIM_SETTLE_MS);
+                } else if (element.aimWaitMs != TouchElement.AIM_WAIT_FOREVER) {
+                    clock.post(use, element.aimWaitMs);
+                }
+            }
         }
 
         private boolean aimsRight() {
@@ -331,35 +404,60 @@ public final class TouchEngine {
         }
 
         @Override
+        void forget() {
+            clock.cancel(use);
+        }
+
+        @Override
         void lift(float x, float y, boolean cancelled) {
+            clock.cancel(use);
+            boolean waited = element.trigger == TouchElement.Trigger.release || element.trigger == TouchElement.Trigger.aim;
             if (appFunction) {
                 // Works like any other button on the phone: moving away cancels it
                 if (!cancelled && geometry.contains(element, x, y, 2 * SLOP * geometry.unit)) {
                     player = play(element, chord);
                 }
-            } else if (!cancelled && (element.trigger == TouchElement.Trigger.release || isWaiting())) {
-                player = play(element, chord);
+            } else if (!cancelled && waited && player == null) {
+                player = play(element, chord, aiming ? Math.max(0, AIM_LEAD_MS - (clock.now() - steadySince)) : 0);
             }
             if (element.trigger != TouchElement.Trigger.toggle || appFunction) {
                 state.pressed = false;
             }
+            state.waiting = false;
             state.moving = false;
             listener.onChanged(element);
             if (aiming) {
-                // The direction has to last until the press it belongs to is over
-                Runnable center = () -> {
-                    mixer.clearStick(aimsRight(), this);
-                    mixer.commit();
-                };
                 if (player == null) {
-                    center.run();
+                    centerStick();
                 } else {
-                    player.whenFinished(center);
+                    player.whenFinished(() -> endAim(waited ? player.pressedAt() + AIM_LAST_MS - clock.now() : 0));
                 }
             }
             if (player != null) {
                 player.release();
             }
+        }
+
+        private void centerStick() {
+            mixer.clearStick(aimsRight(), this);
+            mixer.commit();
+        }
+
+        /** The direction outlasts the press it belongs to, unless other buttons go on being used. */
+        private void endAim(long remainingMs) {
+            if (remainingMs <= 0 || !latched.values().containsAll(players)) {
+                centerStick();
+                return;
+            }
+            Runnable end = new Runnable() {
+                @Override
+                public void run() {
+                    lastingAims.remove(this);
+                    centerStick();
+                }
+            };
+            lastingAims.add(end);
+            clock.post(end, remainingMs);
         }
     }
 

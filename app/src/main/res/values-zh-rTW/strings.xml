@@ -106,9 +106,9 @@
 	<string name="conn_client_latency">平均影格解碼延遲：</string>
 	<string name="conn_client_latency_hw">硬體解碼器延遲：</string>
 	<string name="conn_hardware_latency">平均硬體解碼延遲：</string>
-	<string name="conn_starting">正在啟動</string>
+	<string name="conn_starting">正在啟動：%1$s</string>
 	<string name="conn_error_title">連線錯誤</string>
-	<string name="conn_error_msg">啟動失敗</string>
+	<string name="conn_error_msg">啟動失敗：%1$s</string>
 	<string name="conn_terminated_title">連線已中斷</string>
 	<string name="conn_terminated_msg">連線已被中斷。</string>
 	<string name="error_code_prefix">錯誤代碼：</string>
@@ -142,7 +142,6 @@
 		https://tinyurl.com/artemis-performance\n\n
 	</string>
 
-	<string name="email_recipient">artemistics.logs@gmail.com</string>
 	<string name="email_subject">Artemistics - 效能日誌</string>
 	<string name="email_chooser_title">傳送效能日誌...</string>
 	<string name="toast_no_email_clients">未安裝電子郵件用戶端。</string>
@@ -263,8 +262,8 @@
 	<string name="summary_checkbox_show_onscreen_controls">在觸控螢幕上顯示虛擬手把</string>
 	<string name="title_hide_osc_when_has_gamepad">使用手把時隱藏虛擬手把</string>
 	<string name="summary_hide_osc_when_has_gamepad">當連接實體手把時隱藏虛擬手把</string>
-	<string name="title_checkbox_vibrate_osc">啟用震動</string>
-	<string name="summary_checkbox_vibrate_osc">讓裝置震動以模擬螢幕控制的震撼回饋</string>
+	<string name="title_checkbox_vibrate_osc">按鍵震動</string>
+	<string name="summary_checkbox_vibrate_osc">按下螢幕上的手把按鍵時短暫震動</string>
 	<string name="title_only_l3r3">僅顯示 L3 與 R3</string>
 	<string name="summary_only_l3r3">隱藏除 L3 與 R3 以外的所有虛擬按鍵</string>
 	<string name="title_show_guide_button">顯示 Guide 鍵</string>
@@ -302,7 +301,7 @@
 	<string name="summary_checkbox_disable_warnings">串流時停用螢幕上的連線警告訊息</string>
 	<string name="title_disable_frame_drop">永不丟幀</string>
 	<string name="summary_disable_frame_drop">可減少部分裝置的微卡頓，但可能增加延遲</string>
-	<string name="title_video_format">變更編碼器設定</string>
+	<string name="title_video_format">影片編碼格式</string>
 	<string name="summary_video_format">若裝置支援，較新的編碼器可降低影片頻寬需求。若主機軟體或 GPU 不支援，編碼器選擇可能被忽略。</string>
 	<string name="title_enable_hdr">啟用 HDR（實驗性）</string>
 	<string name="summary_enable_hdr">當遊戲與電腦 GPU 支援時，串流 HDR。HDR 需要支援 HEVC Main 10 編碼的 GPU。</string>
@@ -413,15 +412,11 @@
 	<string name="analogscroll_right">右搖桿</string>
 	<string name="analogscroll_left">左搖桿</string>
 
-	<string name="perf_overlay_lite_net">%1$dms</string>
-	<string name="perf_overlay_lite_dectime">%1$.2fms</string>
-	<string name="perf_overlay_lite_netdrops">%1$.2f%%</string>
-	<string name="perf_overlay_lite_streamdetails">%1$s</string>
-	<string name="perf_overlay_lite_fps">%1$.2f</string>
+    <string name="perf_overlay_lite_net">%1$dms</string>
+    <string name="perf_overlay_lite_dectime">%1$.2fms</string>
 	<string name="perf_overlay_drawn_fps">GPU FPS：</string>
 	<string name="perf_overlay_ai_fps">3D FPS：</string>
 	<string name="perf_overlay_ai_delegate">代理：</string>
-	<string name="perf_overlay_lite_decoder">解碼器：%1$s</string>
 
 	<string name="title_import_keyboard_layout">匯入鍵盤佈局</string>
 	<string name="title_export_keyboard_layout">匯出鍵盤佈局</string>
@@ -444,7 +439,7 @@
 	<string name="title_render_mode_strength_title">3D 效果強度</string>
 	<string name="title_render_mode_strength_description">參考值：50。數值越高效果越強，但可能造成眼睛疲勞且不自然；數值越低更護眼，體驗更柔和。</string>
 
-	<string name="title_touchscreen_mode">觸控螢幕模式</string>
+	<string name="title_touchscreen_mode">觸控畫面的方式</string>
 	<string name="summary_render_mode">預設為 2D 或 SBS 3D。3D 會自動加倍寬度並套用效果，無需設定。支援 AI 2D 轉 3D。</string>
 	<string name="summary_touchscreen_mode">在多點觸控/單點觸控/觸控板/停用模式間選擇。\n當選擇停用時，手寫筆/觸控筆仍可使用。\n使用外接顯示器時將強制為觸控板（自然）模式。</string>
 
@@ -471,11 +466,11 @@
 
 	<string name="title_virtual_trackpad_settings">虛擬觸控板設定</string>
 
-	<string name="title_quit_dialog">返回選單</string>
-	<string name="summary_quit_dialog">啟用後，在串流介面按下實體返回鍵會顯示相關選項！\n軟體鍵盤、效能資訊、觸控模式切換、傳送特殊按鍵</string>
+	<string name="title_quit_dialog">返回鍵開啟選單</string>
+	<string name="summary_quit_dialog">串流時按返回鍵會開啟選單：軟體鍵盤、效能資訊、觸控模式、特殊按鍵等。</string>
 
 	<string name="title_floating_button">浮動按鈕</string>
-	<string name="summary_floating_button">啟用浮動按鈕</string>
+	<string name="summary_floating_button">螢幕上顯示一個按鈕，點它也能開啟同一個選單</string>
 
 	<string name="dialog_custom_resolution">設定解析度並離開設定頁面後生效！</string>
 	<string name="summary_custom_resolution">新增自訂解析度，以 x 分隔；不常見的解析度可能無法運作。\n例如：1920x1080\n若非原生解析度，預設可能不會填滿瀏海區域。若長寬比相同，可手動設定拉伸畫面以全螢幕顯示。</string>
@@ -503,7 +498,7 @@
 	<string name="title_default_layout_scheme">預設佈局設定檔</string>
 	<string name="summary_default_layout_scheme">每個佈局設定檔初始皆相同（依 keyboards.json 產生），可自行刪除與調整</string>
 
-	<string name="summary_vibrate_keyboard">點擊螢幕按鍵時觸發手機震動馬達。本選項也可套用於虛擬手把按鍵。</string>
+	<string name="summary_vibrate_keyboard">按下特殊按鍵時短暫震動，對舊版虛擬手把也有效。</string>
 	<string name="title_square_buttons">一般按鍵為方形</string>
 	<string name="summary_square_buttons">虛擬按鍵形狀為方形，預設為圓形。</string>
 
@@ -525,7 +520,7 @@
 
 	<string name="title_free_analog_stick">自由類比搖桿</string>
 	<string name="summary_free_analog_stick">虛擬手把的左右搖桿中心點不固定，可在一定範圍內自由移動。</string>
-	<string name="summary_free_analog_stick_opacity">預設僅在搖桿移動時顯示背景。若不喜歡，可調整其不透明度效果。</string>
+	<string name="summary_free_analog_stick_opacity">背景只在移動搖桿時顯示。</string>
 	<string name="title_free_analog_stick_opacity">自由類比搖桿背景不透明度</string>
 
 	<string name="title_exdisplay_mode">外接顯示模式（Beta）</string>
@@ -540,20 +535,20 @@
 	<string name="summary_touch_sensitivity">啟用後，可手動調整觸控靈敏度。</string>
 	<string name="title_global_touch_sensitivity">觸控靈敏度全域生效</string>
 	<string name="summary_global_touch_sensitivity">預設不勾選，僅在螢幕右半邊生效（適合原神等）；勾選後在全螢幕範圍生效。</string>
-	<string name="title_auto_touch_sensitivity">觸控座標超出邊界時自動回到螢幕中心</string>
-	<string name="summary_auto_touch_sensitivity">高靈敏度時，小幅滑動即可能超界導致無法移動，可勾選此項。</string>
+	<string name="title_auto_touch_sensitivity">滑到邊緣時自動回到中心</string>
+	<string name="summary_auto_touch_sensitivity">靈敏度很高時，稍微一滑就會碰到螢幕邊緣而轉不動視角，開啟後可以避免。</string>
 	<string name="title_touch_sensitivity_x">螢幕靈敏度調整 X 軸</string>
-	<string name="summary_touch_sensitivity_x">多點觸控模式下，若部分遊戲不符靈敏度需求，可用此選項調整視角靈敏度。</string>
+	<string name="summary_touch_sensitivity_x">多點觸控模式下，水平轉動視角的速度</string>
 	<string name="title_touch_sensitivity_y">螢幕靈敏度調整 Y 軸</string>
-	<string name="summary_touch_sensitivity_y">多點觸控模式下，若部分遊戲不符靈敏度需求，可用此選項調整視角靈敏度。</string>
+	<string name="summary_touch_sensitivity_y">多點觸控模式下，垂直轉動視角的速度</string>
 
 	<string name="title_debug_info">偵錯資訊</string>
 	<string name="summary_debug_info">測試手把震動與其他項目。</string>
 
 	<string name="title_touchpad_sensitivity_x">觸控板靈敏度 X 軸</string>
-	<string name="summary_touchpad_sensitivity_x">適用於滑鼠觸控板模式與虛擬特殊按鍵的觸控板控制；\n兩者共享一個靈敏度值，但實際表現可能不同。\n有人會同時用兩者嗎？</string>
+	<string name="summary_touchpad_sensitivity_x">把螢幕當觸控板，或使用螢幕上的觸控板按鍵時，滑鼠左右移動的速度</string>
 	<string name="title_touchpad_sensitivity_y">觸控板靈敏度 Y 軸</string>
-	<string name="summary_touchpad_sensitivity_y">適用於滑鼠觸控板模式與虛擬特殊按鍵的觸控板控制；\n兩者共享一個靈敏度值，但實際表現可能不同。\n有人會同時用兩者嗎？</string>
+	<string name="summary_touchpad_sensitivity_y">把螢幕當觸控板，或使用螢幕上的觸控板按鍵時，滑鼠上下移動的速度</string>
 
 	<string name="title_device_rumble">強制使用裝置震動</string>
 	<string name="summary_device_rumble">若您對連接手把的震動不滿意，可啟用此選項。\n若強制使用 Artemis 內建 USB 驅動程式則無效</string>
@@ -792,4 +787,6 @@
 
 	<string name="title_checkbox_full_screen">啟用全螢幕</string>
 	<string name="summary_checkbox_full_screen">以沉浸模式隱藏系統列</string>
+    <string name="title_checkbox_right_alt_as_meta">右 Alt 作為 Command 鍵（Mac）</string>
+    <string name="summary_right_alt_as_meta">串流 Mac 時將右 Alt 當作 Command 鍵，右 Alt+其他鍵會變成 Command+其他鍵。左 Alt 不受影響。</string>
 </resources>

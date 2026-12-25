@@ -26,9 +26,7 @@ import com.limelight.preferences.PreferenceConfiguration;
 
 import org.xmlpull.v1.XmlPullParserException;
 
-import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.net.UnknownHostException;
 import java.security.cert.CertificateEncodingException;
 import java.util.ArrayList;
 
@@ -207,22 +205,14 @@ public class ServerHelper {
                 } catch (HostHttpResponseException e) {
                     failed = true;
                     if (e.getErrorCode() == 599) {
-                        message = "This session wasn't started by this device," +
-                                " so it cannot be quit. End streaming on the original " +
-                                "device or the PC itself. (Error code: "+e.getErrorCode()+")";
+                        message = parent.getString(R.string.conn_quit_foreign, e.getErrorCode());
                     }
                     else {
-                        message = e.getMessage();
+                        message = Messages.of(parent, e);
                     }
-                } catch (UnknownHostException e) {
-                    failed = true;
-                    message = parent.getResources().getString(R.string.error_unknown_host);
-                } catch (FileNotFoundException e) {
-                    failed = true;
-                    message = parent.getResources().getString(R.string.error_404);
                 } catch (IOException | XmlPullParserException e) {
                     failed = true;
-                    message = e.getMessage();
+                    message = Messages.of(parent, e);
                     e.printStackTrace();
                 } finally {
                     if (failed) {
@@ -267,7 +257,7 @@ public class ServerHelper {
         } catch (Exception e) {
             e.printStackTrace();
 
-            final String toastMessage = e.getMessage();
+            final String toastMessage = Messages.of(parent, e);
             parent.runOnUiThread(() -> Toast.makeText(parent, toastMessage, Toast.LENGTH_LONG).show());
         }
     }

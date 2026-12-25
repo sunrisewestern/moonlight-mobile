@@ -97,9 +97,9 @@
     <string name="conn_client_latency">Latence moyenne de décodage de trame :</string>
     <string name="conn_client_latency_hw">Latence du décodeur matériel :</string>
     <string name="conn_hardware_latency">Latence moyenne du décodage matériel :</string>
-    <string name="conn_starting">Démarrage</string>
+    <string name="conn_starting">Démarrage %1$s</string>
     <string name="conn_error_title">Erreur de connexion</string>
-    <string name="conn_error_msg">Impossible de démarrer</string>
+    <string name="conn_error_msg">Impossible de démarrer %1$s</string>
     <string name="conn_terminated_title">Connexion interrompue</string>
     <string name="conn_terminated_msg">La connexion a été interrompue.</string>
 
@@ -372,10 +372,6 @@
 
     <string name="perf_overlay_lite_net">%1$dms</string>
     <string name="perf_overlay_lite_dectime">%1$.2fms</string>
-    <string name="perf_overlay_lite_netdrops">%1$.2f%%</string>
-    <string name="perf_overlay_lite_streamdetails">%1$s</string>
-    <string name="perf_overlay_lite_fps">%1$.2f</string>
-    <string name="perf_overlay_lite_decoder">Décodeur : %1$s</string>
     <string name="title_import_keyboard_layout">Importer la disposition du clavier</string>
     <string name="title_export_keyboard_layout">Exporter la disposition du clavier</string>
     <string name="summary_import_keyboard_layout">Cela écrasera la disposition actuelle.</string>

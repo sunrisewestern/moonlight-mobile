@@ -11,6 +11,11 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import android.app.Application;
+import android.content.Context;
+
+import androidx.test.core.app.ApplicationProvider;
+
+import com.limelight.utils.AppLanguage;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -26,6 +31,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
 
 /** Checks that nothing the user has configured gets lost or mixed up. */
 @RunWith(RobolectricTestRunner.class)
@@ -45,7 +52,33 @@ public class LayoutStoreTest {
     }
 
     private LayoutStore open() {
-        return new LayoutStore(directory, new LayoutPresets(id -> "Text " + id));
+        return open(directory, id -> "Text " + id);
+    }
+
+    private static LayoutStore open(File directory, LayoutPresets.Names texts) {
+        return new LayoutStore(directory, new LayoutPresets(texts), GameNames.get(ApplicationProvider.getApplicationContext()));
+    }
+
+    /** The texts of the app in one of its languages. */
+    private static LayoutPresets.Names language(String language) {
+        Context app = ApplicationProvider.getApplicationContext();
+        LayoutPresets.Names all = LayoutPresets.namesOf(app);
+        return new LayoutPresets.Names() {
+            @Override
+            public String get(int stringId) {
+                return AppLanguage.wrap(app, language).getString(stringId);
+            }
+
+            @Override
+            public List<String> translations(int stringId) {
+                return all.translations(stringId);
+            }
+
+            @Override
+            public Locale locale() {
+                return AppLanguage.wrap(app, language).getResources().getConfiguration().locale;
+            }
+        };
     }
 
     private TouchGame poe2(LayoutStore store) {
@@ -80,6 +113,7 @@ public class LayoutStoreTest {
         e.solo = true;
         e.sensitivity = 2.5f;
         e.travel = 0.2f;
+        e.aimWaitMs = TouchElement.AIM_WAIT_FOREVER;
         layout.elements.add(e);
         layout.opacity = 0.55f;
         layout.menuTouch = TouchLayout.MenuTouch.trackpad;
@@ -92,6 +126,37 @@ public class LayoutStoreTest {
         assertEquals(e.label, same.label);
         assertEquals(e.icon, same.icon);
         assertEquals(TouchElement.Drag.aim_left, same.drag);
+        assertEquals(TouchElement.AIM_WAIT_FOREVER, same.aimWaitMs);
+    }
+
+    /** What the first version of the app has saved for a skill that was used as soon as it was touched. */
+    private static final String OLD_GAMES = "\"games\":[{\"id\":\"g\",\"name\":\"Old\",\"keywords\":[],\"layouts\":[{\"id\":\"l\","
+            + "\"name\":\"Witch\",\"elements\":["
+            + "{\"id\":\"skill\",\"outputs\":[\"pad:rb\"],\"trigger\":\"hold\",\"drag\":\"aim_right\"},"
+            + "{\"id\":\"dodge\",\"outputs\":[\"pad:b\"],\"trigger\":\"hold\",\"drag\":\"none\"},"
+            + "{\"id\":\"run\",\"outputs\":[\"pad:l3\"],\"trigger\":\"toggle\",\"drag\":\"aim_right\"}]}]}]";
+
+    @Test
+    public void skillsOfTheFirstVersionLearnToWaitForTheirDirection() throws IOException {
+        assertTrue(directory.mkdirs());
+        File file = new File(directory, "library.json");
+        Files.write(file.toPath(), ("{\"version\":1," + OLD_GAMES + "}").getBytes(StandardCharsets.UTF_8));
+        LayoutStore updated = open();
+        TouchLayout layout = updated.library().findLayout("l");
+        assertEquals(TouchElement.Trigger.aim, layout.find("skill").trigger);
+        assertEquals(500, layout.find("skill").aimWaitMs);
+        assertEquals("nothing to aim", TouchElement.Trigger.hold, layout.find("dodge").trigger);
+        assertEquals(TouchElement.Trigger.toggle, layout.find("run").trigger);
+
+        // Whoever wants the old behaviour can have it back, and it stays that way
+        layout.find("skill").setTrigger(TouchElement.Trigger.hold);
+        assertTrue(updated.save());
+        assertEquals(TouchElement.Trigger.hold, open().library().findLayout("l").find("skill").trigger);
+
+        String shared = "{\"format\":\"moonlight-mobile-touch-layouts\",\"version\":1," + OLD_GAMES + "}";
+        assertEquals(1, store.importFrom(stream(shared)));
+        TouchLayout imported = store.library().games.get(2).layouts.get(0);
+        assertEquals(TouchElement.Trigger.aim, imported.find("skill").trigger);
     }
 
     @Test
@@ -185,7 +250,7 @@ public class LayoutStoreTest {
         layout.elements.get(1).icon = icon;
         String file = store.export(game, layout);
 
-        LayoutStore other = new LayoutStore(new File(folder.getRoot(), "other"), new LayoutPresets(id -> "Text " + id));
+        LayoutStore other = open(new File(folder.getRoot(), "other"), id -> "Text " + id);
         assertEquals(1, other.importFrom(stream(file)));
         assertEquals("added to the game that is already there", 2, poe2(other).layouts.size());
         TouchLayout imported = poe2(other).layouts.get(1);
@@ -222,5 +287,128 @@ public class LayoutStoreTest {
         assertNull(store.pictureFile(null));
         assertTrue(store.deletePicture(icon));
         assertNull(store.pictureFile(icon));
+    }
+
+    private static TouchGame game(LayoutStore store, String name, String... layouts) {
+        TouchGame game = store.createGame(name, LayoutPresets.Template.gamepad);
+        game.layouts.clear();
+        for (String layout : layouts) {
+            TouchLayout added = store.createLayout(LayoutPresets.Template.gamepad, layout);
+            added.elements.get(0).label = name + layout; // makes it different from the others
+            game.layouts.add(added);
+        }
+        return game;
+    }
+
+    private static String names(TouchGame game) {
+        StringBuilder names = new StringBuilder(game.name).append(':');
+        for (TouchLayout layout : game.layouts) {
+            names.append(' ').append(layout.name).append(',');
+        }
+        return names.toString();
+    }
+
+    /** Files of the first version have the same game under the name of the app and under the host's name. */
+    @Test
+    public void aGameWithTwoNamesIsJoinedOnce() throws IOException {
+        LayoutStore old = open(directory, language("zh-CN"));
+        old.library().games.get(0).layouts.get(0).elements.get(0).label = "mine";
+        TouchGame english = game(old, "Path of Exile 2", "角色 1", "Witch");
+        TouchGame other = game(old, "Elden Ring", "角色 1");
+        TouchGame same = game(old, "艾尔登法环", "Mage");
+        TouchLayout witch = english.layouts.get(1);
+        english.lastLayoutId = witch.id;
+        old.library().remember("pc/poe2", witch);
+        old.library().version = 1;
+        assertTrue(old.save());
+
+        LayoutStore updated = open(directory, language("zh-CN"));
+        assertEquals(3, updated.library().games.size());
+        assertEquals("流放之路 2: 角色 1, 角色 2, Witch,", names(updated.library().games.get(0)));
+        assertEquals("其他游戏: 标准手柄,", names(updated.library().games.get(1)));
+        assertEquals("the name in the user's language", "艾尔登法环: 角色 1, Mage,", names(updated.library().games.get(2)));
+        assertEquals("apps keep their layout", witch.id, updated.layoutFor("pc/poe2", "Path of Exile 2").id);
+        assertEquals(other.layouts.get(0).id, updated.layoutFor("pc/new", "ELDEN RING™").id);
+        assertEquals(other.layouts.get(0).id, updated.layoutFor("pc/new", "艾爾登法環").id);
+        assertNotNull(updated.library().findLayout(same.layouts.get(0).id));
+
+        // Whoever wants two of them can have them
+        updated.createGame("Elden Ring", LayoutPresets.Template.gamepad);
+        assertTrue(updated.save());
+        assertEquals(4, open(directory, language("zh-CN")).library().games.size());
+    }
+
+    @Test
+    public void copiesThatWereNeverChangedAreNotKept() {
+        TouchGame game = poe2(store);
+        TouchGame copy = store.createGame("Path of Exile II", LayoutPresets.Template.path_of_exile_2);
+        copy.layouts.get(0).name = game.layouts.get(0).name;
+        store.library().remember("pc/1", copy.layouts.get(0));
+        store.merge(copy, game);
+        assertEquals(1, game.layouts.size());
+        assertEquals(2, store.library().games.size());
+        assertSame(game.layouts.get(0), store.layoutFor("pc/1", "Something else"));
+    }
+
+    @Test
+    public void joiningByHandWorksForEveryName() {
+        TouchGame first = game(store, "My Game", "A", "B");
+        TouchGame second = game(store, "Mein Spiel", "B", "C");
+        second.keywords.add("MG");
+        store.merge(second, first);
+        assertEquals("My Game: A, B, B 2, C,", names(first));
+        assertEquals("[Mein Spiel, MG]", first.keywords.toString());
+        assertEquals(first.layouts.get(0).id, store.layoutFor("pc/2", "Mein Spiel (Steam)").id);
+        assertSame(first, store.findGame("mein spiel"));
+        assertFalse(store.library().games.contains(second));
+    }
+
+    @Test
+    public void sharedLayoutsFindTheirGameInAnyLanguage() throws IOException {
+        LayoutStore english = open(new File(folder.getRoot(), "en"), language("en"));
+        TouchGame game = english.library().games.get(0);
+        assertEquals("Path of Exile 2: Character 1,", names(game));
+        String file = english.export(game, null);
+
+        LayoutStore chinese = open(directory, language("zh-TW"));
+        assertEquals(1, chinese.importFrom(stream(file)));
+        assertEquals("流亡黯道 2: 角色 1, 角色 2,", names(chinese.library().games.get(0)));
+        assertEquals(2, chinese.library().games.size());
+    }
+
+    /** These names are saved, so that they would stay in the language in which the app was started first. */
+    @Test
+    public void namesGivenByTheAppFollowTheLanguage() throws IOException {
+        LayoutStore english = open(directory, language("en"));
+        TouchGame game = english.library().games.get(0);
+        game.layouts.add(LayoutStore.duplicate(game.layouts.get(0), LayoutStore.uniqueName(game, "Character 1")));
+        game.layouts.add(LayoutStore.duplicate(game.layouts.get(0), "Character of mine"));
+        assertEquals("Path of Exile 2: Character 1, Character 2, Character of mine,", names(game));
+        assertTrue(english.save());
+
+        LayoutStore chinese = open(directory, language("zh-CN"));
+        assertEquals("流放之路 2: 角色 1, 角色 2, Character of mine,", names(chinese.library().games.get(0)));
+        assertEquals("其他游戏: 标准手柄,", names(chinese.library().games.get(1)));
+        assertTrue(chinese.save());
+        assertEquals("Path of Exile 2: Character 1, Character 2, Character of mine,",
+                names(open(directory, language("en")).library().games.get(0)));
+    }
+
+    @Test
+    public void theBestNameWins() {
+        TouchGame exile = game(store, "Path of Exile", "A");
+        exile.keywords.add("Path of Exile");
+        store.library().games.add(0, store.library().games.remove(store.library().games.size() - 1));
+        assertEquals(store.library().games.get(1).layouts.get(0).id, store.layoutFor("pc/1", "Path of Exile 2 - Steam").id);
+        assertEquals(exile.layouts.get(0).id, store.layoutFor("pc/2", "流亡黯道").id);
+    }
+
+    @Test
+    public void newLayoutsCountOn() {
+        TouchGame game = game(store, "Game", "角色 1", "Lv 90", "Witch");
+        assertEquals("角色 2", LayoutStore.uniqueName(game, "角色 1"));
+        assertEquals("Lv 90 2", LayoutStore.uniqueName(game, "Lv 90"));
+        assertEquals("Witch 2", LayoutStore.uniqueName(game, "Witch"));
+        assertEquals("Monk 1", LayoutStore.uniqueName(game, "Monk 1"));
     }
 }

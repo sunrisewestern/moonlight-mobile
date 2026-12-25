@@ -16,7 +16,7 @@
     <string name="searching_pc">Søker etter PC-er med GameStream kjørende …
 \n
 \nForsikre deg om at GameStream er påslått i GeForce Experience SHEILD-innstillingene.</string>
-    <string name="conn_starting">Starter</string>
+    <string name="conn_starting">Starter %1$s</string>
     <string name="conn_hardware_latency">Gjennomsnittlig latens for maskinvarerammedekoding:</string>
     <string name="conn_client_latency_hw">maskinvaredekoderlatens:</string>
     <string name="conn_client_latency">Gjennomsnittlig latens for bilderammedekoding:</string>
@@ -102,7 +102,7 @@
     <string name="ip_hint">IP-adresse for GeForce PC</string>
     <string name="conn_terminated_msg">Tilkoblingen ble avsluttet</string>
     <string name="conn_terminated_title">Tilkobling avsluttet</string>
-    <string name="conn_error_msg">Klarte ikke å starte</string>
+    <string name="conn_error_msg">Klarte ikke å starte %1$s</string>
     <string name="conn_error_title">Tilkoblingsfeil</string>
     <string name="conn_metered">Advarsel: Din aktive nettverkstilknytning er kvotebasert.</string>
     <string name="conn_establishing_msg">Starter tilkobling</string>

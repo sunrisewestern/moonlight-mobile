@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="touch_layouts">Touch layouts</string>
-    <string name="touch_layouts_hint">One layout for each character. The app opens the layout that was used last for the game you stream.</string>
+    <string name="touch_layouts_hint">One layout for each character. The app opens the layout that was used last for the game you stream. To sort, drag the dots or press and hold a layout.</string>
     <string name="touch_manage_layouts">Manage layouts</string>
     <string name="touch_layout_for_app">Touch layout…</string>
     <string name="touch_more">More</string>
@@ -128,9 +128,12 @@
     <string name="touch_trigger_release">On release</string>
     <string name="touch_trigger_toggle">Toggle</string>
     <string name="touch_trigger_hold_hint">Down as long as your finger is</string>
-    <string name="touch_trigger_aim_hint">Goes down once you have dragged in a direction and stays down, so that every use is aimed. A tap, or holding still for a moment, works without a direction.</string>
+    <string name="touch_trigger_hold_aim_hint">Goes down as soon as you touch it, so dragging only changes the direction afterwards. Choose “On drag” or “On release” to use it in the direction you drag to.</string>
+    <string name="touch_trigger_aim_hint">Waits while you drag and goes down once your finger rests or lifts, in the direction you chose. It then stays down as long as your finger does. A tap uses it without a direction.</string>
     <string name="touch_trigger_release_hint">Aim first by dragging, then let go to use it</string>
     <string name="touch_trigger_toggle_hint">Stays down until you tap it again</string>
+    <string name="touch_aim_wait">Use without dragging after</string>
+    <string name="touch_aim_wait_forever">Only when letting go</string>
     <string name="touch_drag">Dragging the finger</string>
     <string name="touch_drag_none">Nothing</string>
     <string name="touch_drag_aim_right">Aim (right stick)</string>
@@ -206,4 +209,12 @@
     <string name="summary_legacy_controls">Shows the controls of Moonlight and Artemis instead of the touch layouts. The options below only apply to them.</string>
     <string name="game_menu_touch_layouts">Touch layouts</string>
     <string name="summary_project_page">Moonlight Mobile on GitHub, based on Artemis and Moonlight</string>
+    <string name="touch_drag_to_sort">Drag to sort</string>
+    <string name="touch_move_to_game">Move to another game</string>
+    <string name="touch_merge_into">Merge into another game</string>
+    <string name="touch_merge">Merge</string>
+    <string name="touch_merge_question">Merge “%1$s” into “%2$s”? All layouts are kept, and the app opens them under both names.</string>
+    <string name="touch_game_exists">“%1$s” is the same game as “%2$s”, which already has layouts. Add a layout there?</string>
+    <string name="touch_add_to_existing">Add there</string>
+    <string name="touch_create_anyway">Separate game</string>
 </resources>

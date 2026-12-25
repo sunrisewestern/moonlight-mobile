@@ -19,7 +19,7 @@
     <string name="summary_checkbox_xb1_driver">Habilita um driver USB integrado para dispositivos sem suporte nativo aos controles Xbox</string>
     <string name="title_checkbox_mouse_nav_buttons">Habilitar os botões de voltar e avançar do mouse</string>
     <string name="addpc_fail">Não foi possível conectar ao computador especificado. Certifique-se de que as portas necessárias sejam permitidas pelo firewall.</string>
-    <string name="conn_error_msg">Falha ao iniciar</string>
+    <string name="conn_error_msg">Falha ao iniciar %1$s</string>
     <string name="ip_hint">Endereço de IP do PC GeForce</string>
     <string name="searching_pc">Procurando por PCs rodando o GameStream...
 \n
@@ -115,7 +115,7 @@
     <string name="conn_client_latency">Latência média de decodificação de quadros:</string>
     <string name="conn_client_latency_hw">latência do decodificador de hardware:</string>
     <string name="conn_hardware_latency">Latência média de decodificação de hardware:</string>
-    <string name="conn_starting">Iniciando</string>
+    <string name="conn_starting">Iniciando %1$s</string>
     <string name="conn_error_title">Erro de Conexão</string>
     <string name="perf_overlay_decoder">Decodificador: %1$s</string>
     <string name="perf_overlay_incomingfps">Taxa de quadros recebidos pela rede:: %1$.2f FPS</string>

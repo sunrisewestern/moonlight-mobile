@@ -230,7 +230,7 @@ public class TouchOverlayTest {
         assertEquals(32767, host.leftX, 400);
         press(1, "pad:lt", "pad:x");
         assertEquals("it could still be aimed", 0, host.leftTrigger);
-        TestApp.runMainThread(TouchEngine.AIM_WAIT_MS);
+        TestApp.runMainThread(new TouchElement().aimWaitMs);
         assertEquals("the modifier comes first", 0, host.buttons);
         assertEquals(255, host.leftTrigger);
         TestApp.runMainThread(35);
@@ -254,27 +254,36 @@ public class TouchOverlayTest {
         assertEquals("not before it has a direction", 0, host.buttons);
         fingers.move(0, center[0], center[1] - 300);
         assertEquals("up", 32767, host.rightY, 400);
-        assertEquals(ControllerPacket.Y_FLAG, host.buttons);
+        assertEquals("the game has to notice the direction first", 0, host.buttons);
         TestApp.runMainThread(100);
+        assertEquals(ControllerPacket.Y_FLAG, host.buttons);
         fingers.move(0, center[0] - 300, center[1]);
         assertEquals("left", -32767, host.rightX, 400);
         assertEquals("still in use", ControllerPacket.Y_FLAG, host.buttons);
         fingers.up(0);
-        TestApp.runMainThread(200);
+        assertEquals(0, host.buttons);
+        TestApp.runMainThread(TouchEngine.AIM_LAST_MS);
         assertTrue(host.isAtRest());
     }
 
     @Test
-    public void theBasicAttackBeginsAtOnceAndCanBeAimedAsWell() {
+    public void theLargeButtonWaitsForItsDirectionAsWell() {
         start("Path of Exile 2");
         float[] center = centerOf("pad:rb");
         fingers.down(0, center[0], center[1]);
-        assertEquals(ControllerPacket.RB_FLAG, host.buttons);
+        TestApp.runMainThread(100);
+        assertEquals("the user may want to aim it", 0, host.buttons);
         fingers.move(0, center[0] - 300, center[1]);
+        TestApp.runMainThread(100);
         assertEquals("left", -32767, host.rightX, 400);
         assertEquals(ControllerPacket.RB_FLAG, host.buttons);
-        TestApp.runMainThread(100);
+        TestApp.runMainThread(1000);
         fingers.up(0);
+        assertTrue(host.isAtRest());
+
+        fingers.tap(center[0], center[1]);
+        assertEquals("a tap attacks at once", ControllerPacket.RB_FLAG, host.buttons);
+        TestApp.runMainThread(100);
         assertTrue(host.isAtRest());
     }
 

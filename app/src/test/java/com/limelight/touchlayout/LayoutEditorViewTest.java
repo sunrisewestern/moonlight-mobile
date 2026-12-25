@@ -139,7 +139,7 @@ public class LayoutEditorViewTest {
         drag(x, y, 1170, 525);
         assertEquals(1170, geometry.centerX(up), 1);
         LayoutStore reopened = new LayoutStore(new java.io.File(context.getFilesDir(), "touch_layouts"),
-                new LayoutPresets(id -> ""));
+                new LayoutPresets(id -> ""), GameNames.get(context));
         assertEquals(1170, geometry.centerX(reopened.library().findLayout(layout.id).find(up.id)), 1);
 
         click(text(R.string.touch_undo));
@@ -228,6 +228,51 @@ public class LayoutEditorViewTest {
         assertEquals(TouchElement.Drag.aim_right, key.drag);
         click(text(R.string.touch_drag_none));
         assertEquals("there is no direction to wait for", TouchElement.Trigger.hold, key.trigger);
+        click(text(R.string.touch_drag_aim_left));
+        assertEquals("it must not be used before it has been aimed", TouchElement.Trigger.aim, key.trigger);
+        click(text(R.string.touch_trigger_hold));
+        assertEquals("but the user decides", TouchElement.Trigger.hold, key.trigger);
+        assertEquals(TouchElement.Drag.aim_left, key.drag);
+        click(text(R.string.touch_drag_aim_right));
+        assertEquals(TouchElement.Trigger.hold, key.trigger);
+    }
+
+    @Test
+    public void severalButtonsBecomeSkillsAtOnce() {
+        click(text(R.string.touch_select_several));
+        String[] skills = {"pad:a", "pad:x", "pad:rt"};
+        for (String output : skills) {
+            fingers.tap(geometry.centerX(find(output)), geometry.centerY(find(output)));
+            layOut();
+        }
+        click(text(R.string.touch_trigger_aim));
+        for (String output : skills) {
+            assertEquals(output, TouchElement.Trigger.aim, find(output).trigger);
+            assertEquals(output, TouchElement.Drag.aim_right, find(output).drag);
+        }
+        assertEquals("not selected", TouchElement.Trigger.hold, find("pad:b").trigger);
+    }
+
+    @Test
+    public void anotherSetOfASkillIsAimedLikeTheFirstOne() {
+        find("pad:x").setTrigger(TouchElement.Trigger.aim);
+        find("pad:x").travel = 0.2f;
+        for (String keys : new String[]{"LTX", "LTB"}) {
+            click(text(R.string.touch_add));
+            click(keys.substring(0, 2));
+            click(keys.substring(2));
+            click(text(R.string.touch_add_combined));
+            editor.onBackPressed();
+            layOut();
+        }
+        TouchElement aimed = layout.elements.get(layout.elements.size() - 2);
+        assertEquals("[pad:lt, pad:x]", aimed.outputs.toString());
+        assertEquals(TouchElement.Trigger.aim, aimed.trigger);
+        assertEquals(TouchElement.Drag.aim_right, aimed.drag);
+        assertEquals(0.2f, aimed.travel, 0);
+        TouchElement other = layout.elements.get(layout.elements.size() - 1);
+        assertEquals("[pad:lt, pad:b]", other.outputs.toString());
+        assertEquals(TouchElement.Trigger.hold, other.trigger);
     }
 
     @Test

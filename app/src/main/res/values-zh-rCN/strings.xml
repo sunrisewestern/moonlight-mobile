@@ -92,9 +92,9 @@
     <string name="conn_client_latency"> 平均每帧解码延迟：</string>
     <string name="conn_client_latency_hw"> 硬件解码器延迟：</string>
     <string name="conn_hardware_latency"> 硬件解码器平均延迟：</string>
-    <string name="conn_starting">启动中</string>
+    <string name="conn_starting">正在启动：%1$s</string>
     <string name="conn_error_title"> 连接错误 </string>
-    <string name="conn_error_msg"> 启动失败 </string>
+    <string name="conn_error_msg">启动失败：%1$s</string>
     <string name="conn_terminated_title"> 连接终结 </string>
     <string name="conn_terminated_msg">连接已被终结。</string>
     <!-- General strings -->
@@ -152,15 +152,15 @@
     <string name="category_video_settings"> 视频设置 </string>
     <string name="title_resolution_list"> 视频分辨率 </string>
     <string name="summary_resolution_list">高分辨率提升图像清晰度。低分辨率提升在低端设备和较慢网络中的串流体验。</string>
-    <string name="title_fps_list"> 视频帧数 </string>
-    <string name="summary_fps_list">高帧数提升视频流流畅度。低帧数提升在低端设备中的串流体验。</string>
+    <string name="title_fps_list">视频帧率</string>
+    <string name="summary_fps_list">帧率越高画面越流畅。设备或网络较慢时，降低帧率会更稳定。</string>
     <string name="title_seekbar_bitrate"> 视频码率 </string>
     <string name="summary_seekbar_bitrate">高码率提升图像质量，低码率提升在较慢网络中的串流体验。</string>
     <string name="title_seekbar_metered_bitrate">按流量计费网络视频码率</string>
     <string name="summary_seekbar_metered_bitrate">高码率消耗更多流量，低码率改善在按流量计费网络中的流畅度。\n设0则自动使用上方码率设置的¼。</string>
     <string name="title_resolution_scale_factor">分辨率缩放比例</string>
     <string name="summary_resolution_scale_factor">服务端虚拟屏分辨率将会乘以此比例。串流视频分辨率不受影响。\n例如: 120% 将会使 2000x1000 变成 2400x1200。\n更高的缩放比例在某些游戏中可以改善画质。\n需要 Apollo 才能生效。</string>
-    <string name="title_unlock_fps"> 解锁所有可用帧数 </string>
+    <string name="title_unlock_fps">解锁所有可用帧率</string>
     <string name="summary_unlock_fps">以90或120帧串流可能会减少在高端设备上的网络延迟，但会在不支持的设备上造成卡顿或崩溃</string>
     <string name="title_checkbox_disable_warnings"> 禁用错误提示 </string>
     <string name="summary_checkbox_disable_warnings"> 串流中禁用连接错误提示 </string>
@@ -195,8 +195,8 @@
     <string name="summary_checkbox_show_onscreen_controls"> 在触摸屏上显示一层虚拟手柄 </string>
     <string name="title_hide_osc_when_has_gamepad">连接手柄时关闭虚拟手柄</string>
     <string name="summary_hide_osc_when_has_gamepad">当物理手柄存在时，默认不显示虚拟手柄</string>
-    <string name="title_checkbox_vibrate_osc"> 启用震动 </string>
-    <string name="summary_checkbox_vibrate_osc"> 使用屏幕控制按钮时震动设备以模拟游戏震动效果 </string>
+    <string name="title_checkbox_vibrate_osc">按键震动</string>
+    <string name="summary_checkbox_vibrate_osc">按下屏幕上的手柄按键时短震一下</string>
     <string name="title_only_l3r3"> 只显示L3和R3 </string>
     <string name="summary_only_l3r3"> 隐藏除L3和R3外的所有虚拟按钮 </string>
     <string name="title_show_guide_button">显示导航键</string>
@@ -219,7 +219,7 @@
     <string name="category_advanced_settings"> 高级设置 </string>
     <string name="title_disable_frame_drop"> 永不丢帧 </string>
     <string name="summary_disable_frame_drop"> 可能会减少在一些设备上的卡顿，但会增加延迟 </string>
-    <string name="title_video_format">更改编解码器设置</string>
+    <string name="title_video_format">视频编码格式</string>
     <string name="summary_video_format">如果您的设备支持较新的编解码器，则可以降低视频带宽要求。如果主机软件或显卡不支持编解码器选择，则可能会忽略编解码器选择。</string>
     <string name="title_enable_hdr">启用 HDR (实验性)</string>
     <string name="summary_enable_hdr">当游戏和显卡支持时以HDR模式串流。 HDR需要显卡支持 HEVC Main 10 编码。</string>
@@ -384,13 +384,12 @@
     <string name="pan_zoom_mode_enabled">已启用平移/缩放模式</string>
     <string name="pan_zoom_mode_disabled">已禁用平移/缩放模式</string>
 
-    <string name="title_analog_scrolling">使用摇杆控制鼠标移动</string>
+    <string name="title_analog_scrolling">使用摇杆滚动页面</string>
     <string name="analogscroll_left">左摇杆</string>
     <string name="analogscroll_right">右摇杆</string>
-    <string name="summary_analog_scrolling">在鼠标模式下选择用哪个摇杆控制鼠标移动</string>
+    <string name="summary_analog_scrolling">用手柄模拟鼠标时，选择用哪个摇杆滚动</string>
     <string name="summary_seekbar_vibrate_fallback_strength">增强或减弱设备的震动强度</string>
     <string name="analogscroll_none">默认 (两个摇杆都控制鼠标)</string>
-    <string name="perf_overlay_lite_decoder">解码器： %1$s</string>
     <string name="title_import_keyboard_layout">导入键盘布局</string>
     <string name="title_export_keyboard_layout">导出键盘布局</string>
     <string name="summary_import_keyboard_layout">导入键盘布局配置。会覆盖当前配置。</string>
@@ -401,7 +400,7 @@
     <string name="title_custom_refresh_rate">自定义刷新率</string>
     <string name="summary_custom_refresh_rate">手动输入刷新率。仅支持Apollo。</string>
     <string name="dialog_custom_refresh_rate">输入刷新率，单位为 Hz。可以是小数。</string>
-    <string name="title_touchscreen_mode">触摸屏鼠标模拟方式</string>
+    <string name="title_touchscreen_mode">触摸画面的方式</string>
     <string name="summary_touchscreen_mode">选择多点触控/单点触控/触摸板/禁用。\n禁用时手写笔仍可使用。\n在使用外接屏幕时强制为触摸板(自然)模式。</string>
     <string name="title_checkbox_mouse_local_cursor">使用本地鼠标光标</string>
     <string name="summary_checkbox_mouse_local_cursor">默认外接物理鼠标的光标会被捕获，此选项可显示安卓系统光标</string>
@@ -416,10 +415,10 @@
     <string name="title_checkbox_enable_perf_overlay_lite_dialog">Lite精简模式点击弹出快捷选项</string>
     <string name="summary_checkbox_enable_perf_overlay_lite_dialog">代替返回键逻辑，弹出游戏快捷菜单。</string>
     <string name="title_virtual_trackpad_settings">虚拟触摸板设置</string>
-    <string name="title_quit_dialog">返回菜单</string>
-    <string name="summary_quit_dialog">启用返回菜单</string>
+    <string name="title_quit_dialog">返回键打开菜单</string>
+    <string name="summary_quit_dialog">串流时按返回键会打开菜单：软键盘、性能信息、触控模式、特殊按键等。</string>
     <string name="title_floating_button">悬浮按钮</string>
-    <string name="summary_floating_button">启用悬浮按钮</string>
+    <string name="summary_floating_button">屏幕上显示一个按钮，点它也能打开同一个菜单</string>
     <string name="dialog_custom_resolution">设置完分辨率后，退出设置页面 重新打开生效！</string>
     <string name="summary_custom_resolution">添加一个自定义分辨率,x号分割,比较奇怪的分辨率可能无法生效。
             \n例如：1920x1080
@@ -439,7 +438,7 @@
     <string name="summary_onscreen_keyboard_align_mode">虚拟全键盘如何与视口对齐</string>
     <string name="title_free_analog_stick">自由摇杆</string>
     <string name="summary_free_analog_stick">虚拟手柄 左右摇杆中心点位置不固定，可自由调整在一定区域内移动。</string>
-    <string name="summary_free_analog_stick_opacity">默认只有摇杆移动的时候，有背景显示，如何不喜欢可调节透明度效果。</string>
+    <string name="summary_free_analog_stick_opacity">背景只在移动摇杆时显示。</string>
     <string name="title_free_analog_stick_opacity">自由摇杆背景透明度</string>
     <string name="title_exdisplay_mode">外接显示器模式（Beta）</string>
     <string name="summary_exdisplay_mode">串流画面显示在显示器，虚拟按键及性能信息等控件在手机屏幕。</string>
@@ -449,18 +448,18 @@
     <string name="summary_touch_sensitivity">开启后，可手动调整触控灵敏度。</string>
     <string name="title_global_touch_sensitivity">触控屏幕灵敏度全局生效</string>
     <string name="summary_global_touch_sensitivity">默认不勾选，只有右半边屏幕生效(适合玩原神)，勾选则全屏幕范围内生效。</string>
-    <string name="title_auto_touch_sensitivity">触控坐标超过边界，自动回屏幕中心点</string>
-    <string name="summary_auto_touch_sensitivity">正常灵敏度太高，滑动很小的距离就会超出边界，导致划不动，可勾选此选项。</string>
+    <string name="title_auto_touch_sensitivity">划到边缘时自动回到中心</string>
+    <string name="summary_auto_touch_sensitivity">灵敏度很高时，稍微一划就会碰到屏幕边缘而转不动视角，开启后可以避免。</string>
     <string name="title_touch_sensitivity_x">屏幕灵敏度调整X轴</string>
-    <string name="summary_touch_sensitivity_x">多点触控模式，玩游戏时，可能某些游戏灵敏度调节不能满足需求，可使用此选项修改视野的灵敏度。</string>
+    <string name="summary_touch_sensitivity_x">多点触控模式下，水平转动视角的速度</string>
     <string name="title_touch_sensitivity_y">屏幕灵敏度调整Y轴</string>
-    <string name="summary_touch_sensitivity_y">多点触控模式，玩游戏时，可能某些游戏灵敏度调节不能满足需求，可使用此选项修改视野的灵敏度。</string>
+    <string name="summary_touch_sensitivity_y">多点触控模式下，垂直转动视角的速度</string>
     <string name="title_debug_info">调试信息</string>
     <string name="summary_debug_info">测试手柄震动及其他内容。</string>
     <string name="title_touchpad_sensitivity_x">触控板灵敏度X轴</string>
-    <string name="summary_touchpad_sensitivity_x">适用于鼠标触控板模式及虚拟特殊按键触控板控件；\n两者共用一个灵敏度数值，但是灵敏度表现可能不一样。\n有人两个一起用吗？</string>
+    <string name="summary_touchpad_sensitivity_x">把屏幕当触控板，或使用屏幕上的触控板按键时，鼠标左右移动的速度</string>
     <string name="title_touchpad_sensitivity_y">触控板灵敏度Y轴</string>
-    <string name="summary_touchpad_sensitivity_y">适用于鼠标触控板模式及虚拟特殊按键触控板控件；\n两者共用一个灵敏度数值，但是灵敏度表现可能不一样。\n有人两个一起用吗？</string>
+    <string name="summary_touchpad_sensitivity_y">把屏幕当触控板，或使用屏幕上的触控板按键时，鼠标上下移动的速度</string>
     <string name="title_device_rumble">强制使用设备本身的震动马达</string>
     <string name="summary_device_rumble">你如果对连接的手柄本身震动效果不满意，可以开启此选项。\n对强制使用 Artemis 自带USB驱动无效。</string>
     <string name="title_clear_default_special_button">禁用默认的特殊按键指令</string>
@@ -477,14 +476,14 @@
     <string name="summary_show_virtual_key">在触摸屏上显示一层虚拟特殊按键。\n按键透明度与上方选项中虚拟手柄共用。</string>
     <string name="title_default_layout_scheme">默认布局方案</string>
     <string name="summary_default_layout_scheme">每套布局方案初始默认一样（根据keyboards.json文件生成），可自行进行删减调整</string>
-    <string name="summary_vibrate_keyboard">点按屏幕按键时，会触发手机马达震动，此选项也可用于虚拟手柄按钮。</string>
+    <string name="summary_vibrate_keyboard">按下特殊按键时短震一下，对旧版虚拟手柄也有效。</string>
     <string name="title_square_buttons">普通按钮为方形按钮</string>
     <string name="summary_square_buttons">虚拟按钮形状为方形按钮，默认为圆形。</string>
     <string name="title_reset_keyboard_layout">重置屏幕虚拟按键布局</string>
     <string name="summary_reset_keyboard_layout">初始化特殊按键布局（重置默认选择的那套布局方案）</string>
-    <string name="title_trackpad_sensitivity_x">触摸板 X 轴灵敏度</string>
+    <string name="title_trackpad_sensitivity_x">外接触摸板灵敏度 X 轴</string>
     <string name="summary_trackpad_sensitivity_x">触摸板 X 轴灵敏度，负值则反向移动</string>
-    <string name="title_trackpad_sensitivity_y">触摸板 Y 轴灵敏度</string>
+    <string name="title_trackpad_sensitivity_y">外接触摸板灵敏度 Y 轴</string>
     <string name="summary_trackpad_sensitivity_y">触摸板 Y 轴灵敏度，负值则反向移动</string>
     <string name="title_trackpad_drag_drop_vibration">触摸板拖拽时震动设备</string>
     <string name="summary_trackpad_drag_drop_vibration">在三星设备上启用触摸板拖拽震动反馈。</string>
@@ -715,4 +714,8 @@
 
     <string name="title_checkbox_full_screen">启用全屏</string>
     <string name="summary_checkbox_full_screen">使用沉浸模式隐藏系统状态栏</string>
+    <string name="title_checkbox_right_alt_as_meta">右 Alt 作为 Command 键（Mac）</string>
+    <string name="summary_right_alt_as_meta">串流 Mac 时把右 Alt 当作 Command 键，右 Alt+其他键会变成 Command+其他键。左 Alt 不受影响。</string>
+    <string name="perf_overlay_lite_net">%1$dms</string>
+    <string name="perf_overlay_lite_dectime">%1$.2fms</string>
 </resources>

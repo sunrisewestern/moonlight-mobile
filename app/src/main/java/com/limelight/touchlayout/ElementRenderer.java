@@ -63,6 +63,7 @@ final class ElementRenderer {
     private void drawButton(Canvas canvas, TouchLayout layout, TouchElement e, LayoutGeometry g,
                             TouchEngine.State state, float alpha) {
         boolean pressed = state != null && state.pressed;
+        float glow = !pressed ? 0 : state.waiting ? 0.2f : 0.45f;
         float shrink = pressed ? 0.95f : 1;
         float cx = g.centerX(e), cy = g.centerY(e);
         float w = g.width(e) * shrink, h = g.height(e) * shrink;
@@ -74,11 +75,11 @@ final class ElementRenderer {
 
         box.set(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2);
         if (e.shape != TouchElement.Shape.none) {
-            color(fill, pressed ? e.color : Color.BLACK, (pressed ? 0.45f : 0.42f) * alpha);
+            color(fill, pressed ? e.color : Color.BLACK, (pressed ? glow : 0.42f) * alpha);
             drawShape(canvas, e.shape, fill);
         }
         if (bitmap != null) {
-            drawPicture(canvas, e, bitmap, cx, cy, w, h, pressed, alpha);
+            drawPicture(canvas, e, bitmap, cx, cy, w, h, glow, alpha);
         } else if (glyph != null) {
             drawGlyph(canvas, glyph, cx, cy, size * (e.iconScale > 0 ? e.iconScale : 0.56f), e.color, alpha);
         }
@@ -132,8 +133,15 @@ final class ElementRenderer {
         canvas.save();
         canvas.translate(g.centerX(e), g.centerY(e));
         canvas.rotate((float) Math.toDegrees(Math.atan2(state.knobY, state.knobX)));
-        color(fill, Color.WHITE, (0.45f + 0.5f * Math.min(1, length)) * alpha);
-        canvas.drawPath(arrow, fill);
+        float strength = (0.45f + 0.5f * Math.min(1, length)) * alpha;
+        if (state.waiting) { // it only points somewhere so far
+            line.setStrokeWidth(0.004f * g.unit);
+            color(line, Color.WHITE, strength);
+            canvas.drawPath(arrow, line);
+        } else {
+            color(fill, Color.WHITE, strength);
+            canvas.drawPath(arrow, fill);
+        }
         canvas.restore();
     }
 
@@ -148,7 +156,7 @@ final class ElementRenderer {
 
     /** Fills the button with the picture. A shader keeps the edge smooth, unlike clipping. */
     private void drawPicture(Canvas canvas, TouchElement e, Bitmap bitmap, float cx, float cy, float w, float h,
-                             boolean pressed, float alpha) {
+                             float glow, float alpha) {
         float zoom = e.iconScale > 0 ? e.iconScale : 1;
         float scale = zoom * Math.max(w / bitmap.getWidth(), h / bitmap.getHeight());
         matrix.setScale(scale, scale);
@@ -160,8 +168,8 @@ final class ElementRenderer {
         float visible = Math.min(1, zoom);
         box.set(cx - w / 2 * visible, cy - h / 2 * visible, cx + w / 2 * visible, cy + h / 2 * visible);
         drawShape(canvas, e.shape, picture);
-        if (pressed) {
-            color(fill, e.color, 0.35f * alpha);
+        if (glow > 0) {
+            color(fill, e.color, glow * 0.8f * alpha);
             drawShape(canvas, e.shape, fill);
         }
     }
@@ -266,7 +274,7 @@ final class ElementRenderer {
         if (bitmap != null) {
             TouchElement round = new TouchElement();
             round.iconScale = e.iconScale;
-            drawPicture(canvas, round, bitmap, kx, ky, knob * 1.9f, knob * 1.9f, false, alpha);
+            drawPicture(canvas, round, bitmap, kx, ky, knob * 1.9f, knob * 1.9f, 0, alpha);
         } else if (glyph != null) {
             drawGlyph(canvas, glyph, kx, ky, knob * 2 * (e.iconScale > 0 ? e.iconScale : 0.62f), Color.WHITE, alpha);
         } else if (!moving) {

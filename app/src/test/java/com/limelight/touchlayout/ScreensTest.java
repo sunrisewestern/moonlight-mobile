@@ -21,7 +21,6 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ScrollView;
 
-import androidx.preference.PreferenceFragmentCompat;
 import androidx.test.core.app.ApplicationProvider;
 
 import com.limelight.R;
@@ -221,6 +220,8 @@ public class ScreensTest {
         TouchElement skill = find("pad:y");
         fingers.down(1, geometry.centerX(skill), geometry.centerY(skill));
         fingers.move(1, geometry.centerX(skill) - 80, geometry.centerY(skill) - 90);
+        saveStream("combat_aiming");
+        TestApp.runMainThread(TouchEngine.AIM_SETTLE_MS);
         saveStream("combat_in_use");
         fingers.up(1);
         fingers.up(0);
@@ -319,14 +320,33 @@ public class ScreensTest {
         save(activity.getWindow().getDecorView(), "layouts_upright");
     }
 
+    private StreamSettings openSettings() {
+        StreamSettings activity = Robolectric.buildActivity(StreamSettings.class).setup().get();
+        TestApp.runMainThread(500);
+        return activity;
+    }
+
     @Test
     public void settings() throws IOException {
-        StreamSettings activity = Robolectric.buildActivity(StreamSettings.class).setup().get();
-        TestApp.runMainThread(50);
-        ((PreferenceFragmentCompat) activity.getSupportFragmentManager().findFragmentById(R.id.stream_settings))
-                .scrollToPreference("option_touch_layouts");
-        TestApp.runMainThread(500);
+        StreamSettings activity = openSettings();
         save(activity.getWindow().getDecorView(), "settings");
+        activity.openPage("page_touch", "checkbox_hide_osc_when_has_gamepad");
+        TestApp.runMainThread(500);
+        save(activity.getWindow().getDecorView(), "settings_touch");
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w412dp-h915dp-port-420dpi")
+    public void settingsUpright() throws IOException {
+        StreamSettings activity = openSettings();
+        View root = activity.getWindow().getDecorView();
+        save(root, "settings_upright");
+        ((android.widget.EditText) activity.findViewById(R.id.settings_search)).setText("振动");
+        TestApp.runMainThread(100);
+        save(root, "settings_search");
+        activity.openPage("page_video", null);
+        TestApp.runMainThread(500);
+        save(root, "settings_video");
     }
 
     @Test

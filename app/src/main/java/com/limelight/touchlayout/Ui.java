@@ -36,8 +36,8 @@ import android.widget.TextView;
 import com.limelight.R;
 
 /** Builds the dark panels shown on top of the stream and in the editor. */
-final class Ui {
-    interface OnValue<T> {
+public final class Ui {
+    public interface OnValue<T> {
         void accept(T value);
     }
 
@@ -45,13 +45,13 @@ final class Ui {
         String format(float value);
     }
 
-    static final int ACCENT = 0xFFE8B866;
-    static final int ON_ACCENT = 0xFF1D1508;
-    static final int PANEL = 0xFF161A20;
-    static final int CARD = 0xFF262C36;
-    static final int TEXT = 0xFFECEFF4;
-    static final int MUTED = 0xFF9BA5B4;
-    static final int DANGER = 0xFFF0756F;
+    public static final int ACCENT = 0xFFE8B866;
+    public static final int ON_ACCENT = 0xFF1D1508;
+    public static final int PANEL = 0xFF161A20;
+    public static final int CARD = 0xFF262C36;
+    public static final int TEXT = 0xFFECEFF4;
+    public static final int MUTED = 0xFF9BA5B4;
+    public static final int DANGER = 0xFFF0756F;
 
     /** Colours offered for controls. */
     static final int[] COLORS = {
@@ -63,19 +63,23 @@ final class Ui {
     final IconLibrary icons;
     private final float density;
 
+    public Ui(Context context) {
+        this(context, IconLibrary.get(context));
+    }
+
     Ui(Context context, IconLibrary icons) {
         this.context = context;
         this.icons = icons;
         this.density = context.getResources().getDisplayMetrics().density;
     }
 
-    int dp(float value) {
+    public int dp(float value) {
         return Math.round(value * density);
     }
 
     // Drawables
 
-    GradientDrawable shape(int color, float radiusDp) {
+    public GradientDrawable shape(int color, float radiusDp) {
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(color);
         shape.setCornerRadius(radiusDp * density);
@@ -135,7 +139,7 @@ final class Ui {
 
     // Views
 
-    TextView text(CharSequence value, float sp, int color) {
+    public TextView text(CharSequence value, float sp, int color) {
         TextView view = new TextView(context);
         view.setText(value);
         view.setTextSize(sp);
@@ -144,7 +148,7 @@ final class Ui {
         return view;
     }
 
-    TextView heading(CharSequence value) {
+    public TextView heading(CharSequence value) {
         TextView view = text(value, 16, TEXT);
         view.setTypeface(Typeface.DEFAULT_BOLD);
         view.setSingleLine();
@@ -158,7 +162,7 @@ final class Ui {
         return view;
     }
 
-    TextView button(int text, boolean primary, Runnable onClick) {
+    public TextView button(int text, boolean primary, Runnable onClick) {
         return button(context.getString(text), primary, onClick);
     }
 
@@ -173,7 +177,7 @@ final class Ui {
         return view;
     }
 
-    TextView chip(CharSequence text, boolean selected, Runnable onClick) {
+    public TextView chip(CharSequence text, boolean selected, Runnable onClick) {
         TextView view = text(text, 13, TEXT);
         view.setGravity(Gravity.CENTER);
         view.setPadding(dp(11), dp(5), dp(11), dp(5));
@@ -190,7 +194,7 @@ final class Ui {
         chip.setSelected(selected);
     }
 
-    ImageView iconButton(String glyph, int description, Runnable onClick) {
+    public ImageView iconButton(String glyph, int description, Runnable onClick) {
         ImageView view = new ImageView(context);
         view.setImageDrawable(glyph(IconLibrary.GLYPH_PREFIX + glyph, TEXT));
         view.setBackground(clickable(CARD, 10));
@@ -211,24 +215,24 @@ final class Ui {
         }
     }
 
-    LinearLayout column() {
+    public LinearLayout column() {
         LinearLayout layout = new LinearLayout(context);
         layout.setOrientation(LinearLayout.VERTICAL);
         return layout;
     }
 
-    LinearLayout row() {
+    public LinearLayout row() {
         LinearLayout layout = new LinearLayout(context);
         layout.setGravity(Gravity.CENTER_VERTICAL);
         return layout;
     }
 
-    FlowLayout flow() {
+    public FlowLayout flow() {
         return new FlowLayout(context, dp(6));
     }
 
     /** Adds a full-width child below the previous ones. */
-    <T extends View> T add(LinearLayout column, T child, float marginTop) {
+    public <T extends View> T add(LinearLayout column, T child, float marginTop) {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.topMargin = dp(marginTop);
@@ -237,7 +241,7 @@ final class Ui {
     }
 
     /** Adds a child to a row. With a weight it takes the remaining space. */
-    <T extends View> T addToRow(LinearLayout row, T child, float weight) {
+    public <T extends View> T addToRow(LinearLayout row, T child, float weight) {
         LinearLayout.LayoutParams params = child.getLayoutParams() instanceof LinearLayout.LayoutParams
                 ? (LinearLayout.LayoutParams) child.getLayoutParams()
                 : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -406,7 +410,7 @@ final class Ui {
 
     // Dialogs
 
-    AlertDialog.Builder dialog() {
+    public AlertDialog.Builder dialog() {
         return new AlertDialog.Builder(new ContextThemeWrapper(context, R.style.AppTheme));
     }
 
@@ -438,10 +442,27 @@ final class Ui {
         input.requestFocus();
     }
 
-    void confirm(CharSequence message, int action, Runnable onConfirmed) {
+    public void confirm(CharSequence message, int action, Runnable onConfirmed) {
         dialog().setMessage(message)
                 .setPositiveButton(action, (dialog, which) -> onConfirmed.run())
                 .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    /**
+     * Asks before a game is added a second time, for example under its name in another language. The user
+     * can add a layout to the existing game instead.
+     */
+    void checkNewGame(LayoutStore store, String name, OnValue<TouchGame> onExisting, Runnable onNew) {
+        TouchGame existing = store.findGame(name);
+        if (existing == null) {
+            onNew.run();
+            return;
+        }
+        dialog().setMessage(context.getString(R.string.touch_game_exists, name, existing.name))
+                .setPositiveButton(R.string.touch_add_to_existing, (dialog, which) -> onExisting.accept(existing))
+                .setNegativeButton(R.string.touch_create_anyway, (dialog, which) -> onNew.run())
+                .setNeutralButton(android.R.string.cancel, null)
                 .show();
     }
 }

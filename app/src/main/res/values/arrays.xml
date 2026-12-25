@@ -56,7 +56,7 @@
 
     <!-- Don't forget to update locales_config.xml when you modify this! -->
     <string-array name="language_names" translatable="false">
-        <item>Default</item>
+        <item>@string/language_default</item>
         <item>English</item>
         <item>Italiano</item>
         <item>日本語</item>
@@ -150,10 +150,10 @@
 
     <string-array name="keyboard_axi_names">
         <item>@string/keyboard_layout_set_1</item>
-        <item>@string/keyboard_layout_set_1</item>
-        <item>@string/keyboard_layout_set_1</item>
-        <item>@string/keyboard_layout_set_1</item>
-        <item>@string/keyboard_layout_set_1</item>
+        <item>@string/keyboard_layout_set_2</item>
+        <item>@string/keyboard_layout_set_3</item>
+        <item>@string/keyboard_layout_set_4</item>
+        <item>@string/keyboard_layout_set_5</item>
     </string-array>
     <string-array name="keyboard_axi_values" translatable="false">
         <item>OSC_Keyboard</item>
@@ -200,4 +200,25 @@
         <item>right</item>
     </string-array>
 
+    <string-array name="backup_interval_names">
+        <item>@string/backup_interval_6</item>
+        <item>@string/backup_interval_12</item>
+        <item>@string/backup_interval_24</item>
+        <item>@string/backup_interval_72</item>
+        <item>@string/backup_interval_168</item>
+    </string-array>
+    <string-array name="backup_interval_values" translatable="false">
+        <item>6</item>
+        <item>12</item>
+        <item>24</item>
+        <item>72</item>
+        <item>168</item>
+    </string-array>
+    <string-array name="backup_keep_values" translatable="false">
+        <item>3</item>
+        <item>5</item>
+        <item>10</item>
+        <item>20</item>
+        <item>30</item>
+    </string-array>
 </resources>

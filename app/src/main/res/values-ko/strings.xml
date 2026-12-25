@@ -46,9 +46,9 @@
     <string name="conn_client_latency">평균 프레임 디코딩 지연:</string>
     <string name="conn_client_latency_hw">하드웨어 디코더 지연:</string>
     <string name="conn_hardware_latency">평균 하드웨어 디코딩 지연:</string>
-    <string name="conn_starting">시작 중</string>
+    <string name="conn_starting">시작 중 %1$s</string>
     <string name="conn_error_title">연결 오류</string>
-    <string name="conn_error_msg">시작 실패</string>
+    <string name="conn_error_msg">시작 실패 %1$s</string>
     <string name="conn_terminated_title">연결 종료 됨</string>
     <string name="conn_terminated_msg">연결이 종료되었습니다.</string>
     <!-- General strings -->

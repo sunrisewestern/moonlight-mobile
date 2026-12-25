@@ -41,9 +41,9 @@
     <string name="conn_client_latency">Latencia media decodificando frames:</string>
     <string name="conn_client_latency_hw">latencia decodificación por hardware:</string>
     <string name="conn_hardware_latency">Latencia media decodificando por hardware:</string>
-    <string name="conn_starting">Iniciando</string>
+    <string name="conn_starting">Iniciando %1$s</string>
     <string name="conn_error_title">Error de conexión</string>
-    <string name="conn_error_msg">Fallo al iniciar</string>
+    <string name="conn_error_msg">Fallo al iniciar %1$s</string>
     <string name="conn_terminated_title">Conexión finalizada</string>
     <string name="conn_terminated_msg">La conexión ha finalizado.</string>
     <!-- General strings -->

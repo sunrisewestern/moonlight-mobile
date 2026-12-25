@@ -6,6 +6,15 @@
         <item name="android:forceDarkAllowed">false</item>
     </style>
 
+    <!-- The colours of the touch layouts -->
     <style name="SettingsTheme" parent="AppTheme">
+        <item name="colorPrimary">#E8B866</item>
+        <item name="colorOnPrimary">#1D1508</item>
+        <item name="colorPrimaryContainer">#4A3A1C</item>
+        <item name="colorOnPrimaryContainer">#FFE2B0</item>
+        <item name="colorSecondary">#E8B866</item>
+        <item name="colorOnSecondary">#1D1508</item>
+        <item name="colorSecondaryContainer">#4A3A1C</item>
+        <item name="colorOnSecondaryContainer">#FFE2B0</item>
     </style>
 </resources>

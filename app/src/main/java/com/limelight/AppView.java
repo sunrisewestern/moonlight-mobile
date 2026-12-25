@@ -19,8 +19,10 @@ import com.limelight.touchlayout.LayoutsActivity;
 import com.limelight.touchlayout.TouchLibrary;
 import com.limelight.ui.AdapterFragment;
 import com.limelight.ui.AdapterFragmentCallbacks;
+import com.limelight.ui.LocalizedActivity;
 import com.limelight.utils.CacheHelper;
 import com.limelight.utils.Dialog;
+import com.limelight.utils.Messages;
 import com.limelight.utils.ServerHelper;
 import com.limelight.utils.ShortcutHelper;
 import com.limelight.utils.SpinnerDialog;
@@ -54,11 +56,10 @@ import android.widget.Toast;
 import android.widget.AdapterView.AdapterContextMenuInfo;
 
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
 
 import org.xmlpull.v1.XmlPullParserException;
 
-public class AppView extends AppCompatActivity implements AdapterFragmentCallbacks {
+public class AppView extends LocalizedActivity implements AdapterFragmentCallbacks {
     private AppGridAdapter appGridAdapter;
     private String uuidString;
     private ShortcutHelper shortcutHelper;
@@ -305,8 +306,6 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
         inForeground = true;
 
         shortcutHelper = new ShortcutHelper(this);
-
-        UiHelper.setLocale(this);
 
         setContentView(R.layout.activity_app_view);
 
@@ -587,7 +586,7 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
                 return true;
 
             case VIEW_DETAILS_ID: {
-                Dialog.displayDialog(AppView.this, getResources().getString(R.string.title_details), app.app.toString(), false);
+                Dialog.displayDialog(AppView.this, getResources().getString(R.string.title_details), Messages.describe(this, app.app), false);
                 return true;
             }
 

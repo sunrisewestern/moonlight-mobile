@@ -37,9 +37,9 @@
     <string name="conn_client_latency">Середня затримка розцифрування кадру:</string>
     <string name="conn_client_latency_hw">затримка апаратного розцифрування:</string>
     <string name="conn_hardware_latency">Середня затримка апаратного розцифрування:</string>
-    <string name="conn_starting">Запуск</string>
+    <string name="conn_starting">Запуск %1$s</string>
     <string name="conn_error_title">Помилка з\'єднання</string>
-    <string name="conn_error_msg">Запуск не вдався</string>
+    <string name="conn_error_msg">Запуск не вдався %1$s</string>
     <string name="conn_terminated_title">З\'єднання припинено</string>
     <string name="conn_terminated_msg">З’єднання було розірване.</string>
     <!-- General strings -->

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="touch_layouts">觸控佈局</string>
-    <string name="touch_layouts_hint">每個角色一套佈局。串流某個遊戲時，會自動開啟這個遊戲上次用的佈局。</string>
+    <string name="touch_layouts_hint">每個角色一套佈局。串流某個遊戲時，會自動開啟這個遊戲上次用的佈局。拖曳圓點圖示，或長按佈局再拖曳，可以排序。</string>
     <string name="touch_manage_layouts">管理佈局</string>
     <string name="touch_layout_for_app">觸控佈局…</string>
     <string name="touch_more">更多</string>
@@ -128,9 +128,12 @@
     <string name="touch_trigger_release">放開觸發</string>
     <string name="touch_trigger_toggle">開關</string>
     <string name="touch_trigger_hold_hint">手指按多久，鍵就按多久</string>
-    <string name="touch_trigger_aim_hint">拖出方向後才按下並一直按住，每次施放都朝瞄準的方向。點一下，或按住不動 0.2 秒，則不帶方向觸發。</string>
+    <string name="touch_trigger_hold_aim_hint">一碰就按下，拖動只能改變之後的方向。想朝拖動的方向施放，請選「拖動觸發」或「放開觸發」。</string>
+    <string name="touch_trigger_aim_hint">拖動時先不施放，手指停穩或放開後才朝該方向按下，之後手指按多久鍵就按多久。點一下則不帶方向施放。</string>
     <string name="touch_trigger_release_hint">先拖動瞄準，放開才按下</string>
     <string name="touch_trigger_toggle_hint">點一下保持按住，再點一下放開</string>
+    <string name="touch_aim_wait">按住不拖動多久後施放</string>
+    <string name="touch_aim_wait_forever">放開才施放</string>
     <string name="touch_drag">按住拖動</string>
     <string name="touch_drag_none">無效果</string>
     <string name="touch_drag_aim_right">瞄準（右搖桿）</string>
@@ -206,4 +209,12 @@
     <string name="summary_legacy_controls">用 Moonlight/Artemis 原來的虛擬手把代替觸控佈局，下面的選項只對它有效</string>
     <string name="game_menu_touch_layouts">觸控佈局</string>
     <string name="summary_project_page">在 GitHub 上查看 Moonlight Mobile（基於 Artemis 和 Moonlight）</string>
+    <string name="touch_drag_to_sort">拖曳排序</string>
+    <string name="touch_move_to_game">移動到其他遊戲</string>
+    <string name="touch_merge_into">合併到其他遊戲</string>
+    <string name="touch_merge">合併</string>
+    <string name="touch_merge_question">將「%1$s」合併到「%2$s」？所有佈局都會保留，以後兩個名稱都會使用這些佈局。</string>
+    <string name="touch_game_exists">「%1$s」和已有的「%2$s」是同一個遊戲。要把新佈局放到那裡嗎？</string>
+    <string name="touch_add_to_existing">放到已有遊戲</string>
+    <string name="touch_create_anyway">仍然單獨新增</string>
 </resources>

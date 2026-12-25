@@ -112,15 +112,7 @@ public class SeekBarPreference extends Preference
                     return;
                 }
 
-                String t;
-                if (divisor != 1) {
-                    float floatValue = roundedValue / (float)divisor;
-                    t = String.format((Locale)null, "%.1f", floatValue);
-                }
-                else {
-                    t = String.valueOf(value);
-                }
-                valueText.setText(suffix == null ? t : t.concat(suffix.length() > 1 ? " "+suffix : suffix));
+                valueText.setText(format(roundedValue));
             }
 
             @Override
@@ -146,11 +138,12 @@ public class SeekBarPreference extends Preference
         dialogBuilder.setTitle(getTitle());
         dialogBuilder.setView(layout);
 
-        dialogBuilder.setPositiveButton("OK", (dialog, which) -> {
+        dialogBuilder.setPositiveButton(android.R.string.ok, (dialog, which) -> {
             if (shouldPersist()) {
                 currentValue = seekBar.getProgress() + minValue;
                 persistInt(currentValue);
                 callChangeListener(currentValue);
+                notifyChanged();
             }
 
             dialog.dismiss();
@@ -191,7 +184,27 @@ public class SeekBarPreference extends Preference
         return currentValue + minValue;
     }
 
+    private String format(int value) {
+        String t = divisor != 1 ? String.format((Locale)null, "%.1f", value / (float)divisor) : String.valueOf(value);
+        return suffix == null ? t : t.concat(suffix.length() > 1 ? " "+suffix : suffix);
+    }
+
+    /** The current value with its unit. */
+    public String getValueText() {
+        return format(currentValue);
+    }
+
+    /** Reads the value again after something else has changed it. */
+    public void refresh() {
+        int saved = shouldPersist() ? getPersistedInt(defaultValue) : currentValue;
+        if (saved != currentValue) {
+            currentValue = saved;
+            notifyChanged();
+        }
+    }
+
     public void showDialog() {
+        refresh();
         AlertDialog dialog = getDialog();
         updateSeekbar();
         dialog.show();

@@ -8,6 +8,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
 import com.google.gson.reflect.TypeToken;
 import com.limelight.LimeLog;
 import com.limelight.preferences.PreferenceConfiguration;
@@ -128,6 +129,39 @@ public class ProfilesManager {
         }
 
         return true;
+    }
+
+    /** All profiles as they are saved. */
+    public String toJson() {
+        ProfilesData data = new ProfilesData();
+        data.profiles = getProfiles();
+        data.activeProfileId = activeProfileId;
+        return new Gson().toJson(data);
+    }
+
+    /** Replaces all profiles, for example with those of a backup. */
+    public void replaceAll(String json) throws IOException {
+        ProfilesData data;
+        try {
+            data = new Gson().fromJson(json, ProfilesData.class);
+        } catch (JsonParseException e) {
+            throw new IOException(e);
+        }
+        profiles.clear();
+        activeProfileId = null;
+        if (data != null && data.profiles != null) {
+            for (SettingsProfile profile : data.profiles) {
+                if (profile != null && profile.getUuid() != null && profile.getName() != null) {
+                    if (profile.getOptions() == null) {
+                        profile.setOptions(new LinkedHashMap<>());
+                    }
+                    profiles.put(profile.getUuid(), profile);
+                }
+            }
+            activeProfileId = profiles.containsKey(data.activeProfileId) ? data.activeProfileId : null;
+        }
+        notifyListeners();
+        saveIfPossible();
     }
 
     public List<SettingsProfile> getProfiles() {

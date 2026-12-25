@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pages of the settings -->
+    <string name="settings_search">Search settings, e.g. bitrate or rumble</string>
+    <string name="settings_search_clear">Clear search</string>
+    <string name="settings_no_results">No setting matches “%1$s”</string>
+    <string name="settings_no_results_hint">Try another word or a shorter one</string>
+    <string name="settings_group_stream">Stream</string>
+    <string name="settings_group_controls">Controls</string>
+    <string name="settings_group_app">App</string>
+    <string name="page_video">Picture</string>
+    <string name="page_video_summary">Resolution, frame rate, bitrate, HDR, scaling</string>
+    <string name="page_video_more">Latency and compatibility</string>
+    <string name="page_video_more_summary">Low latency, virtual display, external display, 3D</string>
+    <string name="page_sound">Sound and host</string>
+    <string name="page_sound_summary">Surround sound, clipboard, host options</string>
+    <string name="page_touch">Touch buttons</string>
+    <string name="page_touch_summary">Touch layouts, special keys, old on-screen controls</string>
+    <string name="page_pointer">Touch and mouse</string>
+    <string name="page_pointer_summary">What touching the picture does, sensitivity, mouse, touchpad</string>
+    <string name="page_keyboard">Keyboard</string>
+    <string name="page_keyboard_summary">Keyboard layout, special keys, full on-screen keyboard</string>
+    <string name="page_gamepad">Gamepad</string>
+    <string name="page_gamepad_summary">Dead zone, rumble, motion sensors, drivers</string>
+    <string name="page_interface">Menus and screens</string>
+    <string name="page_interface_summary">Stream menu, floating button, own keys, app list</string>
+    <string name="page_performance">Performance monitor</string>
+    <string name="page_performance_summary">Latency and frame rate during the stream, statistics</string>
+    <string name="page_about">Language and about</string>
+    <string name="page_about_summary">Language, device test, updates</string>
+    <!-- Groups of settings on the pages -->
+    <string name="settings_basic">Basics</string>
+    <string name="settings_display">Display</string>
+    <string name="settings_custom_values">Own values</string>
+    <string name="settings_latency">Latency and network</string>
+    <string name="settings_other_displays">Virtual and external displays</string>
+    <string name="settings_3d">3D</string>
+    <string name="settings_compatibility">Compatibility</string>
+    <string name="settings_sound">Sound</string>
+    <string name="settings_clipboard">Clipboard</string>
+    <string name="settings_host">Host</string>
+    <string name="settings_touch_buttons">Buttons on the picture</string>
+    <string name="settings_special_keys">Special keys</string>
+    <string name="settings_old_controls">Old on-screen controls</string>
+    <string name="settings_touch_screen">Touching the picture</string>
+    <string name="settings_touch_sensitivity">Sensitivity of multi-touch</string>
+    <string name="settings_trackpad_mode">Screen as touchpad</string>
+    <string name="settings_mouse">Mouse</string>
+    <string name="settings_trackpad">Connected touchpad</string>
+    <string name="settings_keyboard_connected">Connected keyboard and keys</string>
+    <string name="settings_keyboard_full">Full on-screen keyboard</string>
+    <string name="settings_gamepad_mouse">Gamepad as mouse</string>
+    <string name="settings_motion">Motion sensors</string>
+    <string name="settings_rumble">Rumble</string>
+    <string name="settings_drivers">Drivers</string>
+    <string name="settings_during_stream">During the stream</string>
+    <string name="settings_own_keys">Own keys in the menu</string>
+    <string name="settings_app_lists">Computers and apps</string>
+    <string name="settings_overlay">Overlay</string>
+    <string name="settings_statistics">Statistics</string>
+    <!-- %1$s: resolution, %2$s: frame rate, %3$s: bitrate in Mbps -->
+    <string name="settings_video_values">%1$s · %2$s FPS · %3$s Mbps</string>
+    <string name="settings_not_set">Not set</string>
+    <string name="settings_changed_pages">Settings with * differ from the app settings</string>
+    <string name="settings_vibrate_special_keys">Vibrate when special keys are pressed</string>
+</resources>

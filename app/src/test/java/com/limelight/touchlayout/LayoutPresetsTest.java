@@ -80,6 +80,17 @@ public class LayoutPresetsTest {
     }
 
     @Test
+    public void everySkillWaitsForItsDirection() {
+        int count = 0;
+        for (TouchElement element : presets.create(LayoutPresets.Template.path_of_exile_2).elements) {
+            assertTrue(element.keyNames() + " would be used before it has been aimed",
+                    !element.aims() || element.trigger == TouchElement.Trigger.aim);
+            count += element.aims() ? 1 : 0;
+        }
+        assertEquals("the large button and both arcs", 10, count);
+    }
+
+    @Test
     public void outputsAndIconsExist() throws IOException {
         Set<String> glyphs = new HashSet<>();
         for (String line : Files.readAllLines(Paths.get("src/main/assets/touch_layout/glyphs.tsv"), StandardCharsets.UTF_8)) {

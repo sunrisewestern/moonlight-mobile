@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Connecting -->
+    <string name="conn_stage_platform_init">platform initialization</string>
+    <string name="conn_stage_name_resolution">name resolution</string>
+    <string name="conn_stage_audio_init">audio stream initialization</string>
+    <string name="conn_stage_rtsp">RTSP handshake</string>
+    <string name="conn_stage_control_init">control stream initialization</string>
+    <string name="conn_stage_video_init">video stream initialization</string>
+    <string name="conn_stage_input_init">input stream initialization</string>
+    <string name="conn_stage_control_start">control stream establishment</string>
+    <string name="conn_stage_video_start">video stream establishment</string>
+    <string name="conn_stage_audio_start">audio stream establishment</string>
+    <string name="conn_stage_input_start">input stream establishment</string>
+    <string name="conn_bad_server_version">The host PC reported an unknown version</string>
+    <string name="conn_no_hdr">Your PC GPU does not support streaming HDR. The stream will be SDR.</string>
+    <string name="conn_host_above_4k">Your host PC does not support streaming at resolutions above 4K.</string>
+    <string name="conn_device_above_4k">Your streaming device must support HEVC or AV1 to stream at resolutions above 4K.</string>
+    <string name="conn_update_gfe_4k">You must update GeForce Experience to stream in 4K. The stream will be 1080p.</string>
+    <string name="conn_app_missing">The host PC has no app named %1$s</string>
+    <string name="conn_resume_failed">Failed to resume the running session</string>
+    <string name="conn_resume_foreign">This session wasn\'t started by this device, so it cannot be resumed. End streaming on the original device or the PC itself and try again. (Error code: %1$d)</string>
+    <string name="conn_minimized">The application is minimized. Resume it on the PC manually or quit the session and start streaming again.</string>
+    <string name="conn_quit_failed">Failed to quit the previous session! You must quit it manually.</string>
+    <string name="conn_quit_foreign">This session wasn\'t started by this device, so it cannot be quit. End streaming on the original device or the PC itself. (Error code: %1$d)</string>
+    <string name="conn_launch_failed">The host PC could not start the app</string>
+    <!-- Errors -->
+    <string name="error_host">The host PC returned an error: %1$s (Error code: %2$d)</string>
+    <string name="error_no_audio_device">The host PC has no audio capture device. Reinstall GeForce Experience.</string>
+    <string name="error_connection_timeout">The connection timed out</string>
+    <string name="error_connection_refused">Unable to connect. Check the address and whether the other device is running.</string>
+    <string name="error_connection_secure">A secure connection could not be established</string>
+    <string name="error_bad_response">The answer could not be understood</string>
+    <string name="error_unexpected">Something went wrong: %1$s</string>
+    <string name="error_reading_art_file">Unable to read the .art file</string>
+    <!-- Video -->
+    <string name="video_display_no_hdr10">The display does not support HDR10</string>
+    <string name="video_hdr_needs_android_7">HDR requires Android 7.0 or later</string>
+    <string name="video_decoder_no_hdr10">The decoder does not support the HDR10 profile</string>
+    <string name="video_no_hevc_decoder">No HEVC decoder found</string>
+    <string name="video_no_av1_decoder">No AV1 decoder found</string>
+    <string name="video_no_h264_decoder">This device doesn\'t support hardware accelerated H.264 playback.</string>
+    <string name="summary_enable_hdr_shield">Update the firmware on your NVIDIA SHIELD Android TV to enable HDR</string>
+    <!-- Controls -->
+    <string name="mouse_emulation_on">Controller mouse emulation is on</string>
+    <string name="mouse_emulation_off">Controller mouse emulation is off</string>
+    <string name="osc_configure">Adjust button</string>
+    <string name="osc_move">Move</string>
+    <string name="osc_resize">Resize</string>
+    <!-- Details of a computer or an app -->
+    <string name="details_name">Name</string>
+    <string name="details_state">State</string>
+    <string name="details_state_online">Online</string>
+    <string name="details_state_offline">Offline</string>
+    <string name="details_state_unknown">Unknown</string>
+    <string name="details_active_address">Address in use</string>
+    <string name="details_local_address">Local address</string>
+    <string name="details_remote_address">Remote address</string>
+    <string name="details_ipv6_address">IPv6 address</string>
+    <string name="details_manual_address">Address entered manually</string>
+    <string name="details_mac_address">MAC address</string>
+    <string name="details_paired">Paired</string>
+    <string name="details_running_app">Running app</string>
+    <string name="details_https_port">HTTPS port</string>
+    <string name="details_permissions">Permissions</string>
+    <string name="details_permission_controller">Controller input</string>
+    <string name="details_permission_touch">Touch input</string>
+    <string name="details_permission_pen">Pen input</string>
+    <string name="details_permission_mouse">Mouse input</string>
+    <string name="details_permission_keyboard">Keyboard input</string>
+    <string name="details_permission_command">Server commands</string>
+    <string name="details_permission_list">List apps</string>
+    <string name="details_permission_view">View streams</string>
+    <string name="details_permission_launch">Launch apps</string>
+    <string name="details_none">None</string>
+    <string name="details_hdr">HDR support</string>
+    <!-- Names of screens -->
+    <string name="title_settings_screen">Settings</string>
+    <string name="service_discovery">Finds computers on the network</string>
+    <string name="service_computers">Keeps in touch with your computers</string>
+    <string name="service_usb">Uses USB controllers</string>
+    <string name="language_default">Same as the phone</string>
+    <string name="profile_manager_edit">Edit</string>
+</resources>

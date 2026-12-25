@@ -61,7 +61,7 @@
     <string name="conn_client_latency">Μέσος χρόνος αποκωδικοποίησης πλαισίων:</string>
     <string name="conn_client_latency_hw">Λανθάνων χρόνος αποκωδικοποιητή υλικού:</string>
     <string name="conn_hardware_latency">Μέση καθυστέρηση αποκωδικοποίησης υλικού:</string>
-    <string name="conn_starting">Εκκίνηση</string>
+    <string name="conn_starting">Εκκίνηση %1$s</string>
     <string name="conn_terminated_msg">Η σύνδεση τερματίστηκε</string>
     <string name="ip_hint">Διεύθυνση IP του υπολογιστή GeForce</string>
     <string name="yes">Ναί</string>
@@ -154,7 +154,7 @@
     <string name="applist_menu_quit">Έξοδος από τη συνεδρία</string>
     <string name="addpc_wrong_sitelocal">Αυτή η διεύθυνση δεν φαίνεται σωστή. Πρέπει να χρησιμοποιείτε τη δημόσια διεύθυνση IP του δρομολογητή σας για ροή μέσω του Διαδικτύου.</string>
     <string name="conn_error_title">Σφάλμα σύνδεσης</string>
-    <string name="conn_error_msg">Απέτυχε η εκκίνηση</string>
+    <string name="conn_error_msg">Απέτυχε η εκκίνηση %1$s</string>
     <string name="searching_pc">Αναζήτηση για υπολογιστές με GameStream σε λειτουργία...
 \n
 \n Βεβαιωθείτε ότι το GameStream είναι ενεργοποιημένο στις ρυθμίσεις GeForce Experience SHIELD.</string>

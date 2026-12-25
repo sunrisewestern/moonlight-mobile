@@ -19,6 +19,7 @@ import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import com.limelight.R;
+import com.limelight.ai.AssistantDialog;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -503,6 +504,12 @@ public final class TouchOverlay {
             }
 
             @Override
+            public void onAssistant() {
+                closeFront();
+                openAssistant();
+            }
+
+            @Override
             public void onMenuPage(boolean show) {
                 closeFront();
                 setMenuPage(show);
@@ -525,6 +532,37 @@ public final class TouchOverlay {
                 store.save();
             }
         }));
+    }
+
+    private void openAssistant() {
+        TouchLayout before = layout;
+        AssistantDialog.show(context, layout, new AssistantDialog.Host() {
+            @Override
+            public boolean canCapture() {
+                return true;
+            }
+
+            @Override
+            public void capture(Ui.OnValue<Bitmap> onCaptured) {
+                host.capturePicture(onCaptured::accept);
+            }
+
+            @Override
+            public boolean isStreaming() {
+                return true;
+            }
+
+            @Override
+            public void onLayout(TouchLayout changed, boolean created) {
+                if (created) {
+                    select(changed);
+                } else if (changed == null && store.library().gameOf(layout.id) == null) {
+                    select(before); // the new one is gone again
+                } else {
+                    update();
+                }
+            }
+        });
     }
 
     public void openEditor() {

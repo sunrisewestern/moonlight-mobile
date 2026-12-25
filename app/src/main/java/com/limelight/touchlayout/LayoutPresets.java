@@ -1,9 +1,15 @@
 package com.limelight.touchlayout;
 
-import com.limelight.R;
+import android.content.Context;
 
+import com.limelight.R;
+import com.limelight.utils.AppLanguage;
+
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
 
 /** The layouts that a new library starts with and that new layouts can be based on. */
 public final class LayoutPresets {
@@ -11,6 +17,40 @@ public final class LayoutPresets {
 
     interface Names {
         String get(int stringId);
+
+        /** The text in every language that has one. */
+        default List<String> translations(int stringId) {
+            return Collections.singletonList(get(stringId));
+        }
+
+        default Locale locale() {
+            return Locale.ENGLISH;
+        }
+    }
+
+    /** The texts of the app, always in the language that is chosen at the moment. */
+    static Names namesOf(Context context) {
+        Context app = context.getApplicationContext();
+        return new Names() {
+            @Override
+            public String get(int stringId) {
+                return app.getString(stringId);
+            }
+
+            @Override
+            public List<String> translations(int stringId) {
+                List<String> texts = new ArrayList<>();
+                for (String language : new String[]{"en", "zh-CN", "zh-TW"}) {
+                    texts.add(AppLanguage.wrap(app, language).getString(stringId));
+                }
+                return texts;
+            }
+
+            @Override
+            public Locale locale() {
+                return app.getResources().getConfiguration().locale;
+            }
+        };
     }
 
     private static final int WHITE = 0xFFFFFFFF;
@@ -36,6 +76,33 @@ public final class LayoutPresets {
         layout.name = firstLayoutName();
         game.layouts.add(layout);
         return game;
+    }
+
+    Locale locale() {
+        return names.locale();
+    }
+
+    /** Names that the app has given while it used another language change with the language. */
+    void translateNames(TouchLibrary library) {
+        for (TouchGame game : library.games) {
+            game.name = translate(game.name, R.string.touch_game_poe2, R.string.touch_game_other);
+            for (TouchLayout layout : game.layouts) {
+                layout.name = translate(layout.name, R.string.touch_first_character, R.string.touch_character,
+                        R.string.touch_template_gamepad);
+            }
+        }
+    }
+
+    private String translate(String name, int... stringIds) {
+        for (int id : stringIds) {
+            for (String text : names.translations(id)) {
+                // Names that would be there twice have a number
+                if (name.equals(text) || (name.startsWith(text + " ") && name.substring(text.length() + 1).matches("\\d{1,3}"))) {
+                    return names.get(id) + name.substring(text.length());
+                }
+            }
+        }
+        return name;
     }
 
     String firstLayoutName() {
@@ -84,8 +151,7 @@ public final class LayoutPresets {
         float cx = -0.24f, cy = -0.23f;
         TouchElement attack = button(layout, 1, 1, cx, cy, 0.25f, WHITE, "pad:rb");
         attack.icon = "glyph:sword-cross";
-        attack.solo = true;
-        attack.drag = TouchElement.Drag.aim_right;
+        makeSkill(attack);
 
         String[] inner = {"pad:a", "pad:x", "pad:y", "pad:rt"};
         for (int i = 0; i < inner.length; i++) {
@@ -189,11 +255,15 @@ public final class LayoutPresets {
     private static void onArc(TouchLayout layout, float cx, float cy, float radius, float degrees,
                               float size, String... outputs) {
         double angle = Math.toRadians(degrees);
-        TouchElement skill = button(layout, 1, 1, cx + radius * (float) Math.cos(angle),
-                cy - radius * (float) Math.sin(angle), size, colorOf(Output.parse(outputs[outputs.length - 1])), outputs);
-        skill.solo = true;
-        skill.trigger = TouchElement.Trigger.aim;
-        skill.drag = TouchElement.Drag.aim_right;
+        makeSkill(button(layout, 1, 1, cx + radius * (float) Math.cos(angle),
+                cy - radius * (float) Math.sin(angle), size, colorOf(Output.parse(outputs[outputs.length - 1])), outputs));
+    }
+
+    /** Dragging the button chooses the direction, and it is not used before that is done. */
+    private static void makeSkill(TouchElement e) {
+        e.solo = true;
+        e.trigger = TouchElement.Trigger.aim;
+        e.drag = TouchElement.Drag.aim_right;
     }
 
     private static void flask(TouchLayout layout, float x, float y, String icon, int color, String output) {
