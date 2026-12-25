@@ -35,6 +35,7 @@ import com.limelight.R;
 import com.limelight.preferences.SettingsFragment;
 import com.limelight.utils.LocalizedException;
 import com.limelight.utils.Messages;
+import com.limelight.utils.UiHelper;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -277,6 +278,7 @@ public class BackupFragment extends PreferenceFragmentCompat {
         TextView failure = view.findViewById(R.id.backup_password_failure);
         AlertDialog dialog = new AlertDialog.Builder(requireContext()).setTitle(title).setView(view)
                 .setPositiveButton(android.R.string.ok, null).setNegativeButton(android.R.string.cancel, null).show();
+        UiHelper.keepInputVisible(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
             String text = password.getText().toString();
             boolean different = !text.equals(repeat.getText().toString());
@@ -302,9 +304,9 @@ public class BackupFragment extends PreferenceFragmentCompat {
             failure.setText(Messages.of(requireContext(), earlier));
             failure.setVisibility(View.VISIBLE);
         }
-        new AlertDialog.Builder(requireContext()).setTitle(R.string.backup_password_title).setView(view)
+        UiHelper.keepInputVisible(new AlertDialog.Builder(requireContext()).setTitle(R.string.backup_password_title).setView(view)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> open(file, password.getText().toString()))
-                .setNegativeButton(android.R.string.cancel, (dialog, which) -> delete(file)).setCancelable(false).show();
+                .setNegativeButton(android.R.string.cancel, (dialog, which) -> delete(file)).setCancelable(false).show());
     }
 
     // Creating backups
@@ -441,6 +443,7 @@ public class BackupFragment extends PreferenceFragmentCompat {
             });
         }
         AlertDialog dialog = builder.show();
+        UiHelper.keepInputVisible(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
             String address = url.getText().toString().trim();
             if (!address.isEmpty() && !address.contains("://")) {

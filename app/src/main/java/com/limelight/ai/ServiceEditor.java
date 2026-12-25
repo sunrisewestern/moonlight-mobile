@@ -24,6 +24,7 @@ import androidx.appcompat.app.AlertDialog;
 
 import com.limelight.R;
 import com.limelight.utils.Messages;
+import com.limelight.utils.UiHelper;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -129,6 +130,7 @@ final class ServiceEditor {
             onClosed.run();
         });
         dialog.show();
+        UiHelper.keepInputVisible(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> save());
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> delete());
     }
@@ -299,7 +301,7 @@ final class ServiceEditor {
             search.setId(R.id.ai_choose_model);
             search.setHint(R.string.ai_search_model);
             search.setSingleLine();
-            search.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+            search.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_FULLSCREEN);
             search.addTextChangedListener(new TextWatcher() {
                 @Override
                 public void beforeTextChanged(CharSequence text, int start, int count, int after) {
@@ -331,6 +333,7 @@ final class ServiceEditor {
         column.addView(list);
         AlertDialog chooser = new AlertDialog.Builder(context).setTitle(R.string.ai_model).setView(column)
                 .setNegativeButton(android.R.string.cancel, null).show();
+        UiHelper.keepInputVisible(chooser);
         list.setOnItemClickListener((parent, item, position, id) -> {
             model.setText(adapter.getItem(position));
             chooser.dismiss();

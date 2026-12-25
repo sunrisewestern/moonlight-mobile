@@ -77,7 +77,8 @@ public final class AssistantDialog {
     }
 
     private static final int MAX_PICTURE_WIDTH = 1280;
-    private static final int LOW_SCREEN_DP = 480;
+    /** If there is less space, only the conversation and the input are shown. */
+    private static final int MIN_HEIGHT_WITH_HEADER_DP = 260;
     private static final Pattern MARKS = Pattern.compile("\\*\\*(.+?)\\*\\*|(?m)^#{1,6} +(.+)$|`([^`\n]+)`|(?m)^(\\s*)[-*] +");
 
     private final Context context;
@@ -159,7 +160,7 @@ public final class AssistantDialog {
         LinearLayout header = ui.row();
         header.setPadding(ui.dp(16), ui.dp(10), ui.dp(10), ui.dp(8));
         chips = ui.flow();
-        boolean low = context.getResources().getConfiguration().screenHeightDp < LOW_SCREEN_DP;
+        boolean low = ui.isLow();
         ui.addToRow(header, ui.heading(context.getString(R.string.ai_assistant)), low ? 0 : 1);
         if (low) { // the keyboard leaves little space there
             ((LinearLayout.LayoutParams) ui.addToRow(header, chips, 1).getLayoutParams()).setMarginStart(ui.dp(14));
@@ -167,8 +168,8 @@ public final class AssistantDialog {
         ui.addToRow(header, ui.button(R.string.ai_new_chat, false, assistant::clear), 0);
         ui.addToRow(header, ui.iconButton("close", R.string.touch_close, this::dismiss), 0);
         ui.add(panel, header, 0);
+        LinearLayout subjects = ui.column();
         if (!low) {
-            LinearLayout subjects = ui.column();
             subjects.setPadding(ui.dp(16), 0, ui.dp(16), ui.dp(8));
             ui.add(subjects, chips, 0);
             ui.add(panel, subjects, 0);
@@ -195,7 +196,8 @@ public final class AssistantDialog {
         input.setBackground(ui.shape(Ui.CARD, 12));
         input.setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9));
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        input.setImeOptions(EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        // A keyboard that fills a lying screen does not resize this window and would cover the input
+        input.setImeOptions(EditorInfo.IME_FLAG_NO_FULLSCREEN);
         input.setMaxLines(4);
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(4000)});
         ui.addToRow(bottom, input, 1);
@@ -203,7 +205,16 @@ public final class AssistantDialog {
         send.setMinHeight(ui.dp(42));
         ui.add(panel, bottom, 0);
 
-        FrameLayout root = new FrameLayout(context);
+        FrameLayout root = new FrameLayout(context) {
+            @Override
+            protected void onMeasure(int widthSpec, int heightSpec) {
+                // The input would otherwise be pushed below the edge while the keyboard is open
+                int visibility = MeasureSpec.getSize(heightSpec) < ui.dp(MIN_HEIGHT_WITH_HEADER_DP) ? GONE : VISIBLE;
+                header.setVisibility(visibility);
+                subjects.setVisibility(visibility);
+                super.onMeasure(widthSpec, heightSpec);
+            }
+        };
         int width = Math.min(ui.dp(600), context.getResources().getDisplayMetrics().widthPixels);
         root.addView(panel, new FrameLayout.LayoutParams(width == ui.dp(600) ? width : ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER_HORIZONTAL));

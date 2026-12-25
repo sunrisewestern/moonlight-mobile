@@ -10,6 +10,7 @@ import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Insets;
+import android.graphics.Rect;
 import android.os.Build;
 import android.text.Html;
 import android.text.method.LinkMovementMethod;
@@ -30,8 +31,33 @@ import com.limelight.preferences.PreferenceConfiguration;
 
 public class UiHelper {
 
+    /** A dialog with input fields needs these heights for its title and its buttons. */
+    private static final int MIN_HEIGHT_WITH_TITLE_DP = 260;
+    private static final int MIN_HEIGHT_WITH_BUTTONS_DP = 170;
     private static final int TV_VERTICAL_PADDING_DP = 15;
     private static final int TV_HORIZONTAL_PADDING_DP = 15;
+
+    /**
+     * Hides the title of a dialog with input fields, and its buttons if necessary, while the keyboard leaves
+     * little space, as it does on a phone that lies on its side. They would take all of it, and what is
+     * being written would not be visible. The dialog must have a title and buttons and be shown already.
+     */
+    public static void keepInputVisible(androidx.appcompat.app.AlertDialog dialog) {
+        View title = dialog.findViewById(androidx.appcompat.R.id.topPanel);
+        View buttons = dialog.findViewById(androidx.appcompat.R.id.buttonPanel);
+        if (dialog.getWindow() == null || title == null || buttons == null) {
+            return;
+        }
+        dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        View window = dialog.getWindow().getDecorView();
+        float density = window.getResources().getDisplayMetrics().density;
+        window.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+            Rect visible = new Rect();
+            window.getWindowVisibleDisplayFrame(visible);
+            title.setVisibility(visible.height() < MIN_HEIGHT_WITH_TITLE_DP * density ? View.GONE : View.VISIBLE);
+            buttons.setVisibility(visible.height() < MIN_HEIGHT_WITH_BUTTONS_DP * density ? View.GONE : View.VISIBLE);
+        });
+    }
 
     private static void setGameModeStatus(Context context, boolean streaming, boolean interruptible) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
