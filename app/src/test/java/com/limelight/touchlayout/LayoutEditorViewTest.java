@@ -218,6 +218,19 @@ public class LayoutEditorViewTest {
     }
 
     @Test
+    public void aSkillThatWaitsForADirectionCanBeAimed() {
+        TouchElement key = find("pad:lt");
+        assertEquals(TouchElement.Drag.none, key.drag);
+        fingers.tap(geometry.centerX(key), geometry.centerY(key));
+        layOut();
+        click(text(R.string.touch_trigger_aim));
+        assertEquals(TouchElement.Trigger.aim, key.trigger);
+        assertEquals(TouchElement.Drag.aim_right, key.drag);
+        click(text(R.string.touch_drag_none));
+        assertEquals("there is no direction to wait for", TouchElement.Trigger.hold, key.trigger);
+    }
+
+    @Test
     public void theEditorClosesStepByStep() {
         fingers.tap(geometry.centerX(find("pad:a")), geometry.centerY(find("pad:a")));
         layOut();

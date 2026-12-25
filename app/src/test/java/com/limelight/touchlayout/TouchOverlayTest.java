@@ -229,6 +229,8 @@ public class TouchOverlayTest {
         fingers.move(0, 700, 700);
         assertEquals(32767, host.leftX, 400);
         press(1, "pad:lt", "pad:x");
+        assertEquals("it could still be aimed", 0, host.leftTrigger);
+        TestApp.runMainThread(TouchEngine.AIM_WAIT_MS);
         assertEquals("the modifier comes first", 0, host.buttons);
         assertEquals(255, host.leftTrigger);
         TestApp.runMainThread(35);
@@ -249,14 +251,30 @@ public class TouchOverlayTest {
         start("Path of Exile 2");
         float[] center = centerOf("pad:y");
         fingers.down(0, center[0], center[1]);
-        assertEquals(ControllerPacket.Y_FLAG, host.buttons);
-        assertEquals(0, host.rightX);
+        assertEquals("not before it has a direction", 0, host.buttons);
         fingers.move(0, center[0], center[1] - 300);
         assertEquals("up", 32767, host.rightY, 400);
         assertEquals(ControllerPacket.Y_FLAG, host.buttons);
         TestApp.runMainThread(100);
+        fingers.move(0, center[0] - 300, center[1]);
+        assertEquals("left", -32767, host.rightX, 400);
+        assertEquals("still in use", ControllerPacket.Y_FLAG, host.buttons);
         fingers.up(0);
         TestApp.runMainThread(200);
+        assertTrue(host.isAtRest());
+    }
+
+    @Test
+    public void theBasicAttackBeginsAtOnceAndCanBeAimedAsWell() {
+        start("Path of Exile 2");
+        float[] center = centerOf("pad:rb");
+        fingers.down(0, center[0], center[1]);
+        assertEquals(ControllerPacket.RB_FLAG, host.buttons);
+        fingers.move(0, center[0] - 300, center[1]);
+        assertEquals("left", -32767, host.rightX, 400);
+        assertEquals(ControllerPacket.RB_FLAG, host.buttons);
+        TestApp.runMainThread(100);
+        fingers.up(0);
         assertTrue(host.isAtRest());
     }
 
@@ -284,8 +302,8 @@ public class TouchOverlayTest {
         picture.clear();
         fingers.tap(1500, 600);
         assertEquals("[]", picture.toString());
-        press(0, "pad:a");
-        assertEquals(ControllerPacket.A_FLAG, host.buttons);
+        press(0, "pad:b");
+        assertEquals(ControllerPacket.B_FLAG, host.buttons);
     }
 
     @Test
@@ -315,15 +333,15 @@ public class TouchOverlayTest {
 
         overlay.openEditor();
         layOut();
-        press(0, "pad:a");
+        press(0, "pad:b");
         fingers.up(0);
         assertTrue("nothing is pressed while editing", host.buttonHistory.isEmpty() || host.isAtRest());
         assertTrue("the selection", overlay.onBackPressed());
         assertTrue("the editor", overlay.onBackPressed());
         assertFalse(overlay.onBackPressed());
         layOut();
-        press(0, "pad:a");
-        assertEquals(ControllerPacket.A_FLAG, host.buttons);
+        press(0, "pad:b");
+        assertEquals(ControllerPacket.B_FLAG, host.buttons);
     }
 
     @Test

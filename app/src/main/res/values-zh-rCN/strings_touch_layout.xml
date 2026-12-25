@@ -124,9 +124,11 @@
     <string name="touch_move_down">下移</string>
     <string name="touch_trigger">触发方式</string>
     <string name="touch_trigger_hold">按住</string>
+    <string name="touch_trigger_aim">拖动触发</string>
     <string name="touch_trigger_release">松手触发</string>
     <string name="touch_trigger_toggle">开关</string>
     <string name="touch_trigger_hold_hint">手指按多久，键就按多久</string>
+    <string name="touch_trigger_aim_hint">拖出方向后才按下并一直按住，每次施放都朝瞄准的方向。点一下，或按住不动 0.2 秒，则不带方向触发。</string>
     <string name="touch_trigger_release_hint">先拖动瞄准，松手才按下</string>
     <string name="touch_trigger_toggle_hint">点一下保持按住，再点一下松开</string>
     <string name="touch_drag">按住拖动</string>

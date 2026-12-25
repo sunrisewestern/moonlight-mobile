@@ -273,6 +273,82 @@ public class TouchEngineTest {
         expect("LT rs(-100,0)", "Y LT rs(-100,0)", "rs(-100,0)", "-");
     }
 
+    private TouchElement skill(String... outputs) {
+        TouchElement e = button(1500, 500, outputs);
+        e.trigger = TouchElement.Trigger.aim;
+        e.drag = TouchElement.Drag.aim_right;
+        e.travel = 0.1f;
+        return e;
+    }
+
+    @Test
+    public void aSkillIsNotUsedBeforeItHasADirection() {
+        TouchElement e = skill("pad:lt", "pad:x");
+        start();
+        engine.down(0, 1500, 500);
+        assertTrue("shows that it is touched", engine.state(e).pressed);
+        clock.advance(50);
+        engine.move(0, 1530, 500); // games ignore such a small deflection
+        expect("rs(30,0)");
+        engine.move(0, 1550, 500);
+        clock.advance(300);
+        expect("rs(50,0)", "LT rs(50,0)", "X LT rs(50,0)");
+        engine.move(0, 1500, 400); // it stays down, so the game goes on using it there
+        clock.advance(300);
+        expect("X LT rs(0,100)");
+        engine.up(0, 1500, 400);
+        clock.advance(100);
+        expect("rs(0,100)", "-");
+    }
+
+    @Test
+    public void aSkillCanBeUsedWithoutADirection() {
+        skill("pad:a");
+        start();
+        engine.down(0, 1500, 500);
+        clock.advance(60);
+        expect();
+        engine.up(0, 1500, 500); // a tap
+        clock.advance(100);
+        expect("A", "-");
+
+        engine.down(0, 1500, 500);
+        clock.advance(TouchEngine.AIM_WAIT_MS - 1);
+        expect();
+        clock.advance(1); // the finger stays, so the button is held as well
+        expect("A");
+        clock.advance(1000);
+        engine.move(0, 1600, 500);
+        expect("A rs(100,0)");
+        engine.up(0, 1600, 500);
+        expect("rs(100,0)", "-");
+    }
+
+    @Test
+    public void aQuickFlickUsesASkillInThatDirection() {
+        skill("pad:a");
+        start();
+        engine.down(0, 1500, 500);
+        engine.move(0, 1500, 475);
+        engine.up(0, 1500, 475); // before the direction was clear enough to begin
+        clock.advance(500);
+        expect("rs(0,25)", "A rs(0,25)", "rs(0,25)", "-");
+    }
+
+    @Test
+    public void aSkillIsForgottenIfItsFingerIsTakenAway() {
+        skill("pad:a");
+        start();
+        engine.down(0, 1500, 500);
+        engine.cancel(0);
+        clock.advance(500);
+        expect();
+        engine.down(0, 1500, 500);
+        engine.releaseAll(); // for example because the editor opens
+        clock.advance(500);
+        expect();
+    }
+
     @Test
     public void cancelledTouchDoesNotFire() {
         button(500, 500, "pad:a").trigger = TouchElement.Trigger.release;

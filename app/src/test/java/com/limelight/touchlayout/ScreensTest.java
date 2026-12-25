@@ -253,7 +253,7 @@ public class ScreensTest {
         saveStream("editor_mapping");
         overlay.onBackPressed();
         ScrollView settings = TestApp.find(root, ScrollView.class);
-        for (int page = 2; page <= 3; page++) {
+        for (int page = 2; page <= 4; page++) {
             settings.scrollBy(0, settings.getHeight() - 100);
             saveStream("editor_page_" + page);
         }

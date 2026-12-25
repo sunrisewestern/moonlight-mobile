@@ -14,8 +14,11 @@ public class TouchElement implements Cloneable {
 
     public enum Shape { circle, round, square, none }
 
-    /** When a button acts: while held, latched on and off, or once when the finger lifts. */
-    public enum Trigger { hold, toggle, release }
+    /**
+     * When a button acts: while held, latched on and off, once when the finger lifts, or while held
+     * but not before dragging has given it a direction.
+     */
+    public enum Trigger { hold, toggle, release, aim }
 
     /** What dragging a finger off a button does. */
     public enum Drag { none, aim_right, aim_left, slide }
@@ -78,6 +81,11 @@ public class TouchElement implements Cloneable {
 
     public boolean isStick() {
         return type == Type.stick;
+    }
+
+    /** Whether dragging a finger off this button moves a stick of the gamepad. */
+    public boolean aims() {
+        return drag == Drag.aim_right || drag == Drag.aim_left;
     }
 
     public boolean isOn(boolean menuPage) {
@@ -144,6 +152,7 @@ public class TouchElement implements Cloneable {
         if (shape == null) shape = Shape.circle;
         if (trigger == null) trigger = Trigger.hold;
         if (drag == null) drag = Drag.none;
+        if (trigger == Trigger.aim && !aims()) trigger = Trigger.hold;
         if (label == null) label = "";
         outputs = withoutNulls(outputs);
         doubleTap = withoutNulls(doubleTap);

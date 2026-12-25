@@ -33,6 +33,10 @@ public final class TouchEngine {
     public static final float SLOP = 0.02f;
     /** Finger movement that turns a press into aiming, in short sides. */
     private static final float AIM_START = 0.02f;
+    /** Deflection that games no longer take for the inaccuracy of a stick at rest. */
+    private static final float AIM_READY = 0.4f;
+    /** A finger that has not aimed by then is meant to hold the button. */
+    static final int AIM_WAIT_MS = 200;
     private static final int TAP_MS = 250;
 
     private final InputMixer mixer;
@@ -264,9 +268,22 @@ public final class TouchEngine {
                 state.pressed = running == null;
             } else {
                 state.pressed = true;
-                player = play(element, chord);
+                if (isWaiting()) {
+                    clock.post(() -> {
+                        if (isWaiting() && fingers.containsValue(this)) {
+                            player = play(element, chord);
+                        }
+                    }, AIM_WAIT_MS);
+                } else {
+                    player = play(element, chord);
+                }
             }
             listener.onChanged(element);
+        }
+
+        /** Whether nothing has been pressed so far, because the finger may still choose a direction. */
+        private boolean isWaiting() {
+            return player == null && !appFunction && element.trigger == TouchElement.Trigger.aim && element.aims();
         }
 
         @Override
@@ -301,6 +318,9 @@ public final class TouchEngine {
             float[] value = deflection(dx, dy, radius, 0, element.sensitivity);
             mixer.setStick(aimsRight(), this, value[0], -value[1]);
             mixer.commit();
+            if (isWaiting() && Math.hypot(value[0], value[1]) >= AIM_READY) {
+                player = play(element, chord);
+            }
             state.moving = true;
             show(dx, dy, radius);
             listener.onChanged(element);
@@ -317,7 +337,7 @@ public final class TouchEngine {
                 if (!cancelled && geometry.contains(element, x, y, 2 * SLOP * geometry.unit)) {
                     player = play(element, chord);
                 }
-            } else if (element.trigger == TouchElement.Trigger.release && !cancelled) {
+            } else if (!cancelled && (element.trigger == TouchElement.Trigger.release || isWaiting())) {
                 player = play(element, chord);
             }
             if (element.trigger != TouchElement.Trigger.toggle || appFunction) {

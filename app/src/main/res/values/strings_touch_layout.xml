@@ -124,9 +124,11 @@
     <string name="touch_move_down">Move down</string>
     <string name="touch_trigger">Reaction</string>
     <string name="touch_trigger_hold">Hold</string>
+    <string name="touch_trigger_aim">On drag</string>
     <string name="touch_trigger_release">On release</string>
     <string name="touch_trigger_toggle">Toggle</string>
     <string name="touch_trigger_hold_hint">Down as long as your finger is</string>
+    <string name="touch_trigger_aim_hint">Goes down once you have dragged in a direction and stays down, so that every use is aimed. A tap, or holding still for a moment, works without a direction.</string>
     <string name="touch_trigger_release_hint">Aim first by dragging, then let go to use it</string>
     <string name="touch_trigger_toggle_hint">Stays down until you tap it again</string>
     <string name="touch_drag">Dragging the finger</string>

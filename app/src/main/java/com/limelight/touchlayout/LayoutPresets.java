@@ -192,6 +192,7 @@ public final class LayoutPresets {
         TouchElement skill = button(layout, 1, 1, cx + radius * (float) Math.cos(angle),
                 cy - radius * (float) Math.sin(angle), size, colorOf(Output.parse(outputs[outputs.length - 1])), outputs);
         skill.solo = true;
+        skill.trigger = TouchElement.Trigger.aim;
         skill.drag = TouchElement.Drag.aim_right;
     }
 

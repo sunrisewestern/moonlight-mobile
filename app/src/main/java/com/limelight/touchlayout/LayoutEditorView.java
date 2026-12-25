@@ -389,22 +389,29 @@ final class LayoutEditorView extends FrameLayout {
         addSize(content, e);
 
         // How it reacts
+        List<TouchElement.Trigger> triggers = Arrays.asList(TouchElement.Trigger.hold, TouchElement.Trigger.aim,
+                TouchElement.Trigger.release, TouchElement.Trigger.toggle);
+        int[] triggerHints = {R.string.touch_trigger_hold_hint, R.string.touch_trigger_aim_hint,
+                R.string.touch_trigger_release_hint, R.string.touch_trigger_toggle_hint};
         ui.add(content, ui.choice(R.string.touch_trigger, new int[]{R.string.touch_trigger_hold,
-                R.string.touch_trigger_release, R.string.touch_trigger_toggle}, Arrays.asList(TouchElement.Trigger.hold,
-                TouchElement.Trigger.release, TouchElement.Trigger.toggle).indexOf(e.trigger), index -> {
-            e.trigger = new TouchElement.Trigger[]{TouchElement.Trigger.hold, TouchElement.Trigger.release,
-                    TouchElement.Trigger.toggle}[index];
-            refresh();
-        }), 16);
-        ui.add(content, ui.hint(e.trigger == TouchElement.Trigger.hold ? R.string.touch_trigger_hold_hint
-                : e.trigger == TouchElement.Trigger.release ? R.string.touch_trigger_release_hint
-                : R.string.touch_trigger_toggle_hint), 5);
+                R.string.touch_trigger_aim, R.string.touch_trigger_release, R.string.touch_trigger_toggle},
+                triggers.indexOf(e.trigger), index -> {
+                    e.trigger = triggers.get(index);
+                    if (e.trigger == TouchElement.Trigger.aim && !e.aims()) {
+                        e.drag = TouchElement.Drag.aim_right;
+                    }
+                    refresh();
+                }), 16);
+        ui.add(content, ui.hint(triggerHints[triggers.indexOf(e.trigger)]), 5);
         ui.add(content, ui.choice(R.string.touch_drag, new int[]{R.string.touch_drag_none, R.string.touch_drag_aim_right,
                 R.string.touch_drag_aim_left, R.string.touch_drag_slide}, e.drag.ordinal(), index -> {
             e.drag = TouchElement.Drag.values()[index];
+            if (e.trigger == TouchElement.Trigger.aim && !e.aims()) {
+                e.trigger = TouchElement.Trigger.hold;
+            }
             refresh();
         }), 14);
-        if (e.drag == TouchElement.Drag.aim_left || e.drag == TouchElement.Drag.aim_right) {
+        if (e.aims()) {
             ui.add(content, ui.hint(R.string.touch_drag_aim_hint), 5);
             addTravel(content, e, R.string.touch_drag_distance);
         } else if (e.drag == TouchElement.Drag.slide) {
