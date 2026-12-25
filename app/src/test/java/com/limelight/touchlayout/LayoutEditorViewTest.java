@@ -139,7 +139,7 @@ public class LayoutEditorViewTest {
         drag(x, y, 1170, 525);
         assertEquals(1170, geometry.centerX(up), 1);
         LayoutStore reopened = new LayoutStore(new java.io.File(context.getFilesDir(), "touch_layouts"),
-                new LayoutPresets(id -> ""));
+                new LayoutPresets(id -> ""), GameNames.get(context));
         assertEquals(1170, geometry.centerX(reopened.library().findLayout(layout.id).find(up.id)), 1);
 
         click(text(R.string.touch_undo));

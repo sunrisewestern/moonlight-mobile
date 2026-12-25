@@ -1,0 +1,151 @@
+# Names of the same game in different languages, one game per line, separated by |.
+# Case, spaces, punctuation, Roman or Arabic numbers and traditional or simplified characters do not matter.
+Path of Exile|流放之路|流亡黯道|POE|POE1
+Path of Exile 2|流放之路2|流放之路：降临|流亡黯道2|POE2
+Diablo|暗黑破坏神
+Diablo II|暗黑破坏神2|D2
+Diablo II: Resurrected|暗黑破坏神2：狱火重生|暗黑破坏神2重制版|D2R
+Diablo III|暗黑破坏神3|D3
+Diablo IV|暗黑破坏神4|D4
+Diablo Immortal|暗黑破坏神：不朽
+Last Epoch|最后纪元
+Torchlight II|火炬之光2
+Torchlight: Infinite|火炬之光：无限
+Grim Dawn|恐怖黎明
+Titan Quest|泰坦之旅
+Titan Quest II|泰坦之旅2
+No Rest for the Wicked|恶意不息
+Undecember|十二月不在
+Lost Ark|失落的方舟|命运方舟
+Hades|哈迪斯|黑帝斯
+Hades II|哈迪斯2|黑帝斯2
+Elden Ring|艾尔登法环|老头环
+Elden Ring Nightreign|艾尔登法环：黑夜君临
+Dark Souls: Remastered|黑暗之魂重制版
+Dark Souls II|黑暗之魂2|黑暗灵魂2
+Dark Souls III|黑暗之魂3|黑暗灵魂3
+Sekiro: Shadows Die Twice|只狼：影逝二度|只狼|隻狼|Sekiro
+Black Myth: Wukong|黑神话：悟空|黑神话
+Wuchang: Fallen Feathers|明末：渊虚之羽|明末
+Lies of P|匹诺曹的谎言|P的谎言
+Nioh|仁王
+Nioh 2|仁王2
+Nioh 3|仁王3
+Wo Long: Fallen Dynasty|卧龙：苍天陨落|卧龙
+Monster Hunter: World|怪物猎人：世界|魔物獵人：世界|MHW
+Monster Hunter Rise|怪物猎人：崛起|魔物獵人：崛起
+Monster Hunter Wilds|怪物猎人：荒野|魔物獵人：荒野
+The Witcher 3: Wild Hunt|巫师3：狂猎|巫师3|The Witcher 3
+Cyberpunk 2077|赛博朋克2077|电驭叛客2077
+Baldur's Gate 3|博德之门3|柏德之門3|BG3
+Divinity: Original Sin 2|神界：原罪2
+Red Dead Redemption 2|荒野大镖客：救赎2|荒野大镖客2|碧血狂殺2|RDR2
+Grand Theft Auto V|侠盗猎车手5|GTA V|GTA 5
+Hogwarts Legacy|霍格沃茨之遗|霍格華茲的傳承
+God of War|战神
+God of War Ragnarok|God of War Ragnarök|战神：诸神黄昏
+Horizon Zero Dawn|地平线：零之曙光|地平線：期待黎明
+Horizon Forbidden West|地平线：西之绝境|地平線：西域禁地
+Ghost of Tsushima|对马岛之魂|對馬戰鬼
+Marvel's Spider-Man Remastered|漫威蜘蛛侠：重制版|漫威蜘蛛人：重製版
+Marvel's Spider-Man 2|漫威蜘蛛侠2|漫威蜘蛛人2
+The Last of Us Part I|最后生还者 第1部|最后生还者 第一部
+The Last of Us Part II Remastered|最后生还者 第2部 重制版|最后生还者 第二部 重制版
+Uncharted: Legacy of Thieves Collection|神秘海域：盗贼传奇合辑|秘境探险：盗贼传奇合辑
+Death Stranding|死亡搁浅
+Death Stranding 2: On the Beach|死亡搁浅2：冥滩之上
+Metal Gear Solid V: The Phantom Pain|合金装备5：幻痛|潜龙谍影5：幻痛
+Resident Evil 2|生化危机2 重制版|惡靈古堡2 重製版
+Resident Evil 4|生化危机4 重制版|惡靈古堡4 重製版
+Resident Evil Village|生化危机8：村庄|惡靈古堡8：村莊
+Devil May Cry 5|鬼泣5|恶魔猎人5|DMC5
+Final Fantasy VII Remake Intergrade|最终幻想7 重制版|最終幻想VII 重製版 INTERGRADE
+Final Fantasy VII Rebirth|最终幻想7 重生
+Final Fantasy XIV|最终幻想14|FF14|FFXIV
+Final Fantasy XVI|最终幻想16|FF16
+NieR: Automata|尼尔：机械纪元|尼尔：自动人形
+NieR Replicant ver.1.22474487139...|尼尔：伪装者 ver.1.22474487139...|尼尔：人工生命 ver.1.22474487139...
+Persona 5 Royal|女神异闻录5 皇家版|P5R
+Genshin Impact|原神
+Honkai: Star Rail|崩坏：星穹铁道|星铁
+Honkai Impact 3rd|崩坏3
+Zenless Zone Zero|绝区零|ZZZ
+Wuthering Waves|鸣潮
+Infinity Nikki|无限暖暖
+Naraka: Bladepoint|永劫无间
+Where Winds Meet|燕云十六声
+Counter-Strike 2|反恐精英2|绝对武力2|CS2
+Dota 2|刀塔2
+League of Legends|英雄联盟|LOL
+Apex Legends|Apex 英雄
+Overwatch|守望先锋|斗阵特攻
+Overwatch 2|守望先锋2|斗阵特攻2
+World of Warcraft|魔兽世界|WOW
+Hearthstone|炉石传说
+StarCraft II|星际争霸2|星海争霸2
+Valorant|无畏契约|特战英豪
+PUBG: Battlegrounds|绝地求生|PUBG
+Fortnite|堡垒之夜|要塞英雄
+Delta Force|三角洲行动
+Marvel Rivals|漫威争锋|漫威对决
+Dungeon & Fighter|Dungeon Fighter Online|地下城与勇士|DNF
+Black Desert|Black Desert Online|黑色沙漠
+New World: Aeternum|New World|新世界：永恒之地|新世界
+Warframe|星际战甲|战甲神兵
+Destiny 2|命运2|天命2
+Borderlands 3|无主之地3|边缘禁地3
+Borderlands 4|无主之地4|边缘禁地4
+Helldivers 2|绝地潜兵2|地狱潜者2
+Palworld|幻兽帕鲁
+Terraria|泰拉瑞亚
+Minecraft|我的世界|当个创世神
+Stardew Valley|星露谷物语
+Don't Starve Together|饥荒联机版
+Hollow Knight|空洞骑士|窟窿骑士
+Hollow Knight: Silksong|空洞骑士：丝之歌|窟窿骑士：丝绸之歌
+Ori and the Will of the Wisps|奥日与萤火意志|精灵与萤火意志
+Cuphead|茶杯头
+Celeste|蔚蓝
+Dead Cells|死亡细胞
+Slay the Spire|杀戮尖塔
+Slay the Spire 2|杀戮尖塔2
+Balatro|小丑牌
+Vampire Survivors|吸血鬼幸存者
+The Binding of Isaac: Rebirth|以撒的结合：重生
+It Takes Two|双人成行
+Split Fiction|双影奇境
+Forza Horizon 4|极限竞速：地平线4
+Forza Horizon 5|极限竞速：地平线5
+Forza Horizon 6|极限竞速：地平线6
+Euro Truck Simulator 2|欧洲卡车模拟2|歐洲模擬卡車2|ETS2
+Microsoft Flight Simulator 2024|微软飞行模拟2024|微軟模擬飛行2024
+EA SPORTS FC 25|EA SPORTS FC™ 25|FC 25
+Street Fighter 6|街头霸王6|快打旋风6|SF6
+Tekken 8|铁拳8
+Dragon Ball FighterZ|龙珠斗士Z|七龙珠 FighterZ
+Assassin's Creed Odyssey|刺客信条：奥德赛|刺客教條：奧德賽
+Assassin's Creed Valhalla|刺客信条：英灵殿|刺客教條：維京紀元
+Assassin's Creed Shadows|刺客信条：影|刺客教條：暗影者
+Assassin's Creed Mirage|刺客信条：幻景|刺客教條：幻象
+Dying Light 2 Stay Human|消逝的光芒2 人与仁之战|垂死之光2 堅守人類身份
+The Elder Scrolls V: Skyrim|上古卷轴5：天际|上古卷軸V：無界天際|Skyrim
+Fallout 4|辐射4|异尘余生4
+Starfield|星空
+Dragon's Dogma 2|龙之信条2|龙族教义2
+Clair Obscur: Expedition 33|光与影：33号远征队
+Kingdom Come: Deliverance II|天国：拯救2
+Metaphor: ReFantazio|暗喻幻想：ReFantazio
+Granblue Fantasy: Relink|碧蓝幻想 Relink
+Warhammer 40,000: Space Marine 2|战锤40K：星际战士2|戰鎚40K：星際戰士2
+Mount & Blade II: Bannerlord|骑马与砍杀2：霸主
+Dave the Diver|潜水员戴夫
+Control|控制
+Alan Wake 2|心灵杀手2
+Silent Hill 2|寂静岭2|沉默之丘2
+Stellar Blade|剑星
+The First Berserker: Khazan|第一狂战士：卡赞
+Dynasty Warriors: Origins|真・三国无双 起源
+Tales of Arise|破晓传说
+Xenoblade Chronicles 3|异度神剑3
+Sid Meier's Civilization VI|文明6
+Sid Meier's Civilization VII|文明7

@@ -23,7 +23,10 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Keeps the layout library and the user's icons in the app's private storage. */
 public final class LayoutStore {
@@ -36,7 +39,10 @@ public final class LayoutStore {
 
     private final File directory;
     private final LayoutPresets presets;
+    private final GameNames gameNames;
     private final TouchLibrary library;
+    /** The language of names that the app has given. */
+    private Locale language;
 
     /** The format of files that users pass on to each other. */
     static class SharedFile {
@@ -51,15 +57,24 @@ public final class LayoutStore {
     public static synchronized LayoutStore get(Context context) {
         if (instance == null) {
             instance = new LayoutStore(new File(context.getFilesDir(), "touch_layouts"),
-                    new LayoutPresets(context::getString));
+                    new LayoutPresets(LayoutPresets.namesOf(context)), GameNames.get(context));
+        } else if (!instance.presets.locale().equals(instance.language)) {
+            instance.translateNames();
         }
         return instance;
     }
 
-    LayoutStore(File directory, LayoutPresets presets) {
+    LayoutStore(File directory, LayoutPresets presets, GameNames gameNames) {
         this.directory = directory;
         this.presets = presets;
+        this.gameNames = gameNames;
         this.library = load();
+        translateNames();
+    }
+
+    private void translateNames() {
+        language = presets.locale();
+        presets.translateNames(library);
     }
 
     public TouchLibrary library() {
@@ -81,7 +96,8 @@ public final class LayoutStore {
                 TouchLibrary loaded = fromJson(new String(read(new FileInputStream(file)), StandardCharsets.UTF_8),
                         TouchLibrary.class);
                 loaded.sanitize();
-                loaded.upgrade();
+                presets.translateNames(loaded); // so that names are the same if they mean the same
+                loaded.upgrade(gameNames, presets.locale());
                 if (!loaded.games.isEmpty()) {
                     return loaded;
                 }
@@ -113,7 +129,7 @@ public final class LayoutStore {
 
     /** The layout to use for an app of the host. There always is one. */
     public TouchLayout layoutFor(String appKey, String appName) {
-        TouchLayout layout = library.resolve(appKey, appName);
+        TouchLayout layout = library.resolve(appKey, appName, gameNames);
         if (layout == null) {
             TouchGame game = presets.standardGames(); // the user deleted everything
             library.games.add(game);
@@ -136,6 +152,38 @@ public final class LayoutStore {
         game.layouts.add(createLayout(template, presets.firstLayoutName()));
         library.games.add(game);
         return game;
+    }
+
+    /** The game that is already there under this name or under its name in another language, or null. */
+    public TouchGame findGame(String name) {
+        return library.findByName(name, gameNames);
+    }
+
+    /** Adds a layout for a new character to a game that already exists. */
+    public TouchLayout addLayout(TouchGame game, LayoutPresets.Template template) {
+        TouchLayout layout = createLayout(template, uniqueName(game, presets.firstLayoutName()));
+        game.layouts.add(layout);
+        return layout;
+    }
+
+    /** Joins two games. All layouts are kept. */
+    public void merge(TouchGame source, TouchGame target) {
+        library.merge(source, target, gameNames, presets.locale());
+    }
+
+    /** If two layouts only differ in what the user cannot see. */
+    static boolean looksSame(TouchLayout a, TouchLayout b) {
+        return content(a).equals(content(b));
+    }
+
+    private static String content(TouchLayout layout) {
+        TouchLayout copy = GSON.fromJson(GSON.toJson(layout), TouchLayout.class);
+        copy.id = "";
+        copy.name = "";
+        for (TouchElement element : copy.elements) {
+            element.id = "";
+        }
+        return GSON.toJson(copy);
     }
 
     static String snapshot(TouchLayout layout) {
@@ -285,7 +333,8 @@ public final class LayoutStore {
         imported.version = shared.version;
         imported.games = shared.games;
         imported.sanitize();
-        imported.upgrade();
+        presets.translateNames(imported);
+        imported.upgrade(gameNames, presets.locale());
 
         Map<String, String> icons = new HashMap<>();
         Map<String, String> names = new LinkedHashMap<>();
@@ -309,7 +358,7 @@ public final class LayoutStore {
             }
             TouchGame target = null;
             for (TouchGame existing : library.games) {
-                if (existing.name.equals(game.name)) {
+                if (existing.name.equals(game.name) || (target == null && gameNames.same(existing, game))) {
                     target = existing;
                 }
             }
@@ -334,10 +383,16 @@ public final class LayoutStore {
         return count;
     }
 
-    /** Appends a number if the game already has a layout with this name. */
+    /** Appends a number if the game already has a layout with this name, or counts on from "Character 1". */
     public static String uniqueName(TouchGame game, String wanted) {
         String name = wanted;
-        for (int number = 2; ; number++) {
+        int first = 2;
+        Matcher numbered = Pattern.compile("(.*\\S) ([1-9]|1\\d)").matcher(wanted);
+        if (numbered.matches()) {
+            wanted = numbered.group(1);
+            first = Integer.parseInt(numbered.group(2)) + 1;
+        }
+        for (int number = first; ; number++) {
             boolean taken = false;
             for (TouchLayout layout : game.layouts) {
                 taken |= layout.name.equals(name);

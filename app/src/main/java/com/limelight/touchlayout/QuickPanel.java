@@ -111,8 +111,9 @@ final class QuickPanel extends FrameLayout {
     private void createGame(String appName) {
         ui.prompt(R.string.touch_new_game, appName == null ? "" : appName, 40, name -> {
             if (!name.isEmpty()) {
-                TouchGame game = store.createGame(name, LayoutPresets.Template.gamepad);
-                listener.onSelect(game.layouts.get(0));
+                ui.checkNewGame(store, name,
+                        game -> listener.onSelect(store.addLayout(game, LayoutPresets.Template.gamepad)),
+                        () -> listener.onSelect(store.createGame(name, LayoutPresets.Template.gamepad).layouts.get(0)));
             }
         });
     }

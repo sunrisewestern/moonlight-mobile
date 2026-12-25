@@ -444,4 +444,21 @@ final class Ui {
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
+
+    /**
+     * Asks before a game is added a second time, for example under its name in another language. The user
+     * can add a layout to the existing game instead.
+     */
+    void checkNewGame(LayoutStore store, String name, OnValue<TouchGame> onExisting, Runnable onNew) {
+        TouchGame existing = store.findGame(name);
+        if (existing == null) {
+            onNew.run();
+            return;
+        }
+        dialog().setMessage(context.getString(R.string.touch_game_exists, name, existing.name))
+                .setPositiveButton(R.string.touch_add_to_existing, (dialog, which) -> onExisting.accept(existing))
+                .setNegativeButton(R.string.touch_create_anyway, (dialog, which) -> onNew.run())
+                .setNeutralButton(android.R.string.cancel, null)
+                .show();
+    }
 }

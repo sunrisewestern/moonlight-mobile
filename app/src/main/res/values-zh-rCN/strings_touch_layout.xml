@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="touch_layouts">触控布局</string>
-    <string name="touch_layouts_hint">每个角色一套布局。串流某个游戏时，会自动打开这个游戏上次用的布局。</string>
+    <string name="touch_layouts_hint">每个角色一套布局。串流某个游戏时，会自动打开这个游戏上次用的布局。拖动圆点图标，或长按布局再拖动，可以排序。</string>
     <string name="touch_manage_layouts">管理布局</string>
     <string name="touch_layout_for_app">触控布局…</string>
     <string name="touch_more">更多</string>
@@ -209,4 +209,12 @@
     <string name="summary_legacy_controls">用 Moonlight/Artemis 原来的虚拟手柄代替触控布局，下面的选项只对它有效</string>
     <string name="game_menu_touch_layouts">触控布局</string>
     <string name="summary_project_page">在 GitHub 上查看 Moonlight Mobile（基于 Artemis 和 Moonlight）</string>
+    <string name="touch_drag_to_sort">拖动排序</string>
+    <string name="touch_move_to_game">移动到其他游戏</string>
+    <string name="touch_merge_into">合并到其他游戏</string>
+    <string name="touch_merge">合并</string>
+    <string name="touch_merge_question">把“%1$s”合并到“%2$s”？所有布局都会保留，以后两个名称都会使用这些布局。</string>
+    <string name="touch_game_exists">“%1$s”和已有的“%2$s”是同一个游戏。要把新布局放到那里吗？</string>
+    <string name="touch_add_to_existing">放到已有游戏</string>
+    <string name="touch_create_anyway">仍然单独新建</string>
 </resources>

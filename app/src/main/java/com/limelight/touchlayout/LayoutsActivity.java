@@ -1,20 +1,11 @@
 package com.limelight.touchlayout;
 
 import android.app.Activity;
-import android.content.Context;
 import android.content.Intent;
-import android.graphics.Canvas;
-import android.graphics.LinearGradient;
-import android.graphics.Paint;
-import android.graphics.RectF;
-import android.graphics.Shader;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
-import android.view.View;
-import android.view.ViewGroup;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -35,7 +26,6 @@ import java.util.List;
 
 /** Shows all games and the layouts of their characters. */
 public class LayoutsActivity extends LocalizedActivity {
-    private static final float PREVIEW_ASPECT = 2.1f;
     private static final String STATE_GAME = "exportedGame";
     private static final String STATE_LAYOUT = "exportedLayout";
 
@@ -48,8 +38,7 @@ public class LayoutsActivity extends LocalizedActivity {
 
     private Ui ui;
     private LayoutStore store;
-    private ElementRenderer renderer;
-    private LinearLayout list;
+    private LayoutList list;
     /** What the user is choosing a file for. */
     private String exportedGame;
     private String exportedLayout;
@@ -64,13 +53,33 @@ public class LayoutsActivity extends LocalizedActivity {
         IconLibrary icons = IconLibrary.get(this);
         ui = new Ui(this, icons);
         store = LayoutStore.get(this);
-        renderer = new ElementRenderer(icons);
+        list = new LayoutList(ui, store.library(), new ElementRenderer(icons), new LayoutList.Listener() {
+            @Override
+            public void onOpen(TouchLayout layout) {
+                startActivity(LayoutEditorActivity.intent(LayoutsActivity.this, layout));
+            }
 
-        list = ui.column();
-        list.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(24));
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(list);
-        setContentView(scroll);
+            @Override
+            public void onNewLayout(TouchGame game) {
+                createCharacter(game);
+            }
+
+            @Override
+            public void onGameActions(TouchGame game) {
+                showGameActions(game);
+            }
+
+            @Override
+            public void onLayoutActions(TouchGame game, TouchLayout layout) {
+                showLayoutActions(game, layout);
+            }
+
+            @Override
+            public void onSorted() {
+                save();
+            }
+        });
+        setContentView(list);
         UiHelper.notifyNewRootView(this);
     }
 
@@ -88,22 +97,26 @@ public class LayoutsActivity extends LocalizedActivity {
         refresh();
     }
 
-    private void saveAndRefresh() {
+    private void save() {
         if (!store.save()) {
             Toast.makeText(this, R.string.touch_save_failed, Toast.LENGTH_LONG).show();
         }
+    }
+
+    private void saveAndRefresh() {
+        save();
         refresh();
     }
 
     private void refresh() {
-        list.removeAllViews();
+        LinearLayout top = ui.column();
         LinearLayout header = ui.row();
         ui.addToRow(header, ui.iconButton("chevron-left", R.string.touch_close, this::finish), 0);
         TextView title = ui.heading(getString(R.string.touch_layouts));
         title.setTextSize(20);
         ui.addToRow(header, title, 1);
-        ui.add(list, header, 0);
-        ui.add(list, ui.hint(R.string.touch_layouts_hint), 8);
+        ui.add(top, header, 0);
+        ui.add(top, ui.hint(R.string.touch_layouts_hint), 8);
 
         FlowLayout actions = ui.flow();
         actions.addView(ui.button(R.string.touch_new_game, true, this::createGame));
@@ -118,74 +131,8 @@ public class LayoutsActivity extends LocalizedActivity {
             importSkills(skills);
         }
         actions.addView(skills);
-        ui.add(list, actions, 12);
-
-        for (TouchGame game : store.library().games) {
-            addGame(game);
-        }
-    }
-
-    private void addGame(TouchGame game) {
-        LinearLayout header = ui.row();
-        TextView name = ui.heading(game.name);
-        ui.addToRow(header, name, 1);
-        ui.addToRow(header, ui.button(R.string.touch_new_character, false, () -> createCharacter(game)), 0);
-        ui.addToRow(header, ui.iconButton("dots-vertical", R.string.touch_more, () -> showGameActions(game)), 0);
-        ui.add(list, header, 24);
-        if (game.fallback) {
-            ui.add(list, ui.hint(R.string.touch_game_other_hint), 2);
-        }
-        FlowLayout flow = new FlowLayout(this, ui.dp(12));
-        for (TouchLayout layout : game.layouts) {
-            flow.addView(card(game, layout));
-        }
-        ui.add(list, flow, 8);
-    }
-
-    private View card(TouchGame game, TouchLayout layout) {
-        int width = Math.min(ui.dp(260), getResources().getDisplayMetrics().widthPixels - ui.dp(48));
-        LinearLayout card = ui.column();
-        card.setBackground(ui.shape(Ui.CARD, 14));
-        card.setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6));
-        card.setMinimumWidth(width);
-        Preview preview = new Preview(this, layout);
-        card.addView(preview, new LinearLayout.LayoutParams(width - ui.dp(12), Math.round((width - ui.dp(12)) / PREVIEW_ASPECT)));
-        LinearLayout footer = ui.row();
-        footer.setPadding(ui.dp(6), ui.dp(4), 0, 0);
-        TextView name = ui.text(layout.name, 14, Ui.TEXT);
-        name.setSingleLine();
-        name.setEllipsize(TextUtils.TruncateAt.END);
-        ui.addToRow(footer, name, 1);
-        ui.addToRow(footer, ui.iconButton("dots-vertical", R.string.touch_more, () -> showLayoutActions(game, layout)), 0);
-        footer.setLayoutParams(new LinearLayout.LayoutParams(width - ui.dp(12), ViewGroup.LayoutParams.WRAP_CONTENT));
-        card.addView(footer);
-        card.setOnClickListener(v -> startActivity(LayoutEditorActivity.intent(this, layout)));
-        return card;
-    }
-
-    /** Shows how a layout looks during the game. */
-    private final class Preview extends View {
-        private final TouchLayout layout;
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final RectF box = new RectF();
-
-        Preview(Context context, TouchLayout layout) {
-            super(context);
-            this.layout = layout;
-            setContentDescription(layout.name);
-        }
-
-        @Override
-        protected void onSizeChanged(int w, int h, int oldW, int oldH) {
-            box.set(0, 0, w, h);
-            paint.setShader(new LinearGradient(0, 0, w, h, 0xFF39424F, 0xFF161A20, Shader.TileMode.CLAMP));
-        }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            canvas.drawRoundRect(box, ui.dp(10), ui.dp(10), paint);
-            renderer.drawPage(canvas, layout, new LayoutGeometry(getWidth(), getHeight()), false);
-        }
+        ui.add(top, actions, 12);
+        list.refresh(top);
     }
 
     // Actions
@@ -214,6 +161,14 @@ public class LayoutsActivity extends LocalizedActivity {
                     LayoutStore.duplicate(layout, LayoutStore.uniqueName(game, layout.name)));
             saveAndRefresh();
         });
+        if (store.library().games.size() > 1) {
+            names.add(getString(R.string.touch_move_to_game));
+            actions.add(() -> chooseGame(R.string.touch_move_to_game, game, target -> {
+                layout.name = LayoutStore.uniqueName(target, layout.name);
+                store.library().move(layout, target, target.layouts.size());
+                saveAndRefresh();
+            }));
+        }
         names.add(getString(R.string.touch_export));
         actions.add(() -> export(game, layout));
         names.add(getString(R.string.touch_delete));
@@ -245,6 +200,14 @@ public class LayoutsActivity extends LocalizedActivity {
                 }
                 saveAndRefresh();
             }));
+            if (hasOtherGames(game)) {
+                names.add(getString(R.string.touch_merge_into));
+                actions.add(() -> chooseGame(R.string.touch_merge_into, game, target ->
+                        ui.confirm(getString(R.string.touch_merge_question, game.name, target.name), R.string.touch_merge, () -> {
+                            store.merge(game, target);
+                            saveAndRefresh();
+                        })));
+            }
         }
         names.add(getString(R.string.touch_export));
         actions.add(() -> export(game, null));
@@ -254,6 +217,28 @@ public class LayoutsActivity extends LocalizedActivity {
             saveAndRefresh();
         }));
         showActions(game.name, names, actions);
+    }
+
+    private boolean hasOtherGames(TouchGame game) {
+        for (TouchGame other : store.library().games) {
+            if (other != game && !other.fallback) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Lets the user choose one of the other games. The one for games without their own layouts cannot be merged. */
+    private void chooseGame(int title, TouchGame game, Ui.OnValue<TouchGame> onGame) {
+        List<String> names = new ArrayList<>();
+        List<Runnable> actions = new ArrayList<>();
+        for (TouchGame other : store.library().games) {
+            if (other != game && !(other.fallback && title == R.string.touch_merge_into)) {
+                names.add(other.name);
+                actions.add(() -> onGame.accept(other));
+            }
+        }
+        showActions(getString(title), names, actions);
     }
 
     /** Asks for a template first, because copying another character is usually the better start. */
@@ -298,13 +283,15 @@ public class LayoutsActivity extends LocalizedActivity {
             if (name.isEmpty()) {
                 return;
             }
-            List<String> names = new ArrayList<>();
-            List<Runnable> actions = new ArrayList<>();
-            addTemplates(names, actions, template -> {
-                store.createGame(name, template);
-                saveAndRefresh();
+            ui.checkNewGame(store, name, this::createCharacter, () -> {
+                List<String> names = new ArrayList<>();
+                List<Runnable> actions = new ArrayList<>();
+                addTemplates(names, actions, template -> {
+                    store.createGame(name, template);
+                    saveAndRefresh();
+                });
+                showActions(getString(R.string.touch_choose_template), names, actions);
             });
-            showActions(getString(R.string.touch_choose_template), names, actions);
         });
     }
 

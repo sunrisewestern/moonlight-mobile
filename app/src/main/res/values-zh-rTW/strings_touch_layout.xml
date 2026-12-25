@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="touch_layouts">觸控佈局</string>
-    <string name="touch_layouts_hint">每個角色一套佈局。串流某個遊戲時，會自動開啟這個遊戲上次用的佈局。</string>
+    <string name="touch_layouts_hint">每個角色一套佈局。串流某個遊戲時，會自動開啟這個遊戲上次用的佈局。拖曳圓點圖示，或長按佈局再拖曳，可以排序。</string>
     <string name="touch_manage_layouts">管理佈局</string>
     <string name="touch_layout_for_app">觸控佈局…</string>
     <string name="touch_more">更多</string>
@@ -209,4 +209,12 @@
     <string name="summary_legacy_controls">用 Moonlight/Artemis 原來的虛擬手把代替觸控佈局，下面的選項只對它有效</string>
     <string name="game_menu_touch_layouts">觸控佈局</string>
     <string name="summary_project_page">在 GitHub 上查看 Moonlight Mobile（基於 Artemis 和 Moonlight）</string>
+    <string name="touch_drag_to_sort">拖曳排序</string>
+    <string name="touch_move_to_game">移動到其他遊戲</string>
+    <string name="touch_merge_into">合併到其他遊戲</string>
+    <string name="touch_merge">合併</string>
+    <string name="touch_merge_question">將「%1$s」合併到「%2$s」？所有佈局都會保留，以後兩個名稱都會使用這些佈局。</string>
+    <string name="touch_game_exists">「%1$s」和已有的「%2$s」是同一個遊戲。要把新佈局放到那裡嗎？</string>
+    <string name="touch_add_to_existing">放到已有遊戲</string>
+    <string name="touch_create_anyway">仍然單獨新增</string>
 </resources>

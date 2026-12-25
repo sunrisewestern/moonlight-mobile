@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="touch_layouts">Touch layouts</string>
-    <string name="touch_layouts_hint">One layout for each character. The app opens the layout that was used last for the game you stream.</string>
+    <string name="touch_layouts_hint">One layout for each character. The app opens the layout that was used last for the game you stream. To sort, drag the dots or press and hold a layout.</string>
     <string name="touch_manage_layouts">Manage layouts</string>
     <string name="touch_layout_for_app">Touch layout…</string>
     <string name="touch_more">More</string>
@@ -209,4 +209,12 @@
     <string name="summary_legacy_controls">Shows the controls of Moonlight and Artemis instead of the touch layouts. The options below only apply to them.</string>
     <string name="game_menu_touch_layouts">Touch layouts</string>
     <string name="summary_project_page">Moonlight Mobile on GitHub, based on Artemis and Moonlight</string>
+    <string name="touch_drag_to_sort">Drag to sort</string>
+    <string name="touch_move_to_game">Move to another game</string>
+    <string name="touch_merge_into">Merge into another game</string>
+    <string name="touch_merge">Merge</string>
+    <string name="touch_merge_question">Merge “%1$s” into “%2$s”? All layouts are kept, and the app opens them under both names.</string>
+    <string name="touch_game_exists">“%1$s” is the same game as “%2$s”, which already has layouts. Add a layout there?</string>
+    <string name="touch_add_to_existing">Add there</string>
+    <string name="touch_create_anyway">Separate game</string>
 </resources>
