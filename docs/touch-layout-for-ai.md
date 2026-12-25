@@ -2,11 +2,13 @@
 
 把这份文件发给任意 AI，再告诉它技能和键位，它就能生成 Moonlight Mobile 可以直接导入的触控布局。目前有《流放之路 2》（POE2）的完整档案，其他游戏按[第 8 节](#8-添加新游戏)扩展。
 
+> 应用里也有内置的 AI 助手，不用导入文件：打开 **设置 → 触控按键 → 触控布局 → 用 AI 生成布局**，或在布局编辑器里点 **AI**。这份文件用于应用以外的 AI。
+
 用户像这样说就够了：
 
 > 碎骨 RT，大地震擊 LT，躍擊 Y，威嚇 RB，一般攻击 X，红药 ← 蓝药→，回城 LB+↑，切换地图 LB+↓，切换任务 LB+→，其他都是默认。帮我生成一份 POE2 布局
 
-以下内容写给 AI。对应应用版本 1.0.0、布局文件格式 1，核对日期 2026-12-25。
+以下内容写给 AI。对应应用版本 1.0.0、布局文件格式 2，核对日期 2026-12-25。
 
 ## 1. 你的任务
 
@@ -60,11 +62,12 @@
 
 | 名称 | 用在哪里 | 字段 |
 | --- | --- | --- |
-| `strike` | 近战打击、持续引导、举盾。按下立即施放，拖动可以改变方向 | `"trigger": "hold", "drag": "aim_right", "solo": true` |
-| `aim` | 要指定方向或落点的技能：投射物、位移、猛击、图腾、诅咒。拖出方向后施放，点一下则不带方向 | `"trigger": "aim", "drag": "aim_right", "solo": true` |
+| `aim` | 所有有方向的技能，包括普通攻击、近战打击、投射物、位移、图腾、诅咒和举盾。手指拖动时先不施放，停稳或松开后朝当时的方向施放；手指不松就一直按住，可以继续转向。点一下，或按住不动 0.5 秒，则不带方向施放 | `"trigger": "aim", "drag": "aim_right", "solo": true` |
 | `tap` | 不需要方向的技能：战吼、光环、以自己为中心的新星、翻滚 | `"solo": true` |
 | `toggle` | 要长时间按住的键。点一下按住，再点一下松开 | `"trigger": "toggle"` |
 | `None` | 药剂、菜单等普通按键。组合键会自动加上 `solo` | 不写；组合键写 `"solo": true` |
+
+有方向的技能不要写成 `"trigger": "hold", "drag": "aim_right"`：手指一碰就会朝旧的方向施放，来不及选方向。
 
 `solo` 会让其他手指按住的技能先松开，这个键用完再接着按，避免两个技能的键混在一起。
 
@@ -149,7 +152,7 @@ spare4 spare5 spare6 spare7 spare9                         top7 top6
 
 ### 游戏名
 
-布局会归到应用里同名的游戏下，名称必须完全相同，包括空格：
+布局会归到应用里的同一个游戏下。应用认得同一个游戏的中文名和英文名，写哪个都行，新建游戏时才会用文件里的名称：
 
 | 应用界面 | 名称 | 脚本里的 `APP_LANGUAGE` |
 | --- | --- | --- |
@@ -157,7 +160,7 @@ spare4 spare5 spare6 spare7 spare9                         top7 top6
 | 繁体中文 | `流亡黯道 2` | `繁体` |
 | 其他语言 | `Path of Exile 2` | `英文` |
 
-按用户手机的语言选，不要按技能名是简体还是繁体来判断。不知道时用简体，选错也能用，只是会多出一个游戏。
+按用户手机的语言选，不知道时用简体。
 
 ### 默认键位
 
@@ -196,11 +199,10 @@ LB、↑、L3、R3、View 没有可靠的默认功能，只显示键名。回城
 | --- | --- |
 | travel、totem、curse、mark、grenade、trap | `aim` |
 | warcry、herald、aura、banner | `tap` |
-| strike、active_blocking | `strike` |
 | nova | `tap` |
 | 其他 | `aim` |
 
-用户说了想怎么操作时，以用户的话为准。普通攻击用 `strike`。
+用户说了想怎么操作时，以用户的话为准。普通攻击用 `aim`。
 
 ## 8. 添加新游戏
 
@@ -219,7 +221,7 @@ LB、↑、L3、R3、View 没有可靠的默认功能，只显示键名。回城
    ```
 
 3. 图标用 `glyph:` 或 `file:`。通用功能可以直接用 `FUNCTIONS` 里的名称，其他功能写成 `(名称, 图标)`，要指定位置时写 `(名称, 图标, 位置)`。
-4. `strike` 和 `aim` 靠右摇杆瞄准，适合俯视角动作游戏。第三人称和第一人称游戏里右摇杆是镜头，操作方式用 `None` 或 `toggle`。
+4. `aim` 靠右摇杆瞄准，适合俯视角动作游戏。第三人称和第一人称游戏里右摇杆是镜头，操作方式用 `None` 或 `toggle`。
 5. 只支持键盘鼠标的游戏，按键写第 9 节的 `key:`、`mouse:` 代码，例如 `"key:51"`（Q）。应用的摇杆只能模拟手柄摇杆，移动要用四个设了 `"drag": "slide"` 的 W/A/S/D 按键，脚本不会生成，需要自己写。
 
 要长期支持一个游戏，就仿照第 7 节补一份档案：各语言游戏名和关键词、默认键位及来源、技能名和图标的来源、操作方式的判断规则。加完后用一个真实例子试一次导入。
@@ -231,14 +233,14 @@ LB、↑、L3、R3、View 没有可靠的默认功能，只显示键名。回城
 ```json
 {
   "format": "moonlight-mobile-touch-layouts",
-  "version": 1,
+  "version": 2,
   "pictures": {"img:图片的 SHA-1": "图片的 Base64"},
   "pictureNames": {"img:图片的 SHA-1": "名称"},
   "games": [{"name": "流放之路 2", "keywords": [], "layouts": [{"name": "碎骨", "elements": []}]}]
 }
 ```
 
-`format` 必须原样写。没有图片时，`pictures` 和 `pictureNames` 写 `{}`。文件不能超过 32 MiB。不写的字段使用默认值，写错的枚举值也会变成默认值。
+`format` 必须原样写。`version` 写 `2`；写 `1` 或不写时，应用会把“按住”加“拖动瞄准”的按键改成 `aim`。没有图片时，`pictures` 和 `pictureNames` 写 `{}`。文件不能超过 32 MiB。不写的字段使用默认值，写错的枚举值也会变成默认值。
 
 ### 布局
 
@@ -268,7 +270,8 @@ LB、↑、L3、R3、View 没有可靠的默认功能，只显示键名。回城
 | `color` | `-1` | 边框颜色，见第 6 节 |
 | `opacity` | `1` | 和布局的不透明度相乘 |
 | `outputs` | `[]` | 按键代码。写几个就同时按几个，应用会先按修饰键 |
-| `trigger` | `"hold"` | `hold` 按住，`toggle` 开关，`release` 松手时按，`aim` 拖出方向后按 |
+| `trigger` | `"hold"` | `hold` 按住，`toggle` 开关，`release` 松手时按，`aim` 等拖出方向再按 |
+| `aimWaitMs` | `500` | `aim`：按住不动多少毫秒后不带方向地按下，200–1500；`0` 为一直等到松手 |
 | `drag` | `"none"` | `none`，`aim_right` 右摇杆瞄准，`aim_left` 左摇杆瞄准，`slide` 滑到相邻按键 |
 | `chordDelayMs` | `30` | 组合键间隔，0–200 毫秒。游戏只认到后一个键时调大 |
 | `solo` | `false` | 按下时暂停其他按住的技能 |
@@ -317,7 +320,7 @@ LB、↑、L3、R3、View 没有可靠的默认功能，只显示键名。回城
 2. **你替用户决定的内容**：默认补齐的键、推断的武器、改短的名称、查不到的图标。
 3. **导入方法**：
    1. 把文件传到手机。
-   2. 打开应用的“设置 → 屏幕控制按钮设置 → 触控布局 → 导入布局”，选择这个文件，会提示“已导入 1 个布局”。
+   2. 打开应用的“设置 → 触控按键 → 触控布局 → 导入布局”，选择这个文件，会提示“已导入 1 个布局”。
    3. 开始串流，点左上角的齿轮，选择这个布局。以后会自动使用它。
 4. **提醒**：布局不会改游戏设置，请在游戏里把键位绑成和对照表一样。位置、大小和名称都可以在应用里用“编辑布局”调整。
 
@@ -337,14 +340,14 @@ import base64, gzip, hashlib, http.client, json, math, os, re, sys, urllib.parse
 # ================= 每次只改这一段 =================
 GAME = "poe2"
 LAYOUT = "碎骨"  # 角色或流派的名称
-APP_LANGUAGE = "简体"  # 应用的界面语言：简体、繁体或英文，决定布局归到哪个游戏下
+APP_LANGUAGE = "简体"  # 应用的界面语言：简体、繁体或英文，决定文件里的游戏名
 # 技能：(按键, 显示的名称, 图标, 操作方式)。按重要程度排序，第一个是中间的大键。图标建议写英文技能名。
 SKILLS = [
-    ("RT", "碎骨", "Boneshatter", "strike"),
+    ("RT", "碎骨", "Boneshatter", "aim"),
     ("LT", "大地震擊", "Sunder", "aim"),
     ("Y", "躍擊", "Leap Slam", "aim"),
     ("RB", "威嚇", "Intimidate", "tap"),
-    ("X", "一般攻击", "TwoHandMaceDefaultSkill", "strike"),
+    ("X", "一般攻击", "TwoHandMaceDefaultSkill", "aim"),
 ]
 # 技能以外的键：FUNCTIONS 里的名称，或 (显示的名称, 图标)，后面还可以加位置名。没写的键自动按游戏默认补齐。
 OTHERS = {
@@ -366,10 +369,9 @@ KEYS = {"A": "pad:a", "B": "pad:b", "X": "pad:x", "Y": "pad:y", "LB": "pad:lb", 
 KEY_COLORS = {"pad:a": GREEN, "pad:b": RED, "pad:x": BLUE, "pad:y": YELLOW}
 
 MODES = {
-    "strike": dict(trigger="hold", drag="aim_right", solo=True),  # 按下立即施放，拖动改变方向
-    "aim": dict(trigger="aim", drag="aim_right", solo=True),      # 拖出方向后施放，点一下则不带方向
-    "tap": dict(trigger="hold", drag="none", solo=True),          # 按下立即施放，没有方向
-    "toggle": dict(trigger="toggle"),                             # 点一下按住，再点一下松开
+    "aim": dict(trigger="aim", drag="aim_right", solo=True),  # 等拖出方向再施放，点一下则不带方向
+    "tap": dict(trigger="hold", drag="none", solo=True),      # 按下立即施放，没有方向
+    "toggle": dict(trigger="toggle"),                         # 点一下按住，再点一下松开
 }
 
 
@@ -406,7 +408,7 @@ SPARE_SLOTS = " ".join(f"spare{i}" for i in range(1, 10))
 
 # 常见功能：(显示的名称, 图标, 颜色, 优先位置, 操作方式)
 FUNCTIONS = {
-    "普通攻击": ("", "glyph:sword-cross", WHITE, SKILL_SLOTS, "strike"),
+    "普通攻击": ("", "glyph:sword-cross", WHITE, SKILL_SLOTS, "aim"),
     "技能": ("", "", None, SKILL_SLOTS, "aim"),
     "互动": ("", "", GREEN, "out1 far1", None),
     "翻滚": ("", "glyph:run-fast", RED, "dodge", "tap"),
@@ -577,8 +579,6 @@ def suggested_mode(tags):
         return "aim"
     if {"warcry", "herald", "aura", "banner"} & set(tags):
         return "tap"
-    if {"strike", "active_blocking"} & set(tags):
-        return "strike"
     return "tap" if "nova" in tags else "aim"
 
 
@@ -740,7 +740,7 @@ def build():
 
     game = GAMES[GAME]
     game_name = game["names"].get(APP_LANGUAGE) or next(iter(game["names"].values()))
-    head = json.dumps(dict(format="moonlight-mobile-touch-layouts", version=1, pictures=pictures,
+    head = json.dumps(dict(format="moonlight-mobile-touch-layouts", version=2, pictures=pictures,
                            pictureNames=picture_names), ensure_ascii=False)
     content = ",\n".join("        " + json.dumps(element, ensure_ascii=False) for element in elements)
     text = (head[:-1] + ',\n  "games": [{"name": ' + json.dumps(game_name, ensure_ascii=False)
@@ -775,7 +775,7 @@ if __name__ == "__main__":
 这是开头那个例子的完整结果，技能用内置图标。不能运行 Python 时以它为底稿。
 
 ```json
-{"format": "moonlight-mobile-touch-layouts", "version": 1, "pictures": {}, "pictureNames": {},
+{"format": "moonlight-mobile-touch-layouts", "version": 2, "pictures": {}, "pictureNames": {},
   "games": [{"name": "流放之路 2", "keywords": ["Path of Exile 2", "PathOfExile2", "POE2", "POE 2", "流放之路2", "流放之路:降临", "流亡黯道2"],
     "layouts": [{"name": "碎骨",
       "elements": [
@@ -789,11 +789,11 @@ if __name__ == "__main__":
         {"anchorX": -1, "anchorY": 1, "x": 0.085, "y": -0.36, "w": 0.12, "h": 0.12, "outputs": ["key:a4"], "page": "menu"},
         {"anchorX": -1, "anchorY": 1, "x": 0.085, "y": -0.225, "w": 0.12, "h": 0.12, "outputs": ["wheel:up"], "page": "menu"},
         {"anchorX": -1, "anchorY": 1, "x": 0.085, "y": -0.09, "w": 0.12, "h": 0.12, "outputs": ["wheel:down"], "page": "menu"},
-        {"anchorX": 1, "anchorY": 1, "x": -0.24, "y": -0.23, "w": 0.25, "h": 0.25, "outputs": ["pad:rt"], "label": "碎骨", "icon": "glyph:hammer", "drag": "aim_right", "solo": true},
+        {"anchorX": 1, "anchorY": 1, "x": -0.24, "y": -0.23, "w": 0.25, "h": 0.25, "outputs": ["pad:rt"], "label": "碎骨", "icon": "glyph:hammer", "trigger": "aim", "drag": "aim_right", "solo": true},
         {"anchorX": 1, "anchorY": 1, "x": -0.5393, "y": -0.2509, "w": 0.175, "h": 0.175, "outputs": ["pad:lt"], "label": "大地震擊", "icon": "glyph:terrain", "trigger": "aim", "drag": "aim_right", "solo": true},
         {"anchorX": 1, "anchorY": 1, "x": -0.4664, "y": -0.4268, "w": 0.175, "h": 0.175, "outputs": ["pad:y"], "label": "躍擊", "icon": "glyph:chevron-double-right", "color": -865972, "trigger": "aim", "drag": "aim_right", "solo": true},
         {"anchorX": 1, "anchorY": 1, "x": -0.3024, "y": -0.5234, "w": 0.175, "h": 0.175, "outputs": ["pad:rb"], "label": "威嚇", "icon": "glyph:bullhorn", "solo": true},
-        {"anchorX": 1, "anchorY": 1, "x": -0.1132, "y": -0.5019, "w": 0.175, "h": 0.175, "outputs": ["pad:x"], "label": "一般攻击", "icon": "glyph:sword-cross", "color": -10835472, "drag": "aim_right", "solo": true},
+        {"anchorX": 1, "anchorY": 1, "x": -0.1132, "y": -0.5019, "w": 0.175, "h": 0.175, "outputs": ["pad:x"], "label": "一般攻击", "icon": "glyph:sword-cross", "color": -10835472, "trigger": "aim", "drag": "aim_right", "solo": true},
         {"anchorX": 1, "anchorY": 1, "x": -0.775, "y": -0.08, "w": 0.125, "h": 0.125, "outputs": ["pad:left"], "icon": "glyph:heart", "color": -1023395},
         {"anchorX": 1, "anchorY": 1, "x": -0.63, "y": -0.08, "w": 0.125, "h": 0.125, "outputs": ["pad:right"], "icon": "glyph:water", "color": -10835472},
         {"anchorX": 1, "anchorY": -1, "x": -0.085, "y": 0.235, "w": 0.12, "h": 0.12, "outputs": ["pad:lb", "pad:up"], "label": "回城", "icon": "glyph:home", "color": -1525658, "solo": true},
