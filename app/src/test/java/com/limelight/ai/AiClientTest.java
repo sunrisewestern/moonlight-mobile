@@ -117,6 +117,13 @@ public class AiClientTest {
     }
 
     @Test
+    public void openAiCanStopEarly() {
+        server.enqueue(events("{\"choices\":[{\"delta\":{\"content\":\"One\"},\"finish_reason\":\"length\"}]}"));
+        assertTrue(failure(client(provider(Provider.Protocol.openai, "/v1", "x"), "")).is(R.string.ai_error_too_long));
+        assertEquals("One", answer.toString());
+    }
+
+    @Test
     public void localProgramsNeedNoKey() throws Exception {
         server.enqueue(new MockResponse().setBody("{\"object\":\"list\",\"data\":[{\"id\":\"qwen3:8b\"},{\"id\":\"gemma3\"}]}"));
         assertEquals(Arrays.asList("gemma3", "qwen3:8b"), client(provider(Provider.Protocol.openai, "/v1", ""), "").models());

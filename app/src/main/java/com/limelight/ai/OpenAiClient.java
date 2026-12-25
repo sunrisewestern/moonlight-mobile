@@ -2,6 +2,8 @@ package com.limelight.ai;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.limelight.R;
+import com.limelight.utils.LocalizedException;
 
 import java.io.IOException;
 import java.util.List;
@@ -62,6 +64,9 @@ final class OpenAiClient extends AiClient {
                 String text = string(object(choice, "delta"), "content");
                 if (text != null) {
                     listener.onText(text);
+                }
+                if ("length".equals(string(choice, "finish_reason"))) {
+                    throw new LocalizedException(R.string.ai_error_too_long);
                 }
                 return true;
             });
