@@ -16,6 +16,7 @@ final class ElementRenderer {
     /** A knob reaches this far beyond the ring of its stick, in radii. */
     static final float STICK_EXTENT = 1.46f;
     private static final float KNOB_SIZE = 0.42f;
+    private static final int UPPER_EDGE = -1, LOWER_EDGE = 1;
 
     private final IconLibrary icons;
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -23,6 +24,7 @@ final class ElementRenderer {
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint picture = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Matrix matrix = new Matrix();
+    private final Path arrow = new Path();
     private final RectF box = new RectF();
 
     ElementRenderer(IconLibrary icons) {
@@ -90,29 +92,49 @@ final class ElementRenderer {
         }
 
         String label = layout.showLabels ? e.label.trim() : "";
-        String keys = e.keyNames();
-        if (bitmap != null || glyph != null) {
+        String keys = layout.showKeys ? e.keyNames() : "";
+        if (bitmap == null && glyph == null) {
+            drawText(canvas, label.isEmpty() ? e.keyNames() : label, cx, cy, w * 0.76f, size * 0.36f, e.color, alpha);
             if (!label.isEmpty()) {
-                drawCaption(canvas, label, cx, cy + h * 0.30f, w * 0.86f, size * 0.2f, Color.WHITE, alpha);
+                drawTag(canvas, keys, e, g, h, LOWER_EDGE, 0.17f, alpha);
             }
         } else {
-            drawText(canvas, label.isEmpty() ? keys : label, cx, cy, w * 0.8f, size * 0.36f, e.color, alpha);
-            if (label.isEmpty()) {
-                keys = "";
+            if (e.icon == null) {
+                keys = ""; // the icon stands for the key
             }
-        }
-        if (layout.showKeys && !keys.isEmpty()) {
-            drawTag(canvas, keys, cx, cy + h / 2, Math.max(size * 0.17f, g.unit * 0.022f), w + g.unit * 0.07f, alpha);
+            if (label.isEmpty()) {
+                drawTag(canvas, keys, e, g, h, LOWER_EDGE, 0.17f, alpha);
+            } else {
+                drawTag(canvas, label, e, g, h, LOWER_EDGE, 0.19f, alpha);
+                drawTag(canvas, keys, e, g, h, UPPER_EDGE, 0.16f, alpha);
+            }
         }
         if (state != null && state.moving) {
-            // Shows the direction in which the button aims
-            float length = (float) Math.hypot(state.knobX, state.knobY);
-            if (length > 0) {
-                color(fill, Color.WHITE, 0.95f * alpha);
-                canvas.drawCircle(cx + state.knobX / length * w * 0.46f, cy + state.knobY / length * h * 0.46f,
-                        size * 0.085f, fill);
-            }
+            drawDirection(canvas, e, g, state, alpha);
         }
+    }
+
+    /** An arrowhead outside of the button, where the finger does not hide it. */
+    private void drawDirection(Canvas canvas, TouchElement e, LayoutGeometry g, TouchEngine.State state, float alpha) {
+        float length = (float) Math.hypot(state.knobX, state.knobY);
+        if (length == 0) {
+            return;
+        }
+        float x = Math.abs(state.knobX / length), y = Math.abs(state.knobY / length);
+        float halfWidth = g.width(e) / 2, halfHeight = g.height(e) / 2;
+        float edge = e.shape == TouchElement.Shape.round || e.shape == TouchElement.Shape.square
+                ? Math.min(halfWidth / Math.max(x, 0.001f), halfHeight / Math.max(y, 0.001f)) : Math.min(halfWidth, halfHeight);
+        arrow.rewind();
+        arrow.moveTo(edge + 0.036f * g.unit, 0);
+        arrow.lineTo(edge + 0.006f * g.unit, 0.024f * g.unit);
+        arrow.lineTo(edge + 0.006f * g.unit, -0.024f * g.unit);
+        arrow.close();
+        canvas.save();
+        canvas.translate(g.centerX(e), g.centerY(e));
+        canvas.rotate((float) Math.toDegrees(Math.atan2(state.knobY, state.knobX)));
+        color(fill, Color.WHITE, (0.45f + 0.5f * Math.min(1, length)) * alpha);
+        canvas.drawPath(arrow, fill);
+        canvas.restore();
     }
 
     private void drawShape(Canvas canvas, TouchElement.Shape shape, Paint paint) {
@@ -162,7 +184,7 @@ final class ElementRenderer {
         color(text, color, alpha);
         text.setTextSize(maxSize);
         float needed = text.measureText(value);
-        if (needed <= maxWidth || value.length() < 4 || maxWidth / needed > 0.62f) {
+        if (needed <= maxWidth || value.length() < 4 || maxWidth / needed > 0.5f) {
             text.setTextSize(maxSize * Math.min(1, maxWidth / needed));
             canvas.drawText(value, cx, cy - (text.ascent() + text.descent()) / 2, text);
             return;
@@ -191,21 +213,15 @@ final class ElementRenderer {
         return best < 0 ? middle : best;
     }
 
-    /** Text on top of an icon. */
-    private void drawCaption(Canvas canvas, String value, float cx, float cy, float maxWidth, float size,
-                             int color, float alpha) {
-        color(text, color, alpha);
-        text.setTextSize(size);
-        text.setTextSize(size * Math.min(1, maxWidth / text.measureText(value)));
-        text.setShadowLayer(size * 0.35f, 0, 0, Color.argb(Math.round(230 * alpha), 0, 0, 0));
-        float baseline = cy - (text.ascent() + text.descent()) / 2;
-        canvas.drawText(value, cx, baseline, text);
-        canvas.drawText(value, cx, baseline, text); // a single shadow is too weak on bright pictures
-        text.clearShadowLayer();
-    }
-
-    /** The key names on the lower edge of a button. */
-    private void drawTag(Canvas canvas, String value, float cx, float cy, float size, float maxWidth, float alpha) {
+    /** Small text on the edge of a button, where it covers as little of the icon as possible. */
+    private void drawTag(Canvas canvas, String value, TouchElement e, LayoutGeometry g, float height, int edge,
+                         float relativeSize, float alpha) {
+        if (value.isEmpty()) {
+            return;
+        }
+        float size = Math.min(g.width(e), g.height(e)) * relativeSize;
+        size = Math.max(0.022f * g.unit, Math.min(0.034f * g.unit, size));
+        float maxWidth = g.width(e) + g.unit * 0.07f;
         text.setTextSize(size);
         float halfWidth = text.measureText(value) / 2 + size * 0.38f;
         if (halfWidth * 2 > maxWidth) {
@@ -214,7 +230,7 @@ final class ElementRenderer {
             halfWidth = maxWidth / 2;
         }
         float halfHeight = size * 0.66f;
-        cy -= halfHeight * 0.7f;
+        float cx = g.centerX(e), cy = g.centerY(e) + edge * (height / 2 - halfHeight * 0.7f);
         color(fill, 0xFF101216, 0.82f * alpha);
         box.set(cx - halfWidth, cy - halfHeight, cx + halfWidth, cy + halfHeight);
         canvas.drawRoundRect(box, halfHeight, halfHeight, fill);

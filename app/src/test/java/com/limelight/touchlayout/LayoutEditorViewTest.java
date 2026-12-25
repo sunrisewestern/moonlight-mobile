@@ -10,8 +10,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.view.ContextThemeWrapper;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.TextView;
+import android.widget.ScrollView;
 
 import androidx.test.core.app.ApplicationProvider;
 
@@ -104,25 +103,9 @@ public class LayoutEditorViewTest {
 
     /** Taps the button with this text or description. */
     private void click(String text) {
-        View found = find(editor, text);
+        View found = TestApp.find(editor, text);
         assertTrue(text, found != null && found.performClick());
         layOut();
-    }
-
-    private static View find(View view, String text) {
-        if (view.isClickable() && (text.contentEquals(view.getContentDescription() == null ? "" : view.getContentDescription())
-                || (view instanceof TextView && text.contentEquals(((TextView) view).getText())))) {
-            return view;
-        }
-        if (view instanceof ViewGroup) {
-            for (int i = ((ViewGroup) view).getChildCount() - 1; i >= 0; i--) {
-                View found = find(((ViewGroup) view).getChildAt(i), text);
-                if (found != null) {
-                    return found;
-                }
-            }
-        }
-        return null;
     }
 
     private String text(int id) {
@@ -215,6 +198,23 @@ public class LayoutEditorViewTest {
         click(text(R.string.touch_delete));
         assertEquals(count, layout.elements.size());
         assertTrue(layout.elements.contains(a));
+    }
+
+    @Test
+    public void theSettingsStayWhereTheyWereScrolledTo() {
+        fingers.tap(geometry.centerX(find("pad:a")), geometry.centerY(find("pad:a")));
+        layOut();
+        ScrollView settings = TestApp.find(editor, ScrollView.class);
+        settings.scrollTo(0, 400);
+        assertEquals(400, settings.getScrollY());
+        click(text(R.string.touch_trigger_release));
+        assertEquals(TouchElement.Trigger.release, find("pad:a").trigger);
+        assertNotEquals("built again", settings, TestApp.find(editor, ScrollView.class));
+        assertEquals(400, TestApp.find(editor, ScrollView.class).getScrollY());
+
+        fingers.tap(geometry.centerX(find("pad:b")), geometry.centerY(find("pad:b")));
+        layOut();
+        assertEquals("another button starts at the top", 0, TestApp.find(editor, ScrollView.class).getScrollY());
     }
 
     @Test

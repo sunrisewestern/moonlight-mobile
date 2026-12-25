@@ -65,11 +65,14 @@ final class LayoutEditorView extends FrameLayout {
     private boolean selectingSeveral;
 
     private final Board board;
-    private final View toolbar;
+    private final HorizontalScrollView toolbar;
     private boolean toolbarMovedByUser;
     private TextView pageButton;
     private ImageView undoButton, redoButton, severalButton;
     private View panel;
+    private ScrollView panelScroll;
+    /** The controls that the panel is about. */
+    private List<String> panelSubject;
     private boolean panelOnRight = true;
     private boolean showingLayoutSettings;
     private View picker;
@@ -169,7 +172,7 @@ final class LayoutEditorView extends FrameLayout {
     // Toolbar
 
     @SuppressLint("ClickableViewAccessibility")
-    private View createToolbar() {
+    private HorizontalScrollView createToolbar() {
         LinearLayout bar = ui.row();
         bar.setBackground(ui.shape(Ui.PANEL, 14));
         bar.setPadding(ui.dp(6), ui.dp(6), ui.dp(8), ui.dp(6));
@@ -241,14 +244,26 @@ final class LayoutEditorView extends FrameLayout {
         view.setAlpha(available ? 1 : 0.35f);
     }
 
-    /** Moves the toolbar to the lower edge if it covers the selected control. */
-    private void avoidToolbar() {
-        if (toolbarMovedByUser || selection.size() != 1) {
+    /** Keeps the toolbar beside the panel, and at the lower edge if it would cover the selected control. */
+    private void placeToolbar() {
+        if (toolbarMovedByUser) {
+            return;
+        }
+        // Centred in what the panel leaves over; the toolbar can be scrolled if that is too narrow
+        LayoutParams params = (LayoutParams) toolbar.getLayoutParams();
+        int panelWidth = panel == null ? 0 : panel.getLayoutParams().width + ui.dp(8);
+        int needed = toolbar.getChildAt(0).getMeasuredWidth() + toolbar.getPaddingLeft() + toolbar.getPaddingRight();
+        params.width = needed > getWidth() - panelWidth ? getWidth() - panelWidth : LayoutParams.WRAP_CONTENT;
+        params.leftMargin = panelOnRight ? 0 : panelWidth / 2;
+        params.rightMargin = panelOnRight ? panelWidth / 2 : 0;
+        toolbar.setLayoutParams(params);
+        if (selection.size() != 1) {
             return;
         }
         TouchElement e = selection.get(0);
+        float center = getWidth() / 2f + params.leftMargin - params.rightMargin;
         boolean below = geometry.top(e) < toolbar.getHeight()
-                && Math.abs(geometry.centerX(e) - getWidth() / 2f) < (toolbar.getWidth() + geometry.width(e)) / 2;
+                && Math.abs(geometry.centerX(e) - center) < (toolbar.getWidth() + geometry.width(e)) / 2;
         toolbar.setTranslationY(below ? getHeight() - toolbar.getHeight() : 0);
     }
 
@@ -275,13 +290,20 @@ final class LayoutEditorView extends FrameLayout {
     // Side panel
 
     private void showPanel() {
+        List<String> subject = new ArrayList<>();
+        for (TouchElement element : selection) {
+            subject.add(element.id);
+        }
+        // It is built again after most changes and must not jump to the top then
+        int scrollY = panel != null && subject.equals(panelSubject) ? panelScroll.getScrollY() : 0;
+        panelSubject = subject;
         if (panel != null) {
             removeView(panel);
             panel = null;
         }
         setPanelsVisible(true);
-        avoidToolbar();
         if (getWidth() == 0 || (selection.isEmpty() && !showingLayoutSettings)) {
+            placeToolbar();
             return;
         }
         LinearLayout column = ui.column();
@@ -302,9 +324,19 @@ final class LayoutEditorView extends FrameLayout {
         }
         ui.addToRow(header, ui.iconButton("close", R.string.touch_close, () -> select(null)), 0);
         ui.add(column, header, 0);
-        ScrollView scroll = new ScrollView(getContext());
-        scroll.addView(content);
-        column.addView(scroll, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1));
+        panelScroll = new ScrollView(getContext());
+        panelScroll.addView(content);
+        column.addView(panelScroll, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1));
+        if (scrollY > 0) {
+            panelScroll.addOnLayoutChangeListener(new OnLayoutChangeListener() {
+                @Override
+                public void onLayoutChange(View view, int left, int top, int right, int bottom,
+                                           int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                    view.removeOnLayoutChangeListener(this);
+                    view.scrollTo(0, scrollY);
+                }
+            });
+        }
 
         // On the side where it does not cover what is being edited
         if (!selection.isEmpty()) {
@@ -319,6 +351,7 @@ final class LayoutEditorView extends FrameLayout {
         params.setMargins(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8));
         panel = column;
         addView(panel, picker == null ? getChildCount() : getChildCount() - 1, params);
+        placeToolbar();
     }
 
     private void refresh() {
@@ -345,7 +378,7 @@ final class LayoutEditorView extends FrameLayout {
         ui.add(mappingText, ui.label(R.string.touch_mapping), 0);
         ui.add(mappingText, ui.text(keys.isEmpty() ? getContext().getString(R.string.touch_nothing) : keys, 15, Ui.TEXT), 4);
         ui.addToRow(mapping, mappingText, 1);
-        ui.addToRow(mapping, ui.button(R.string.touch_change, true, () -> openOutputPicker(
+        ui.addToRow(mapping, changeButton(R.string.touch_mapping, true, () -> openOutputPicker(
                 R.string.touch_mapping, chord, picked -> {
                     e.setOutputs(picked.toArray(new Output[0]));
                     refresh();
@@ -388,6 +421,13 @@ final class LayoutEditorView extends FrameLayout {
         }
         addPageChoice(content, e);
         addOrder(content, e);
+    }
+
+    /** A screen reader says what is changed. */
+    private View changeButton(int subject, boolean important, Runnable action) {
+        View button = ui.button(R.string.touch_change, important, action);
+        button.setContentDescription(getContext().getString(subject) + ": " + getContext().getString(R.string.touch_change));
+        return button;
     }
 
     private void buildStickSettings(LinearLayout header, LinearLayout content, TouchElement e) {
@@ -434,7 +474,7 @@ final class LayoutEditorView extends FrameLayout {
         ui.add(tapText, ui.text(doubleTap.isEmpty() ? getContext().getString(R.string.touch_nothing)
                 : OutputPicker.describe(getContext(), doubleTap), 15, Ui.TEXT), 4);
         ui.addToRow(tap, tapText, 1);
-        ui.addToRow(tap, ui.button(R.string.touch_change, false, () -> openOutputPicker(
+        ui.addToRow(tap, changeButton(R.string.touch_double_tap, false, () -> openOutputPicker(
                 R.string.touch_double_tap, doubleTap, picked -> {
                     TouchElement sorted = new TouchElement();
                     sorted.setOutputs(picked.toArray(new Output[0]));
@@ -484,7 +524,7 @@ final class LayoutEditorView extends FrameLayout {
         ui.add(labelText, ui.label(R.string.touch_label), 0);
         ui.add(labelText, ui.text(e.label.isEmpty() ? getContext().getString(R.string.touch_nothing) : e.label, 15, Ui.TEXT), 4);
         ui.addToRow(label, labelText, 1);
-        ui.addToRow(label, ui.button(R.string.touch_change, false, () -> ui.prompt(R.string.touch_label, e.label, 24, text -> {
+        ui.addToRow(label, changeButton(R.string.touch_label, false, () -> ui.prompt(R.string.touch_label, e.label, 24, text -> {
             e.label = text;
             refresh();
         })), 0);

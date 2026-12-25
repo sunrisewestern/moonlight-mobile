@@ -47,7 +47,7 @@ final class Ui {
 
     static final int ACCENT = 0xFFE8B866;
     static final int ON_ACCENT = 0xFF1D1508;
-    static final int PANEL = 0xF5161A20;
+    static final int PANEL = 0xFF161A20;
     static final int CARD = 0xFF262C36;
     static final int TEXT = 0xFFECEFF4;
     static final int MUTED = 0xFF9BA5B4;
@@ -355,8 +355,6 @@ final class Ui {
         FlowLayout flow = flow();
         for (int color : COLORS) {
             View swatch = new View(context);
-            swatch.setMinimumWidth(dp(34));
-            swatch.setMinimumHeight(dp(34));
             swatch.setContentDescription(String.format("#%06X", color & 0xFFFFFF));
             swatch.setBackground(swatch(color, color == selected));
             swatch.setOnClickListener(v -> {
@@ -365,7 +363,7 @@ final class Ui {
                 }
                 onChange.accept(color);
             });
-            flow.addView(swatch);
+            flow.addView(swatch, new ViewGroup.LayoutParams(dp(34), dp(34)));
         }
         add(column, flow, 5);
         return column;

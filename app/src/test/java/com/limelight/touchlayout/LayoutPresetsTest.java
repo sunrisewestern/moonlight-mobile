@@ -100,8 +100,9 @@ public class LayoutPresetsTest {
                 assertTrue(icon, icon == null || glyphs.contains(icon));
             }
         }
-        for (Output output : Output.ofKind(Output.Kind.APP)) {
-            assertTrue(output.code, glyphs.contains(IconLibrary.appIcon(output.code)));
+        for (Output output : Output.ofKind(Output.Kind.values())) {
+            String icon = IconLibrary.defaultIcon(output.code);
+            assertTrue(output.code, icon == null ? output.kind != Output.Kind.APP : glyphs.contains(icon));
         }
     }
 

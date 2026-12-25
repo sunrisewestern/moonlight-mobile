@@ -40,7 +40,7 @@ public final class LayoutStore {
 
     /** The format of files that users pass on to each other. */
     static class SharedFile {
-        String format = FILE_FORMAT;
+        String format;
         int version = 1;
         List<TouchGame> games = new ArrayList<>();
         /** Pictures used by the layouts: icon code to Base64 encoded image. */
@@ -245,6 +245,7 @@ public final class LayoutStore {
     /** Writes a game with all of its layouts, or with only one of them, including the pictures. */
     public String export(TouchGame game, TouchLayout onlyLayout) throws IOException {
         SharedFile shared = new SharedFile();
+        shared.format = FILE_FORMAT;
         TouchGame copy = GSON.fromJson(GSON.toJson(game), TouchGame.class);
         copy.sanitize();
         if (onlyLayout != null) {

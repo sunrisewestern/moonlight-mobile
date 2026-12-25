@@ -178,16 +178,17 @@ public final class IconLibrary {
     /** What a control shows: the chosen icon or, for app functions, a suitable one. */
     static String iconOf(TouchElement element) {
         if (element.icon == null && element.label.isEmpty() && !element.isStick()) {
-            for (Output output : element.chord()) {
-                if (output.kind == Output.Kind.APP) {
-                    return appIcon(output.code);
-                }
+            List<Output> chord = element.chord();
+            Output last = chord.isEmpty() ? null : chord.get(chord.size() - 1);
+            if (last != null && (chord.size() == 1 || last.kind == Output.Kind.APP)) {
+                return defaultIcon(last.code);
             }
         }
         return element.icon;
     }
 
-    static String appIcon(String code) {
+    /** Icons for functions that are not written on a gamepad or keyboard, or null. */
+    static String defaultIcon(String code) {
         switch (code) {
             case Output.APP_MENU_PAGE: return GLYPH_PREFIX + "gesture-tap";
             case Output.APP_PANEL: return GLYPH_PREFIX + "cog";
@@ -195,6 +196,10 @@ public final class IconLibrary {
             case Output.APP_GAME_MENU: return GLYPH_PREFIX + "menu";
             case Output.APP_NEXT_LAYOUT: return GLYPH_PREFIX + "swap-horizontal-bold";
             case Output.APP_HIDE: return GLYPH_PREFIX + "eye-off";
+            case "mouse:left": return GLYPH_PREFIX + "mouse-left-click";
+            case "mouse:right": return GLYPH_PREFIX + "mouse-right-click";
+            case "wheel:up": return GLYPH_PREFIX + "mouse-move-up";
+            case "wheel:down": return GLYPH_PREFIX + "mouse-move-down";
             default: return null;
         }
     }

@@ -1,0 +1,340 @@
+package com.limelight.touchlayout;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.app.Application;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
+import android.view.ContextThemeWrapper;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ScrollView;
+
+import androidx.preference.PreferenceFragmentCompat;
+import androidx.test.core.app.ApplicationProvider;
+
+import com.limelight.R;
+import com.limelight.preferences.StreamSettings;
+import com.limelight.shadows.ShadowGameManager;
+import com.limelight.shadows.ShadowMoonBridge;
+
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.util.Random;
+
+/** Draws every screen the way a phone does, into app/build/outputs/screens. */
+@RunWith(RobolectricTestRunner.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = 33, application = Application.class, shadows = {ShadowMoonBridge.class, ShadowGameManager.class},
+        qualifiers = "zh-rCN-w915dp-h412dp-land-420dpi")
+public class ScreensTest {
+    private static final int WIDTH = 2400;
+    private static final int HEIGHT = 1080;
+    private static final File OUTPUT = new File("build/outputs/screens");
+
+    private Context context;
+    private LayoutStore store;
+    private FrameLayout root;
+    private Fingers fingers;
+    private TouchOverlay overlay;
+    private TouchLayout layout;
+
+    private static final class QuietHost implements TouchOverlay.Host {
+        @Override
+        public void sendGamepad(int buttons, short leftX, short leftY, short rightX, short rightY,
+                                byte leftTrigger, byte rightTrigger) {
+        }
+
+        @Override
+        public void sendKey(int virtualKey, boolean down, int modifiers) {
+        }
+
+        @Override
+        public void sendMouseButton(int button, boolean down) {
+        }
+
+        @Override
+        public void sendWheel(int direction) {
+        }
+
+        @Override
+        public void setPictureTouch(TouchLayout.MenuTouch mode) {
+        }
+
+        @Override
+        public void toggleKeyboard() {
+        }
+
+        @Override
+        public void showGameMenu() {
+        }
+
+        @Override
+        public void capturePicture(TouchOverlay.PictureCallback callback) {
+            Bitmap picture = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888);
+            drawScene(new Canvas(picture));
+            callback.onPicture(picture);
+        }
+    }
+
+    @Before
+    public void setUp() {
+        TestApp.forgetInstances();
+        context = new ContextThemeWrapper(ApplicationProvider.getApplicationContext(), R.style.StreamTheme);
+        store = LayoutStore.get(context);
+        root = new FrameLayout(context);
+        View picture = new View(context) {
+            @Override
+            protected void onDraw(Canvas canvas) {
+                drawScene(canvas);
+            }
+        };
+        root.addView(picture, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        fingers = new Fingers(root);
+        overlay = new TouchOverlay(root, new QuietHost(), "pc/poe2", "Path of Exile 2");
+        layout = store.layoutFor("pc/poe2", "Path of Exile 2");
+        overlay.show();
+        TestApp.show(root, WIDTH, HEIGHT);
+    }
+
+    /** Something to put the controls on: a dim cave with a few lights. */
+    private static void drawScene(Canvas canvas) {
+        int w = canvas.getWidth(), h = canvas.getHeight();
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setShader(new LinearGradient(0, 0, 0, h, 0xFF2B3A3C, 0xFF14181C, Shader.TileMode.CLAMP));
+        canvas.drawPaint(paint);
+        Random random = new Random(7);
+        paint.setShader(null);
+        for (int i = 0; i < 46; i++) {
+            float x = random.nextFloat() * w, y = random.nextFloat() * h, size = (0.05f + 0.14f * random.nextFloat()) * h;
+            Path rock = new Path();
+            for (int corner = 0; corner < 7; corner++) {
+                double angle = corner * Math.PI * 2 / 7;
+                float radius = size * (0.6f + 0.4f * random.nextFloat());
+                float cornerX = x + (float) Math.cos(angle) * radius, cornerY = y + (float) Math.sin(angle) * radius * 0.6f;
+                if (corner == 0) {
+                    rock.moveTo(cornerX, cornerY);
+                } else {
+                    rock.lineTo(cornerX, cornerY);
+                }
+            }
+            rock.close();
+            paint.setColor(random.nextBoolean() ? 0x182F4A46 : 0x30070A0C);
+            canvas.drawPath(rock, paint);
+        }
+        float[][] lights = {{0.5f, 0.5f, 0.5f}, {0.28f, 0.2f, 0.25f}, {0.74f, 0.3f, 0.28f}};
+        int[] colors = {0x66E0B070, 0x5560C0D0, 0x55E07040};
+        for (int i = 0; i < lights.length; i++) {
+            float x = lights[i][0] * w, y = lights[i][1] * h, radius = lights[i][2] * h;
+            paint.setShader(new RadialGradient(x, y, radius, colors[i], 0, Shader.TileMode.CLAMP));
+            canvas.drawCircle(x, y, radius, paint);
+        }
+    }
+
+    private static void save(View view, String name) throws IOException {
+        Bitmap bitmap = Bitmap.createBitmap(view.getWidth(), view.getHeight(), Bitmap.Config.ARGB_8888);
+        view.draw(new Canvas(bitmap));
+        assertTrue(OUTPUT.isDirectory() || OUTPUT.mkdirs());
+        try (FileOutputStream out = new FileOutputStream(new File(OUTPUT, name + ".png"))) {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
+        }
+    }
+
+    private void saveStream(String name) throws IOException {
+        TestApp.show(root, WIDTH, HEIGHT);
+        save(root, name);
+    }
+
+    private TouchElement find(String... outputs) {
+        for (TouchElement element : layout.elements) {
+            if (element.outputs.equals(java.util.Arrays.asList(outputs))) {
+                return element;
+            }
+        }
+        throw new AssertionError("No control for " + String.join("+", outputs));
+    }
+
+    private void tap(TouchElement element) {
+        LayoutGeometry geometry = new LayoutGeometry(WIDTH, HEIGHT);
+        fingers.tap(geometry.centerX(element), geometry.centerY(element));
+        TestApp.show(root, WIDTH, HEIGHT);
+    }
+
+    private void click(int text) {
+        View view = TestApp.find(root, context.getString(text));
+        assertNotNull(context.getString(text), view);
+        view.performClick();
+        TestApp.show(root, WIDTH, HEIGHT);
+    }
+
+    /** Gives the buttons the icons and names of a character. */
+    private void dressUp() {
+        String[][] skills = {
+                {"pad:rb", "glyph:bow-arrow", "普攻"}, {"pad:a", "glyph:lightning-bolt", "闪电箭"},
+                {"pad:x", "glyph:snowflake", "冰霜射击"}, {"pad:y", "glyph:arrow-projectile-multiple", "箭雨"},
+                {"pad:rt", "glyph:weather-tornado", "龙卷射击"}, {"pad:b", "glyph:run-fast", "翻滚"},
+        };
+        for (String[] skill : skills) {
+            TouchElement element = find(skill[0]);
+            element.icon = skill[1];
+            element.label = skill[2];
+        }
+        find("pad:lt", "pad:a").icon = "glyph:fire";
+        find("pad:lt", "pad:x").icon = "glyph:flag-variant";
+        find("pad:lt", "pad:y").icon = "glyph:wizard-hat";
+        overlay.hide();
+        overlay.show();
+        TestApp.show(root, WIDTH, HEIGHT);
+    }
+
+    @Test
+    public void stream() throws IOException {
+        saveStream("combat_preset");
+        dressUp();
+        saveStream("combat");
+
+        LayoutGeometry geometry = new LayoutGeometry(WIDTH, HEIGHT);
+        fingers.down(0, 420, 760);
+        fingers.move(0, 540, 690);
+        TouchElement skill = find("pad:y");
+        fingers.down(1, geometry.centerX(skill), geometry.centerY(skill));
+        fingers.move(1, geometry.centerX(skill) - 80, geometry.centerY(skill) - 90);
+        saveStream("combat_in_use");
+        fingers.up(1);
+        fingers.up(0);
+        TestApp.runMainThread(300);
+
+        tap(find(Output.APP_MENU_PAGE));
+        saveStream("menu");
+    }
+
+    @Test
+    public void panel() throws IOException {
+        TouchGame game = store.library().gameOf(layout.id);
+        for (String name : new String[]{"闪电箭 游侠", "召唤 女巫"}) {
+            game.layouts.add(LayoutStore.duplicate(layout, name));
+        }
+        tap(find(Output.APP_PANEL));
+        saveStream("panel");
+    }
+
+    @Test
+    public void editor() throws IOException {
+        dressUp();
+        overlay.openEditor();
+        saveStream("editor_overview");
+        tap(find("pad:a"));
+        saveStream("editor");
+        View change = TestApp.find(root, context.getString(R.string.touch_mapping) + ": " + context.getString(R.string.touch_change));
+        assertNotNull(change);
+        change.performClick();
+        saveStream("editor_mapping");
+        overlay.onBackPressed();
+        ScrollView settings = TestApp.find(root, ScrollView.class);
+        for (int page = 2; page <= 3; page++) {
+            settings.scrollBy(0, settings.getHeight() - 100);
+            saveStream("editor_page_" + page);
+        }
+        click(R.string.touch_choose_icon);
+        saveStream("icons_skills_empty");
+        click(R.string.touch_icons_mine);
+        saveStream("icons_mine_empty");
+        for (int i = 0; i < 5; i++) {
+            Bitmap picture = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888);
+            picture.eraseColor(0xFF000000 | new Random(i).nextInt(0xFFFFFF));
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            picture.compress(Bitmap.CompressFormat.PNG, 100, out);
+            assertNotNull(BitmapFactory.decodeByteArray(out.toByteArray(), 0, out.size()));
+            IconLibrary.get(context).addPicture(picture, "图片 " + (i + 1));
+        }
+        click(R.string.touch_icons_mine);
+        saveStream("icons_mine");
+        click(R.string.touch_icons_element);
+        saveStream("icons");
+        overlay.onBackPressed();
+        overlay.onBackPressed();
+        click(R.string.touch_add);
+        saveStream("editor_add");
+        overlay.onBackPressed();
+        click(R.string.touch_layout_settings);
+        saveStream("editor_layout_settings");
+        click(R.string.touch_close);
+        fingers.tap(500, 700);
+        saveStream("editor_stick");
+    }
+
+    @Test
+    public void snip() throws IOException {
+        overlay.openEditor();
+        TestApp.show(root, WIDTH, HEIGHT);
+        tap(find("pad:x"));
+        click(R.string.touch_choose_icon);
+        click(R.string.touch_icons_mine);
+        click(R.string.touch_snip);
+        saveStream("snip");
+        click(R.string.touch_snip_use);
+        assertTrue(find("pad:x").icon.startsWith(LayoutStore.PICTURE_PREFIX));
+        saveStream("snip_used");
+    }
+
+    @Test
+    public void layouts() throws IOException {
+        TouchGame game = store.library().gameOf(layout.id);
+        game.layouts.add(LayoutStore.duplicate(layout, "闪电箭 游侠"));
+        dressUp();
+        Activity activity = Robolectric.buildActivity(LayoutsActivity.class).setup().get();
+        TestApp.runMainThread(50);
+        View content = activity.getWindow().getDecorView();
+        assertEquals(2, store.library().games.size());
+        save(content, "layouts");
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w412dp-h915dp-port-420dpi")
+    public void layoutsUpright() throws IOException {
+        Activity activity = Robolectric.buildActivity(LayoutsActivity.class).setup().get();
+        TestApp.runMainThread(50);
+        save(activity.getWindow().getDecorView(), "layouts_upright");
+    }
+
+    @Test
+    public void settings() throws IOException {
+        StreamSettings activity = Robolectric.buildActivity(StreamSettings.class).setup().get();
+        TestApp.runMainThread(50);
+        ((PreferenceFragmentCompat) activity.getSupportFragmentManager().findFragmentById(R.id.stream_settings))
+                .scrollToPreference("option_touch_layouts");
+        TestApp.runMainThread(500);
+        save(activity.getWindow().getDecorView(), "settings");
+    }
+
+    @Test
+    public void editorWithoutStream() throws IOException {
+        Activity activity = Robolectric.buildActivity(LayoutEditorActivity.class,
+                LayoutEditorActivity.intent(context, layout)).setup().get();
+        TestApp.runMainThread(50);
+        assertTrue(!activity.isFinishing());
+        save(activity.getWindow().getDecorView(), "editor_activity");
+    }
+}

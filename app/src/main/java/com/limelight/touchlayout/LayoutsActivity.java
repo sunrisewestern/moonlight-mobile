@@ -36,6 +36,8 @@ import java.util.List;
 /** Shows all games and the layouts of their characters. */
 public class LayoutsActivity extends AppCompatActivity {
     private static final float PREVIEW_ASPECT = 2.1f;
+    private static final String STATE_GAME = "exportedGame";
+    private static final String STATE_LAYOUT = "exportedLayout";
 
     private final ActivityResultLauncher<String> exportFile = registerForActivityResult(
             new ActivityResultContracts.CreateDocument("application/json"), this::writeExport);
@@ -48,11 +50,17 @@ public class LayoutsActivity extends AppCompatActivity {
     private LayoutStore store;
     private ElementRenderer renderer;
     private LinearLayout list;
-    private String exported;
+    /** What the user is choosing a file for. */
+    private String exportedGame;
+    private String exportedLayout;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            exportedGame = savedInstanceState.getString(STATE_GAME);
+            exportedLayout = savedInstanceState.getString(STATE_LAYOUT);
+        }
         UiHelper.setLocale(this);
         IconLibrary icons = IconLibrary.get(this);
         ui = new Ui(this, icons);
@@ -65,6 +73,14 @@ public class LayoutsActivity extends AppCompatActivity {
         scroll.addView(list);
         setContentView(scroll);
         UiHelper.notifyNewRootView(this);
+    }
+
+    /** The activity can be created anew while the user chooses a file, for example by turning the phone. */
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putString(STATE_GAME, exportedGame);
+        state.putString(STATE_LAYOUT, exportedLayout);
     }
 
     @Override
@@ -296,28 +312,28 @@ public class LayoutsActivity extends AppCompatActivity {
     // Files
 
     private void export(TouchGame game, TouchLayout onlyLayout) {
-        try {
-            exported = store.export(game, onlyLayout);
-            String name = onlyLayout == null ? game.name : game.name + " - " + onlyLayout.name;
-            exportFile.launch(name.replaceAll("[\\\\/:*?\"<>|]", "_") + ".json");
-        } catch (IOException e) {
-            LimeLog.warning("Unable to export: " + e);
-            Toast.makeText(this, R.string.touch_export_failed, Toast.LENGTH_LONG).show();
-        }
+        exportedGame = game.id;
+        exportedLayout = onlyLayout == null ? null : onlyLayout.id;
+        String name = onlyLayout == null ? game.name : game.name + " - " + onlyLayout.name;
+        exportFile.launch(name.replaceAll("[\\\\/:*?\"<>|]", "_") + ".json");
     }
 
     private void writeExport(Uri file) {
-        if (file == null || exported == null) {
+        if (file == null) {
             return;
         }
         try (OutputStream out = getContentResolver().openOutputStream(file)) {
-            out.write(exported.getBytes(StandardCharsets.UTF_8));
+            TouchGame game = store.library().findGame(exportedGame);
+            TouchLayout layout = store.library().findLayout(exportedLayout);
+            if (game == null || (exportedLayout != null && layout == null)) {
+                throw new IOException("It does not exist any more");
+            }
+            out.write(store.export(game, layout).getBytes(StandardCharsets.UTF_8));
             Toast.makeText(this, R.string.touch_exported, Toast.LENGTH_SHORT).show();
         } catch (IOException | RuntimeException e) {
             LimeLog.warning("Unable to export: " + e);
             Toast.makeText(this, R.string.touch_export_failed, Toast.LENGTH_LONG).show();
         }
-        exported = null;
     }
 
     private void importLayouts(Uri file) {

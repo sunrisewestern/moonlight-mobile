@@ -131,7 +131,7 @@ public class TouchOverlayTest {
     }
 
     private void layOut() {
-        TestApp.layOut(root, WIDTH, HEIGHT);
+        TestApp.show(root, WIDTH, HEIGHT);
     }
 
     private float[] centerOf(String... outputs) {
@@ -160,6 +160,7 @@ public class TouchOverlayTest {
         assertEquals(ControllerPacket.UP_FLAG, host.buttons);
         press(1, "pad:right");
         assertEquals(ControllerPacket.UP_FLAG | ControllerPacket.RIGHT_FLAG, host.buttons);
+        TestApp.runMainThread(100);
         fingers.up(0);
         assertEquals(ControllerPacket.RIGHT_FLAG, host.buttons);
         fingers.up(1);
@@ -189,6 +190,7 @@ public class TouchOverlayTest {
     public void anotherFingerReachesThePictureWhileAButtonIsHeld() {
         start("Desktop");
         press(0, "pad:a");
+        TestApp.runMainThread(100);
         fingers.down(1, 1200, 500);
         fingers.move(1, 1250, 510);
         assertEquals(ControllerPacket.A_FLAG, host.buttons);
@@ -339,7 +341,7 @@ public class TouchOverlayTest {
     @Test
     public void controlsFollowTheSizeOfTheScreen() {
         start("Path of Exile 2");
-        TestApp.layOut(root, 1280, 720);
+        TestApp.show(root, 1280, 720);
         for (TouchElement element : layout.elements) {
             if (element.outputs.equals(Arrays.asList("pad:b"))) {
                 LayoutGeometry geometry = new LayoutGeometry(1280, 720);

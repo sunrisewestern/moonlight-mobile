@@ -116,8 +116,11 @@ public final class LayoutPresets {
 
     /** Touching the picture works like a mouse on this page, so it only adds some keys. */
     private void addMenuPage(TouchLayout layout) {
-        TouchElement toggle = small(layout, 1, -1, -0.365f, 0.085f, "glyph:gesture-tap", VIOLET, Output.APP_MENU_PAGE);
-        toggle.page = TouchElement.Page.both;
+        small(layout, 1, -1, -0.365f, 0.085f, "glyph:gesture-tap", VIOLET, Output.APP_MENU_PAGE)
+                .label = names.get(R.string.touch_page_menu);
+        TouchElement back = small(layout, 1, -1, -0.365f, 0.085f, "glyph:sword-cross", VIOLET, Output.APP_MENU_PAGE);
+        back.label = names.get(R.string.touch_page_combat);
+        back.page = TouchElement.Page.menu;
         String[] outputs = {"key:1b", "key:a2", "key:a0", "key:a4", "wheel:up", "wheel:down"};
         for (int i = 0; i < outputs.length; i++) {
             TouchElement key = small(layout, -1, 1, 0.085f, -0.765f + i * 0.135f, null, WHITE, outputs[i]);
