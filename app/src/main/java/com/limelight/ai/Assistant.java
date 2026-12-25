@@ -2,6 +2,7 @@ package com.limelight.ai;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Point;
 import android.os.Build;
 import android.os.Handler;
@@ -15,6 +16,7 @@ import com.limelight.R;
 import com.limelight.profiles.ProfilesManager;
 import com.limelight.touchlayout.LayoutChanges;
 import com.limelight.touchlayout.LayoutStore;
+import com.limelight.touchlayout.SkillCatalog;
 import com.limelight.touchlayout.TouchLayout;
 import com.limelight.utils.AppLanguage;
 import com.limelight.utils.LocalizedException;
@@ -24,6 +26,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -136,11 +139,18 @@ final class Assistant {
         }
     }
 
-    /** @param context an activity, for the language and the size of the screen */
-    void ask(Context context, Provider provider, String question, @Nullable byte[] picture) {
+    /**
+     * @param context  an activity, for the language and the size of the screen
+     * @param picture  a JPEG file for the model, or null
+     * @param screen   the same picture in full size, which icons can be cut out of, or null
+     * @param selected the elements of the layout that the user has selected
+     */
+    void ask(Context context, Provider provider, String question, @Nullable byte[] picture, @Nullable Bitmap screen, Set<String> selected) {
         stop();
         String layout = layoutId;
         LayoutChanges changes = changes(context);
+        changes.setScreen(screen);
+        changes.setSelected(selected);
         String system = instructions(context);
         List<AiClient.Message> messages = new ArrayList<>();
         for (Turn turn : turns.subList(Math.max(0, turns.size() - MAX_TURNS), turns.size())) {
@@ -160,6 +170,7 @@ final class Assistant {
             StringBuilder answer = new StringBuilder();
             boolean[] waiting = {false};
             Exception failure = null;
+            Answer parsed = null;
             try {
                 newClient.answer(system, messages, text -> {
                     synchronized (answer) {
@@ -183,10 +194,15 @@ final class Assistant {
                 if (answer.toString().trim().isEmpty()) {
                     throw new LocalizedException(R.string.ai_error_empty);
                 }
+                parsed = Answer.parse(answer.toString());
+                if (LayoutChanges.usesSkills(AiClient.object(parsed.changes, "layout"), AiClient.object(parsed.changes, "new_layout"))) {
+                    SkillCatalog.get(app).loadNames();
+                }
             } catch (IOException | RuntimeException e) {
                 failure = e;
             }
             Exception finalFailure = failure;
+            Answer finalAnswer = parsed;
             MAIN.post(() -> {
                 if (client != newClient) {
                     return; // the user has stopped it
@@ -197,10 +213,12 @@ final class Assistant {
                 if (finalFailure != null) {
                     turn.failure = Messages.of(context, finalFailure);
                 } else {
-                    Answer parsed = Answer.parse(turn.answer);
-                    if (parsed.changes != null) {
-                        turn.proposal = new Proposal(AppLanguage.wrap(app), changes, parsed.changes, layout);
-                    } else if (parsed.damaged) {
+                    if (finalAnswer.changes != null) {
+                        if (!finalAnswer.changes.toString().contains("\"crop\"")) {
+                            changes.setScreen(null); // it is large
+                        }
+                        turn.proposal = new Proposal(AppLanguage.wrap(app), changes, finalAnswer.changes, layout);
+                    } else if (finalAnswer.damaged) {
                         turn.failure = context.getString(R.string.ai_error_damaged);
                     }
                 }
@@ -231,7 +249,6 @@ final class Assistant {
         return Instructions.TEXT
                 .replace("{outputs}", LayoutChanges.describeOutputs())
                 .replace("{icons}", LayoutChanges.describeIcons(context))
-                .replace("{skills}", LayoutChanges.hasSkills(context) ? Instructions.SKILLS : "")
                 .replace("{settings}", new SettingsCatalog(context).describe());
     }
 

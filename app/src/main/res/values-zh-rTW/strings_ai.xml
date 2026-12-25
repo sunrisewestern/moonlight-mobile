@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="page_ai">AI 助理</string>
-    <string name="page_ai_summary">說出你的需求，幫你改設定、調按鍵</string>
+    <string name="page_ai_summary">說出你的需求，幫你改設定、建按鍵佈局</string>
     <string name="ai_assistant">AI 助理</string>
     <string name="ai_short">AI</string>
     <string name="ai_open">向助理提問</string>
@@ -60,16 +60,20 @@
     <string name="ai_attached">畫面會隨問題一起傳送</string>
     <string name="ai_about_layout">佈局：%1$s</string>
     <string name="ai_choose_layout">要討論的佈局</string>
-    <string name="ai_introduction">直接說哪裡不滿意，或想要什麼效果。改動會先列出來，由你決定是否套用，套用後也能復原。</string>
+    <string name="ai_introduction">直接說哪裡不滿意，或想要什麼效果。也可以告訴它技能和按鍵，由它建好按鈕、圖示和整套佈局。改動會先列出來，由你決定是否套用，套用後也能復原。</string>
     <string name="ai_no_service">請先在應用程式設定的「AI 助理」裡新增一個 AI 服務。</string>
     <string name="ai_no_model">還沒有選擇模型</string>
     <string name="ai_question_latency">怎樣降低延遲？</string>
     <string name="ai_question_quality">畫面卡頓或模糊怎麼辦？</string>
     <string name="ai_question_heat">手機發熱，想省電</string>
-    <string name="ai_question_new">為新遊戲做一個佈局</string>
     <string name="ai_question_bigger">把技能按鈕調大一點</string>
     <string name="ai_question_arrange">按鈕太擠，幫我重新排列</string>
     <string name="ai_question_aim">讓技能朝我拖曳的方向施放</string>
+    <string name="ai_question_build">按我的技能和按鍵做一套佈局</string>
+    <string name="ai_build_example">例如：碎骨 RT，躍擊 Y，普通攻擊 X，紅藥 ←，藍藥 →，回城 LB+↑，其他預設</string>
+    <string name="ai_draft_layout">為「%1$s」新建一套佈局，技能和按鍵如下：\n</string>
+    <string name="ai_build">用 AI 產生佈局</string>
+    <string name="ai_build_long">讓 AI 按技能和按鍵產生</string>
     <string name="ai_thinking">正在思考…</string>
     <string name="ai_preparing">正在整理改動…</string>
     <string name="ai_stopped">已停止</string>
@@ -79,6 +83,9 @@
     <string name="ai_applied">已套用</string>
     <string name="ai_undone">已復原</string>
     <string name="ai_undo_question">之後你又修改過這個佈局。復原會把那些修改也一起還原。</string>
+    <string name="ai_open_layout">開啟佈局</string>
+    <string name="ai_fix">讓它修正</string>
+    <string name="ai_fix_question">請修正被略過的部分。</string>
     <string name="ai_next_stream">設定的改動在下次啟動遊戲時生效。</string>
     <string name="ai_skipped">已略過：%1$s</string>
     <string name="ai_on">開</string>
@@ -90,13 +97,17 @@
     <string name="ai_change_separator">，</string>
     <string name="ai_change_position">位置</string>
     <string name="ai_change_new_layout">新佈局：%1$s / %2$s（%3$d 個按鈕）</string>
+    <string name="ai_change_rest">其餘按鍵按預設補齊：%1$s</string>
     <string name="ai_problem_setting">沒有 %1$s 這個設定</string>
     <string name="ai_problem_value">%1$s 不能設為 %2$s</string>
     <string name="ai_problem_element">找不到按鈕 %1$s</string>
     <string name="ai_problem_key">未知按鍵 %1$s</string>
     <string name="ai_problem_icon">未知圖示 %1$s</string>
     <string name="ai_problem_skill">未知技能 %1$s</string>
-    <string name="ai_problem_no_skills">%1$s 的圖示：請先在「選擇圖示」裡匯入 POE2 技能圖示</string>
+    <string name="ai_problem_no_skills">%1$s：無法取得技能名稱，請檢查網路後重試</string>
+    <string name="ai_problem_similar">相近的有：%1$s</string>
+    <string name="ai_problem_picture">圖示「%1$s」無法產生</string>
+    <string name="ai_problem_overlap">沒有空位放 %1$s，它會蓋住其他按鈕</string>
     <string name="ai_problem_empty">新佈局裡沒有按鈕</string>
     <string name="ai_problem_no_layout">沒有選擇佈局</string>
     <string name="ai_bad_address">位址無效。</string>

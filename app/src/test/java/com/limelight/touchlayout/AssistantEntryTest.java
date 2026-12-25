@@ -28,7 +28,9 @@ import com.limelight.shadows.ShadowMoonBridge;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
@@ -52,6 +54,8 @@ public class AssistantEntryTest {
     private static final int WIDTH = 2400;
     private static final int HEIGHT = 1080;
 
+    @Rule
+    public final TemporaryFolder folder = new TemporaryFolder();
     private final MockWebServer server = new MockWebServer();
     private Context context;
     private LayoutStore store;
@@ -104,7 +108,7 @@ public class AssistantEntryTest {
     }
 
     private static void save(String name) throws IOException {
-        Bitmap bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888);
+        Bitmap bitmap = Bitmap.createBitmap(Math.max(1, window().getWidth()), Math.max(1, window().getHeight()), Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
         canvas.drawColor(0xFF2B3A3C);
         window().draw(canvas);
@@ -194,16 +198,85 @@ public class AssistantEntryTest {
         return false;
     }
 
+    /** The whole way from the list of layouts to a finished character. */
+    @Test
+    @Config(qualifiers = "zh-rCN-w412dp-h915dp-port-420dpi")
+    public void buildsACharacterFromSkillsAndKeys() throws Exception {
+        try (SkillServer skills = new SkillServer(folder.getRoot())) {
+            LayoutsActivity activity = Robolectric.buildActivity(LayoutsActivity.class).setup().get();
+            TestApp.runMainThread(100);
+            press(activity.getWindow().getDecorView(), R.string.ai_build);
+            EditText input = TestApp.find(window(), EditText.class);
+            assertTrue(input.getText().toString(), input.getText().toString().contains("流放之路 2") && input.getText().toString().endsWith("\n"));
+            save("ai_build_start");
+
+            String question = input.getText() + "碎骨 RT / 大地震擊 LT / 躍擊 Y / 威嚇 RB / 一般攻击 X 红药 ← 蓝药→ / 回城 LB+↑ 其他都是默认";
+            String message = ask(question, "好的，碎骨放在右手拇指下的大键上，其余技能围在旁边。\n```json\n{\"new_layout\":{\"game\":\"流放之路 2\","
+                    + "\"name\":\"碎骨\",\"fill\":\"path_of_exile_2\",\"elements\":[{\"keys\":[\"pad:rt\"],\"skill\":[\"碎骨\",\"Boneshatter\"]},"
+                    + "{\"keys\":[\"pad:lt\"],\"skill\":[\"大地震擊\"]},{\"keys\":[\"pad:y\"],\"skill\":[\"躍擊\",\"Leap Slam\"]},"
+                    + "{\"keys\":[\"pad:rb\"],\"skill\":[\"威嚇头\"]},{\"keys\":[\"pad:x\"],\"role\":\"attack\",\"label\":\"一般攻击\"},"
+                    + "{\"keys\":[\"pad:left\"],\"role\":\"life\",\"label\":\"红药\"},{\"keys\":[\"pad:right\"],\"role\":\"mana\",\"label\":\"蓝药\"},"
+                    + "{\"keys\":[\"pad:lb\",\"pad:up\"],\"role\":\"portal\",\"label\":\"回城\"}]}}\n```");
+            assertTrue(message, message.contains("碎骨 RT"));
+            assertTrue("The names were loaded for this", skills.server.requests.contains("skill_gems.json"));
+            LayoutPreview preview = TestApp.find(window(), LayoutPreview.class);
+            assertNotNull(preview);
+            assertTrue(preview.getWidth() > 0 && preview.getHeight() > 0);
+            assertFalse(shows(window(), context.getString(R.string.ai_next_stream)));
+            TestApp.waitUntil(() -> skills.server.requests.contains("Art/LeapSlam.webp"));
+            TestApp.runMainThread(300);
+
+            // One name was wrong. The model hears about it and about similar ones
+            int count = store.library().gameOf(layout.id).layouts.size();
+            server.enqueue(new MockResponse().setBody("data: {\"choices\":[{\"delta\":{\"content\":" + new JsonPrimitive("改好了。\n```json\n"
+                    + "{\"new_layout\":{\"game\":\"流放之路 2\",\"name\":\"碎骨\",\"fill\":\"path_of_exile_2\",\"elements\":["
+                    + "{\"keys\":[\"pad:rt\"],\"skill\":\"碎骨\"},{\"keys\":[\"pad:lt\"],\"skill\":\"大地震擊\"},{\"keys\":[\"pad:y\"],\"skill\":\"躍擊\"},"
+                    + "{\"keys\":[\"pad:rb\"],\"skill\":\"威嚇\"},{\"keys\":[\"pad:x\"],\"role\":\"attack\",\"label\":\"一般攻击\"},"
+                    + "{\"keys\":[\"pad:left\"],\"role\":\"life\",\"label\":\"红药\"},{\"keys\":[\"pad:right\"],\"role\":\"mana\",\"label\":\"蓝药\"},"
+                    + "{\"keys\":[\"pad:lb\",\"pad:up\"],\"role\":\"portal\",\"label\":\"回城\"}]}}\n```") + "}}]}\n\n"));
+            press(window(), R.string.ai_fix);
+            String second = server.takeRequest().getBody().readUtf8();
+            assertTrue(second, second.contains("威嚇头") && second.contains("未知技能 威嚇头，相近的有：威吓"));
+            TestApp.waitUntil(() -> {
+                TestApp.runMainThread(100);
+                return button(window(), R.string.ai_stop) == null && button(window(), R.string.ai_fix) == null;
+            });
+            TestApp.waitUntil(() -> skills.server.requests.contains("Art/Intimidate.webp"));
+            TestApp.runMainThread(300);
+            save("ai_build");
+
+            press(window(), R.string.ai_apply);
+            TouchGame game = store.library().gameOf(layout.id);
+            assertEquals(count + 1, game.layouts.size());
+            TouchLayout created = game.layouts.get(count);
+            assertEquals("碎骨", created.name);
+            assertTrue(created.elements.stream().anyMatch(e -> e.label.equals("威嚇") && e.outputs.contains("pad:rb")));
+            TestApp.waitUntil(() -> created.elements.stream().filter(e -> e.icon != null && e.icon.startsWith("img:")).count() == 4);
+            save("ai_build_applied");
+            press(window(), R.string.ai_open_layout);
+            assertEquals(created.id, org.robolectric.Shadows.shadowOf(activity).getNextStartedActivity().getStringExtra("Layout"));
+            press(window(), R.string.touch_undo);
+            assertFalse(game.layouts.contains(created));
+            assertNull(button(window(), R.string.ai_open_layout));
+        }
+    }
+
     @Test
     public void inTheEditor() throws Exception {
         LayoutEditorActivity activity = Robolectric.buildActivity(LayoutEditorActivity.class, LayoutEditorActivity.intent(context, layout)).setup().get();
         View editor = activity.getWindow().getDecorView();
         TestApp.layOut(editor, WIDTH, HEIGHT);
+        // The selected button is the one that "this" means
+        LayoutGeometry geometry = new LayoutGeometry(WIDTH, HEIGHT);
+        TouchElement attack = layout.elements.get(1);
+        new Fingers(editor).tap(geometry.centerX(attack), geometry.centerY(attack));
+        TestApp.runMainThread(300);
         press(editor, R.string.ai_short);
         Dialog dialog = ShadowDialog.getLatestDialog();
         String before = LayoutStore.snapshot(layout);
         String message = ask("透明一点", "好的。\n```json\n{\"layout\":{\"opacity\":0.35}}\n```");
         assertTrue(message, message.contains("The selected layout:"));
+        assertTrue(message, message.contains("{\\\"id\\\":\\\"" + attack.id.substring(0, 8) + "\\\",\\\"selected\\\":true"));
         press(window(), R.string.ai_apply);
         assertEquals(0.35f, layout.opacity, 0.001f);
         dialog.dismiss();

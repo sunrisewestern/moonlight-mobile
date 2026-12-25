@@ -2,7 +2,7 @@
 <resources>
     <!-- AI assistant -->
     <string name="page_ai">AI assistant</string>
-    <string name="page_ai_summary">Describe what you want, and it changes settings and buttons</string>
+    <string name="page_ai_summary">Describe what you want, and it changes settings and builds touch layouts</string>
     <string name="ai_assistant">AI assistant</string>
     <string name="ai_short">AI</string>
     <string name="ai_open">Ask the assistant</string>
@@ -63,16 +63,20 @@
     <string name="ai_attached">The picture will be sent with your question</string>
     <string name="ai_about_layout">Layout: %1$s</string>
     <string name="ai_choose_layout">Layout to talk about</string>
-    <string name="ai_introduction">Say in your own words what bothers you or what you would like to have. You see all changes before you apply them, and you can undo them.</string>
+    <string name="ai_introduction">Say in your own words what bothers you or what you would like to have. Or tell it your skills and keys, and it builds the buttons, icons and the whole layout. You see all changes before you apply them, and you can undo them.</string>
     <string name="ai_no_service">First add an AI service in the settings of the app under “AI assistant”.</string>
     <string name="ai_no_model">No model chosen</string>
     <string name="ai_question_latency">How do I get less delay?</string>
     <string name="ai_question_quality">The picture stutters or is blurry</string>
     <string name="ai_question_heat">The phone gets hot, save power</string>
-    <string name="ai_question_new">Make a layout for a new game</string>
     <string name="ai_question_bigger">Make the skill buttons a bit bigger</string>
     <string name="ai_question_arrange">Buttons are too close, arrange them better</string>
     <string name="ai_question_aim">Skills should go where I drag</string>
+    <string name="ai_question_build">Build a layout from my skills and keys</string>
+    <string name="ai_build_example">For example: Boneshatter RT, Leap Slam Y, basic attack X, life flask ←, mana flask →, town portal LB+↑, the rest as usual</string>
+    <string name="ai_draft_layout">Create a new layout for “%1$s” with these skills and keys:\n</string>
+    <string name="ai_build">Build with AI</string>
+    <string name="ai_build_long">Let the AI build it from my skills and keys</string>
     <string name="ai_thinking">Thinking…</string>
     <string name="ai_preparing">Writing down the changes…</string>
     <string name="ai_stopped">Stopped</string>
@@ -83,6 +87,9 @@
     <string name="ai_applied">Applied</string>
     <string name="ai_undone">Undone</string>
     <string name="ai_undo_question">You have changed the layout since then. Undoing takes these changes back as well.</string>
+    <string name="ai_open_layout">Open layout</string>
+    <string name="ai_fix">Correct it</string>
+    <string name="ai_fix_question">Please correct what was skipped.</string>
     <string name="ai_next_stream">Changed settings take effect the next time you start a game.</string>
     <string name="ai_skipped">Skipped: %1$s</string>
     <string name="ai_on">on</string>
@@ -94,13 +101,17 @@
     <string name="ai_change_separator">,\u0020</string>
     <string name="ai_change_position">Position</string>
     <string name="ai_change_new_layout">New layout: %1$s / %2$s (%3$d buttons)</string>
+    <string name="ai_change_rest">Other keys as usual: %1$s</string>
     <string name="ai_problem_setting">There is no setting %1$s</string>
     <string name="ai_problem_value">%1$s cannot be %2$s</string>
     <string name="ai_problem_element">There is no button %1$s</string>
     <string name="ai_problem_key">Unknown key %1$s</string>
     <string name="ai_problem_icon">Unknown icon %1$s</string>
     <string name="ai_problem_skill">Unknown skill %1$s</string>
-    <string name="ai_problem_no_skills">The icon of %1$s: first import the skill icons where you choose icons</string>
+    <string name="ai_problem_no_skills">%1$s: the names of the skills cannot be loaded. Please check the network and try again.</string>
+    <string name="ai_problem_similar">similar: %1$s</string>
+    <string name="ai_problem_picture">The icon “%1$s” cannot be made</string>
+    <string name="ai_problem_overlap">There is no free place for %1$s. It lies on another button.</string>
     <string name="ai_problem_empty">The new layout has no buttons</string>
     <string name="ai_problem_no_layout">No layout is selected</string>
     <!-- Failures -->

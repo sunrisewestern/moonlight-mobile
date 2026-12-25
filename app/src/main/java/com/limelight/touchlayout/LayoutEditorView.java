@@ -251,6 +251,15 @@ final class LayoutEditorView extends FrameLayout {
             }
 
             @Override
+            public Set<String> selected() {
+                Set<String> ids = new HashSet<>();
+                for (TouchElement element : selection) {
+                    ids.add(element.id);
+                }
+                return ids;
+            }
+
+            @Override
             public void onLayout(TouchLayout changedLayout, boolean created) {
                 if (changedLayout == layout) {
                     changed();

@@ -32,6 +32,7 @@ import androidx.annotation.Nullable;
 
 import com.limelight.R;
 import com.limelight.touchlayout.FlowLayout;
+import com.limelight.touchlayout.LayoutEditorActivity;
 import com.limelight.touchlayout.LayoutStore;
 import com.limelight.touchlayout.TouchGame;
 import com.limelight.touchlayout.TouchLayout;
@@ -39,7 +40,9 @@ import com.limelight.touchlayout.Ui;
 
 import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -61,6 +64,11 @@ public final class AssistantDialog {
 
         public boolean isStreaming() {
             return false;
+        }
+
+        /** The IDs of the elements that are selected in the editor. */
+        public Set<String> selected() {
+            return Collections.emptySet();
         }
 
         /**
@@ -93,6 +101,8 @@ public final class AssistantDialog {
     private TextView send;
     private ImageView pictureButton;
     private byte[] picture;
+    /** The picture as it was taken. */
+    private Bitmap screen;
     private int shownTurns = -1;
     /** The layout before the last new one was created. */
     private TouchLayout before;
@@ -100,6 +110,14 @@ public final class AssistantDialog {
     /** @param layout the layout that the user is looking at, or null to keep the last one */
     public static AssistantDialog show(Activity activity, @Nullable TouchLayout layout, Host host) {
         return new AssistantDialog(activity, layout, host);
+    }
+
+    /** Prepares a question that the user only has to complete. */
+    public AssistantDialog draft(String text) {
+        input.setText(text);
+        input.setSelection(input.length());
+        input.requestFocus();
+        return this;
     }
 
     /** For views of an activity. */
@@ -290,16 +308,19 @@ public final class AssistantDialog {
             return;
         }
         byte[] sent = picture;
+        Bitmap full = screen;
         picture = null;
+        screen = null;
         updatePictureButton();
         input.setText("");
-        assistant.ask(context, provider, question, sent);
+        assistant.ask(context, provider, question, sent, full, host.selected());
         scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
     }
 
     private void togglePicture() {
         if (picture != null) {
             picture = null;
+            screen = null;
             updatePictureButton();
             return;
         }
@@ -309,6 +330,7 @@ public final class AssistantDialog {
                 return;
             }
             picture = compress(bitmap);
+            screen = bitmap;
             updatePictureButton();
             Toast.makeText(context, R.string.ai_attached, Toast.LENGTH_SHORT).show();
         });
@@ -371,16 +393,27 @@ public final class AssistantDialog {
         }
         FlowLayout suggestions = ui.flow();
         int[] questions = assistant.layout() == null
-                ? new int[]{R.string.ai_question_latency, R.string.ai_question_quality, R.string.ai_question_heat, R.string.ai_question_new}
+                ? new int[]{R.string.ai_question_latency, R.string.ai_question_quality, R.string.ai_question_heat}
                 : new int[]{R.string.ai_question_bigger, R.string.ai_question_arrange, R.string.ai_question_aim, R.string.ai_question_latency,
                 R.string.ai_question_quality};
         for (int question : questions) {
             suggestions.addView(ui.chip(context.getString(question), false, () -> ask(context.getString(question))));
         }
+        suggestions.addView(ui.chip(context.getString(R.string.ai_question_build), true, () -> draft(context.getString(R.string.ai_draft_layout, gameName()))), 0);
         ui.add(content, suggestions, 14);
+        TextView example = paragraph(context.getString(R.string.ai_build_example), Ui.MUTED);
+        example.setTextSize(13);
+        ui.add(content, example, 12);
         TextView note = paragraph(context.getString(R.string.ai_privacy), Ui.MUTED);
         note.setTextSize(12);
         ui.add(content, note, 16);
+    }
+
+    /** The game that is being talked about, or else the first one, which usually is Path of Exile 2. */
+    private String gameName() {
+        TouchLayout layout = assistant.layout();
+        TouchGame game = layout == null ? null : LayoutStore.get(context).library().gameOf(layout.id);
+        return game == null || game.fallback ? context.getString(R.string.touch_game_poe2) : game.name;
     }
 
     private void add(Assistant.Turn turn, boolean last) {
@@ -412,7 +445,7 @@ public final class AssistantDialog {
             ui.add(view, paragraph(context.getString(turn.isPreparing() ? R.string.ai_preparing : R.string.ai_thinking), Ui.MUTED), 12);
         }
         if (turn.proposal != null) {
-            ui.add(view, card(turn.proposal), 12);
+            ui.add(view, card(turn.proposal, last), 12);
         }
         if (turn.failure != null) {
             TextView failure = paragraph(turn.failure, Ui.DANGER);
@@ -430,25 +463,35 @@ public final class AssistantDialog {
     private void retry(Assistant.Turn turn) {
         if (!assistant.isRunning()) {
             picture = turn.picture;
+            screen = picture == null ? null : BitmapFactory.decodeByteArray(picture, 0, picture.length);
             assistant.turns().remove(turn);
             ask(turn.question);
         }
     }
 
-    private View card(Proposal proposal) {
+    private View card(Proposal proposal, boolean last) {
         LinearLayout card = ui.column();
         card.setBackground(ui.shape(Ui.CARD, 12));
         card.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12));
         TextView title = ui.text(context.getString(proposal.isEmpty() ? R.string.ai_no_changes : R.string.ai_changes), 14, Ui.TEXT);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         ui.add(card, title, 0);
+        for (View preview : proposal.previews(ui)) {
+            ui.add(card, preview, 10);
+        }
         for (String line : proposal.lines) {
             ui.add(card, small(line, Ui.TEXT), 7);
         }
         for (String problem : proposal.problems) {
             ui.add(card, small(context.getString(R.string.ai_skipped, problem), Ui.MUTED), 7);
         }
+        boolean canFix = last && !proposal.problems.isEmpty() && proposal.state == Proposal.State.open;
         if (proposal.isEmpty()) {
+            if (canFix) {
+                LinearLayout row = ui.row();
+                ui.addToRow(row, fixButton(), 0);
+                ui.add(card, row, 12);
+            }
             return card;
         }
         if (proposal.changesSettings && host.isStreaming()) {
@@ -457,9 +500,17 @@ public final class AssistantDialog {
         LinearLayout buttons = ui.row();
         if (proposal.state == Proposal.State.applied) {
             ui.addToRow(buttons, ui.text(context.getString(R.string.ai_applied), 13.5f, 0xFF7BD15A), 1);
+            if (proposal.created != null && !host.isStreaming()) {
+                TouchLayout created = proposal.created;
+                ui.addToRow(buttons, ui.button(R.string.ai_open_layout, false, () ->
+                        context.startActivity(LayoutEditorActivity.intent(context, created))), 0);
+            }
             ui.addToRow(buttons, ui.button(R.string.touch_undo, false, () -> undo(proposal)), 0);
         } else {
             ui.addToRow(buttons, ui.text(proposal.state == Proposal.State.undone ? context.getString(R.string.ai_undone) : "", 13.5f, Ui.MUTED), 1);
+            if (canFix) {
+                ui.addToRow(buttons, fixButton(), 0);
+            }
             ui.addToRow(buttons, ui.button(R.string.ai_apply, true, () -> {
                 proposal.apply(this::onLayout);
                 afterProposal();
@@ -467,6 +518,15 @@ public final class AssistantDialog {
         }
         ui.add(card, buttons, 12);
         return card;
+    }
+
+    /** The model gets to know what was not possible with the next question. */
+    private View fixButton() {
+        return ui.button(R.string.ai_fix, false, () -> {
+            if (!assistant.isRunning()) {
+                ask(context.getString(R.string.ai_fix_question));
+            }
+        });
     }
 
     private void undo(Proposal proposal) {

@@ -14,6 +14,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 
 import com.limelight.LimeLog;
 import com.limelight.R;
+import com.limelight.ai.AssistantDialog;
 import com.limelight.ui.LocalizedActivity;
 import com.limelight.utils.UiHelper;
 
@@ -120,6 +121,7 @@ public class LayoutsActivity extends LocalizedActivity {
 
         FlowLayout actions = ui.flow();
         actions.addView(ui.button(R.string.touch_new_game, true, this::createGame));
+        actions.addView(ui.button(R.string.ai_build, false, () -> openAssistant(getString(R.string.touch_game_poe2))));
         actions.addView(ui.button(R.string.touch_import_layouts, false, () -> layoutFile.launch(new String[]{"*/*"})));
         actions.addView(ui.button(R.string.touch_import_pictures, false, () -> pictureFiles.launch(PictureImporter.TYPES)));
         SkillCatalog catalog = SkillCatalog.get(this);
@@ -141,6 +143,16 @@ public class LayoutsActivity extends LocalizedActivity {
         ui.dialog().setTitle(title)
                 .setItems(names.toArray(new String[0]), (dialog, which) -> actions.get(which).run())
                 .show();
+    }
+
+    /** Lets the assistant create a layout from the skills and keys that the user tells it. */
+    private void openAssistant(String game) {
+        AssistantDialog.show(this, null, new AssistantDialog.Host() {
+            @Override
+            public void onLayout(TouchLayout layout, boolean created) {
+                refresh();
+            }
+        }).draft(getString(R.string.ai_draft_layout, game));
     }
 
     private void showLayoutActions(TouchGame game, TouchLayout layout) {
@@ -245,6 +257,8 @@ public class LayoutsActivity extends LocalizedActivity {
     private void createCharacter(TouchGame game) {
         List<String> names = new ArrayList<>();
         List<Runnable> actions = new ArrayList<>();
+        names.add(getString(R.string.ai_build_long));
+        actions.add(() -> openAssistant(game.name));
         for (TouchLayout layout : game.layouts) {
             names.add(getString(R.string.touch_copy_of, layout.name));
             actions.add(() -> nameCharacter(game, name -> LayoutStore.duplicate(layout, name)));
@@ -286,6 +300,8 @@ public class LayoutsActivity extends LocalizedActivity {
             ui.checkNewGame(store, name, this::createCharacter, () -> {
                 List<String> names = new ArrayList<>();
                 List<Runnable> actions = new ArrayList<>();
+                names.add(getString(R.string.ai_build_long));
+                actions.add(() -> openAssistant(name));
                 addTemplates(names, actions, template -> {
                     store.createGame(name, template);
                     saveAndRefresh();

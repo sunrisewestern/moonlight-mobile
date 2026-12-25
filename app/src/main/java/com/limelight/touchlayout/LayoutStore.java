@@ -145,6 +145,11 @@ public final class LayoutStore {
         return layout;
     }
 
+    /** Adds the page for menus and the button that leads there. */
+    void addMenuPage(TouchLayout layout) {
+        presets.addMenuPage(layout);
+    }
+
     /** Adds a game with one layout. */
     public TouchGame createGame(String name, LayoutPresets.Template template) {
         TouchGame game = new TouchGame();

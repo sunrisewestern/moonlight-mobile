@@ -2,6 +2,7 @@ package com.limelight.ai;
 
 import android.content.Context;
 import android.text.TextUtils;
+import android.view.View;
 
 import androidx.annotation.Nullable;
 
@@ -10,6 +11,7 @@ import com.limelight.R;
 import com.limelight.touchlayout.LayoutChanges;
 import com.limelight.touchlayout.LayoutStore;
 import com.limelight.touchlayout.TouchLayout;
+import com.limelight.touchlayout.Ui;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +38,11 @@ final class Proposal {
     List<String> problems = new ArrayList<>();
     State state = State.open;
     boolean changesSettings;
+    /** What changes in layouts, for a preview. */
+    List<LayoutChanges.Plan> plans = new ArrayList<>();
+    /** The layout that was created, or null. */
+    @Nullable
+    TouchLayout created;
     private SettingsCatalog.Undo undoSettings;
     private LayoutChanges.Undo undoLayout, undoNewLayout;
 
@@ -57,6 +64,7 @@ final class Proposal {
     /** Looks at the changes again, because the user may have changed something as well in the meantime. */
     private void check(boolean apply, @Nullable OnLayout onLayout) {
         List<String> newLines = new ArrayList<>();
+        List<LayoutChanges.Plan> newPlans = new ArrayList<>();
         problems = new ArrayList<>();
         if (settings != null) {
             SettingsCatalog catalog = new SettingsCatalog(context);
@@ -74,6 +82,7 @@ final class Proposal {
                 problems.add(context.getString(R.string.ai_problem_no_layout));
             } else {
                 LayoutChanges.Plan plan = changes.plan(target, layout);
+                newPlans.add(plan);
                 newLines.addAll(plan.lines);
                 problems.addAll(plan.problems);
                 if (apply && !plan.lines.isEmpty()) {
@@ -84,17 +93,31 @@ final class Proposal {
         }
         if (newLayout != null) {
             LayoutChanges.Plan plan = changes.planNew(newLayout);
+            newPlans.add(plan);
             newLines.addAll(plan.lines);
             problems.addAll(plan.problems);
             if (apply && !plan.lines.isEmpty()) {
                 TouchLayout created = LayoutChanges.createdBy(plan);
+                this.created = created;
                 undoNewLayout = changes.apply(plan, null, () -> onLayout.onLayout(created, false));
                 onLayout.onLayout(created, true);
             }
         }
         if (!apply || !newLines.isEmpty()) {
             lines = newLines;
+            plans = newPlans;
         }
+    }
+
+    /** Pictures of the layouts as they will be. */
+    List<View> previews(Ui ui) {
+        List<View> views = new ArrayList<>();
+        for (LayoutChanges.Plan plan : plans) {
+            if (!plan.lines.isEmpty()) {
+                views.add(changes.preview(ui, plan));
+            }
+        }
+        return views;
     }
 
     void apply(OnLayout onLayout) {
@@ -122,6 +145,7 @@ final class Proposal {
         }
         if (undoNewLayout != null) {
             undoNewLayout.undo();
+            created = null;
             onLayout.onLayout(null, false);
         }
         state = State.undone;

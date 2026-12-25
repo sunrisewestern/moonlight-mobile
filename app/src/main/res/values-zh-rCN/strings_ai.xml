@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="page_ai">AI 助手</string>
-    <string name="page_ai_summary">说出你的需求，帮你改设置、调按键</string>
+    <string name="page_ai_summary">说出你的需求，帮你改设置、建按键布局</string>
     <string name="ai_assistant">AI 助手</string>
     <string name="ai_short">AI</string>
     <string name="ai_open">向助手提问</string>
@@ -60,16 +60,20 @@
     <string name="ai_attached">画面会随问题一起发送</string>
     <string name="ai_about_layout">布局：%1$s</string>
     <string name="ai_choose_layout">要讨论的布局</string>
-    <string name="ai_introduction">直接说哪里不满意，或想要什么效果。改动会先列出来，由你决定是否应用，应用后也能撤销。</string>
+    <string name="ai_introduction">直接说哪里不满意，或想要什么效果。也可以告诉它技能和按键，由它建好按钮、图标和整套布局。改动会先列出来，由你决定是否应用，应用后也能撤销。</string>
     <string name="ai_no_service">请先在应用设置的“AI 助手”里添加一个 AI 服务。</string>
     <string name="ai_no_model">还没有选择模型</string>
     <string name="ai_question_latency">怎样降低延迟？</string>
     <string name="ai_question_quality">画面卡顿或模糊怎么办？</string>
     <string name="ai_question_heat">手机发热，想省电</string>
-    <string name="ai_question_new">为新游戏做一个布局</string>
     <string name="ai_question_bigger">把技能按钮调大一点</string>
     <string name="ai_question_arrange">按钮太挤，帮我重新排列</string>
     <string name="ai_question_aim">让技能朝我拖动的方向施放</string>
+    <string name="ai_question_build">按我的技能和按键做一套布局</string>
+    <string name="ai_build_example">例如：碎骨 RT，跃击 Y，普通攻击 X，红药 ←，蓝药 →，回城 LB+↑，其他默认</string>
+    <string name="ai_draft_layout">为“%1$s”新建一套布局，技能和按键如下：\n</string>
+    <string name="ai_build">用 AI 生成布局</string>
+    <string name="ai_build_long">让 AI 按技能和按键生成</string>
     <string name="ai_thinking">正在思考…</string>
     <string name="ai_preparing">正在整理改动…</string>
     <string name="ai_stopped">已停止</string>
@@ -79,6 +83,9 @@
     <string name="ai_applied">已应用</string>
     <string name="ai_undone">已撤销</string>
     <string name="ai_undo_question">之后你又修改过这个布局。撤销会把那些修改也一起还原。</string>
+    <string name="ai_open_layout">打开布局</string>
+    <string name="ai_fix">让它修正</string>
+    <string name="ai_fix_question">请修正被跳过的部分。</string>
     <string name="ai_next_stream">设置的改动在下次启动游戏时生效。</string>
     <string name="ai_skipped">已跳过：%1$s</string>
     <string name="ai_on">开</string>
@@ -90,13 +97,17 @@
     <string name="ai_change_separator">，</string>
     <string name="ai_change_position">位置</string>
     <string name="ai_change_new_layout">新布局：%1$s / %2$s（%3$d 个按钮）</string>
+    <string name="ai_change_rest">其余按键按默认补齐：%1$s</string>
     <string name="ai_problem_setting">没有 %1$s 这个设置</string>
     <string name="ai_problem_value">%1$s 不能设为 %2$s</string>
     <string name="ai_problem_element">找不到按钮 %1$s</string>
     <string name="ai_problem_key">未知按键 %1$s</string>
     <string name="ai_problem_icon">未知图标 %1$s</string>
     <string name="ai_problem_skill">未知技能 %1$s</string>
-    <string name="ai_problem_no_skills">%1$s 的图标：请先在“选择图标”里导入 POE2 技能图标</string>
+    <string name="ai_problem_no_skills">%1$s：无法获取技能名称，请检查网络后重试</string>
+    <string name="ai_problem_similar">相近的有：%1$s</string>
+    <string name="ai_problem_picture">图标“%1$s”无法生成</string>
+    <string name="ai_problem_overlap">没有空位放 %1$s，它会盖住其他按钮</string>
     <string name="ai_problem_empty">新布局里没有按钮</string>
     <string name="ai_problem_no_layout">没有选择布局</string>
     <string name="ai_bad_address">地址无效。</string>
