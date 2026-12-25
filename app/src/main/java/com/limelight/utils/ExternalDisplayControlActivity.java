@@ -33,7 +33,6 @@ import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
@@ -49,12 +48,13 @@ import com.limelight.StartExternalDisplayControlReceiver;
 import com.limelight.binding.input.virtual_controller.keyboard.KeyBoardLayoutController;
 import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.ui.ExternalControllerView;
+import com.limelight.ui.LocalizedActivity;
 
 /**
  * A standalone Activity providing a full-screen touchpad controller for the secondary display.
  * It creates its own UI programmatically and hosts the GameMenu for in-game options.
  */
-public class ExternalDisplayControlActivity extends AppCompatActivity implements View.OnKeyListener, KeyBoardLayoutController.ViewCallbacks {
+public class ExternalDisplayControlActivity extends LocalizedActivity implements View.OnKeyListener, KeyBoardLayoutController.ViewCallbacks {
 
     public static String EXTRA_LAUNCH_INTENT = "launchIntent";
 
@@ -109,6 +109,11 @@ public class ExternalDisplayControlActivity extends AppCompatActivity implements
     }
 
     // --- Activity Lifecycle ---
+
+    @Override
+    protected void onLanguageChanged() {
+        // This activity belongs to a running stream
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

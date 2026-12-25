@@ -129,7 +129,7 @@
     <string name="ip_hint">A számítógép IP-címe</string>
     <string name="conn_terminated_msg">A kapcsolat megszakadt</string>
     <string name="conn_terminated_title">A kapcsolat megszűnt</string>
-    <string name="conn_error_msg">Nem sikerült elindítani</string>
+    <string name="conn_error_msg">Nem sikerült elindítani %1$s</string>
     <string name="conn_client_latency_hw">hardveres dekóder késleltetése:</string>
     <string name="conn_client_latency">Átlagos keret dekódolási késés:</string>
     <string name="conn_metered">Figyelem: Az aktív hálózati kapcsolatod mérésre került!</string>
@@ -150,7 +150,7 @@
     <string name="title_decoding_error">A videó dekóder összeomlott</string>
     <string name="error_404">A GFE HTTP 404 hibát adott vissza. Győződjön meg arról, hogy a számítógépen támogatott GPU fut. A távoli asztali szoftver használata szintén ezt a hibát okozhatja. Próbálja újraindítani a gépet, vagy telepítse újra a GFE-t.</string>
     <string name="conn_error_title">Csatlakozási hiba</string>
-    <string name="conn_starting">Indítás</string>
+    <string name="conn_starting">Indítás %1$s</string>
     <string name="conn_hardware_latency">Átlagos hardver dekódolási késés:</string>
     <string name="error_unknown_host">Nem sikerült feloldani a gazdagépet</string>
     <string name="error_manager_not_running">A ComputerManager szolgáltatás nem fut. Várjon néhány másodpercet, vagy indítsa újra az alkalmazást.</string>

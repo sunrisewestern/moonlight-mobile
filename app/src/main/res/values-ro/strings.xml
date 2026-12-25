@@ -57,9 +57,9 @@
     <string name="conn_client_latency">Latența medie a decodării cadrelor:</string>
     <string name="conn_client_latency_hw">latența decodorului hardware:</string>
     <string name="conn_hardware_latency">Latența medie a decodării cadrelor (hardware):</string>
-    <string name="conn_starting">Se pornește</string>
+    <string name="conn_starting">Se pornește %1$s</string>
     <string name="conn_error_title">Eroare la conectare</string>
-    <string name="conn_error_msg">Pornirea a eșuat</string>
+    <string name="conn_error_msg">Pornirea a eșuat %1$s</string>
     <string name="conn_terminated_title">Conexiunea închisă</string>
     <string name="conn_terminated_msg">Conexiunea a fost terminată</string>
     <!-- General strings -->

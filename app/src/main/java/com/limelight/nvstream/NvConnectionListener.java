@@ -9,8 +9,11 @@ public interface NvConnectionListener {
     void connectionTerminated(int errorCode);
     void connectionStatusUpdate(int connectionStatus);
     
-    void displayMessage(String message);
-    void displayTransientMessage(String message);
+    /** Shows a string resource. */
+    void displayMessage(int message, Object... args);
+    /** Shows a string resource unless the user has turned such messages off. */
+    void displayTransientMessage(int message, Object... args);
+    void displayError(Exception error);
 
     void rumble(short controllerNumber, short lowFreqMotor, short highFreqMotor);
     void rumbleTriggers(short controllerNumber, short leftTrigger, short rightTrigger);

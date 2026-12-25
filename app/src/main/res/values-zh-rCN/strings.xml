@@ -92,9 +92,9 @@
     <string name="conn_client_latency"> 平均每帧解码延迟：</string>
     <string name="conn_client_latency_hw"> 硬件解码器延迟：</string>
     <string name="conn_hardware_latency"> 硬件解码器平均延迟：</string>
-    <string name="conn_starting">启动中</string>
+    <string name="conn_starting">正在启动：%1$s</string>
     <string name="conn_error_title"> 连接错误 </string>
-    <string name="conn_error_msg"> 启动失败 </string>
+    <string name="conn_error_msg">启动失败：%1$s</string>
     <string name="conn_terminated_title"> 连接终结 </string>
     <string name="conn_terminated_msg">连接已被终结。</string>
     <!-- General strings -->
@@ -390,7 +390,6 @@
     <string name="summary_analog_scrolling">在鼠标模式下选择用哪个摇杆控制鼠标移动</string>
     <string name="summary_seekbar_vibrate_fallback_strength">增强或减弱设备的震动强度</string>
     <string name="analogscroll_none">默认 (两个摇杆都控制鼠标)</string>
-    <string name="perf_overlay_lite_decoder">解码器： %1$s</string>
     <string name="title_import_keyboard_layout">导入键盘布局</string>
     <string name="title_export_keyboard_layout">导出键盘布局</string>
     <string name="summary_import_keyboard_layout">导入键盘布局配置。会覆盖当前配置。</string>
@@ -715,4 +714,8 @@
 
     <string name="title_checkbox_full_screen">启用全屏</string>
     <string name="summary_checkbox_full_screen">使用沉浸模式隐藏系统状态栏</string>
+    <string name="title_checkbox_right_alt_as_meta">右 Alt 作为 Command 键（Mac）</string>
+    <string name="summary_right_alt_as_meta">串流 Mac 时把右 Alt 当作 Command 键，右 Alt+其他键会变成 Command+其他键。左 Alt 不受影响。</string>
+    <string name="perf_overlay_lite_net">%1$dms</string>
+    <string name="perf_overlay_lite_dectime">%1$.2fms</string>
 </resources>

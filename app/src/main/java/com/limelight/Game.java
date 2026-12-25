@@ -45,9 +45,11 @@ import com.limelight.touchlayout.TouchLibrary;
 import com.limelight.touchlayout.TouchOverlay;
 import com.limelight.ui.ExternalControllerView;
 import com.limelight.ui.GameGestures;
+import com.limelight.ui.LocalizedActivity;
 import com.limelight.ui.StreamContainer;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.ExternalDisplayControlActivity;
+import com.limelight.utils.Messages;
 import com.limelight.utils.MouseModeOption;
 import com.limelight.utils.PanZoomHandler;
 import com.limelight.utils.PerformanceDataTracker;
@@ -110,7 +112,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.ImageButton;
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.preference.PreferenceManager;
 
@@ -139,7 +140,7 @@ import android.view.SurfaceView;
 import android.view.ViewGroup;
 
 
-public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
+public class Game extends LocalizedActivity implements SurfaceHolder.Callback,
         OnGenericMotionListener, OnTouchListener, NvConnectionListener, EvdevListener,
         OnSystemUiVisibilityChangeListener, GameGestures, StreamContainer.InputCallbacks,
         ExternalControllerView.InputCallbacks,
@@ -351,8 +352,6 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         instance = this;
         timerHandler = new Handler(Looper.getMainLooper());
 
-        UiHelper.setLocale(this);
-
         // We don't want a title bar
         requestWindowFeature(Window.FEATURE_NO_TITLE);
 
@@ -550,7 +549,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         ConnectivityManager connMgr = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
         boolean isMetered = connMgr.isActiveNetworkMetered();
         if (isMetered) {
-            displayTransientMessage(getResources().getString(R.string.conn_metered));
+            displayTransientMessage(R.string.conn_metered);
         }
 
         // Make sure Wi-Fi is fully powered up
@@ -631,11 +630,11 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
                     if (!willStreamHdr) {
                         // Nope, no HDR for us :(
-                        Toast.makeText(this, "Display does not support HDR10", Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, R.string.video_display_no_hdr10, Toast.LENGTH_LONG).show();
                     }
                 }
                 else {
-                    Toast.makeText(this, "HDR requires Android 7.0 or later", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, R.string.video_hdr_needs_android_7, Toast.LENGTH_LONG).show();
                 }
             }
         }
@@ -717,16 +716,16 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 // Don't stream HDR if the decoder can't support it
         if (willStreamHdr && !decoderRenderer.isHevcMain10Hdr10Supported() && !decoderRenderer.isAv1Main10Supported()) {
             willStreamHdr = false;
-            Toast.makeText(this, "Decoder does not support HDR10 profile", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.video_decoder_no_hdr10, Toast.LENGTH_LONG).show();
         }
         // Display a message to the user if HEVC was forced on but we still didn't find a decoder
         if (prefConfig.videoFormat == PreferenceConfiguration.FormatOption.FORCE_HEVC && !decoderRenderer.isHevcSupported()) {
-            Toast.makeText(this, "No HEVC decoder found", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.video_no_hevc_decoder, Toast.LENGTH_LONG).show();
         }
 
         // Display a message to the user if AV1 was forced on but we still didn't find a decoder
         if (prefConfig.videoFormat == PreferenceConfiguration.FormatOption.FORCE_AV1 && !decoderRenderer.isAv1Supported()) {
-            Toast.makeText(this, "No AV1 decoder found", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.video_no_av1_decoder, Toast.LENGTH_LONG).show();
         }
 
         // H.264 is always supported
@@ -867,7 +866,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
             // If we can't find an AVC decoder, we can't proceed
             Dialog.displayDialog(this, getResources().getString(R.string.conn_error_title),
-                    "This device or ROM doesn't support hardware accelerated H.264 playback.", true);
+                    getString(R.string.video_no_h264_decoder), true);
             return;
         }
 
@@ -2418,7 +2417,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                     } catch (Exception e) {
                         e.printStackTrace();
                         if (prefConfig.smartClipboardSyncToast) {
-                            Game.this.runOnUiThread(() -> Toast.makeText(Game.this, getString(R.string.send_clipboard_failed) + e.getMessage(), Toast.LENGTH_SHORT).show());
+                            Game.this.runOnUiThread(() -> Toast.makeText(Game.this, getString(R.string.send_clipboard_failed) + Messages.of(Game.this, e), Toast.LENGTH_SHORT).show());
                         }
                     }
                 }
@@ -2472,7 +2471,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 } catch (Exception e) {
                     e.printStackTrace();
                     if (prefConfig.smartClipboardSyncToast) {
-                        Game.this.runOnUiThread(() -> Toast.makeText(Game.this, getString(R.string.get_clipboard_failed) + e.getMessage(), Toast.LENGTH_SHORT).show());
+                        Game.this.runOnUiThread(() -> Toast.makeText(Game.this, getString(R.string.get_clipboard_failed) + Messages.of(Game.this, e), Toast.LENGTH_SHORT).show());
                     }
                 }
                 clipboardSyncRunning = false;
@@ -3520,7 +3519,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             @Override
             public void run() {
                 if (spinner != null) {
-                    spinner.setMessage(getResources().getString(R.string.conn_starting) + " " + stage);
+                    spinner.setMessage(getString(R.string.conn_starting, Messages.stage(Game.this, stage)));
                 }
             }
         });
@@ -3554,7 +3553,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                             httpConn.quitApp();
                             Game.this.runOnUiThread(() -> Toast.makeText(Game.this, Game.this.getResources().getString(R.string.applist_quit_success) + " " + appName, Toast.LENGTH_LONG).show());
                         } catch (Exception e) {
-                            Game.this.runOnUiThread(() -> Toast.makeText(Game.this, e.getMessage(), Toast.LENGTH_LONG).show());
+                            showToast(Messages.of(Game.this, e));
                         }
                     }
                 }
@@ -3591,7 +3590,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                         Toast.makeText(Game.this, getResources().getText(R.string.video_decoder_init_failed), Toast.LENGTH_LONG).show();
                     }
 
-                    String dialogText = getResources().getString(R.string.conn_error_msg) + " " + stage +" (error "+errorCode+")";
+                    String dialogText = getString(R.string.conn_error_msg, Messages.stage(Game.this, stage)) +
+                            " (" + getString(R.string.error_code_prefix) + " " + errorCode + ")";
 
                     switch (errorCode) {
                         case 403: {
@@ -3826,26 +3826,30 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
     }
 
-    @Override
-    public void displayMessage(final String message) {
-        runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                Toast.makeText(Game.this, message, Toast.LENGTH_LONG).show();
-            }
-        });
+    private void showToast(String text) {
+        runOnUiThread(() -> Toast.makeText(this, text, Toast.LENGTH_LONG).show());
     }
 
     @Override
-    public void displayTransientMessage(final String message) {
+    public void displayMessage(int message, Object... args) {
+        showToast(getString(message, args));
+    }
+
+    @Override
+    public void displayTransientMessage(int message, Object... args) {
         if (!prefConfig.disableWarnings) {
-            runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    Toast.makeText(Game.this, message, Toast.LENGTH_LONG).show();
-                }
-            });
+            showToast(getString(message, args));
         }
+    }
+
+    @Override
+    public void displayError(Exception error) {
+        showToast(Messages.of(this, error));
+    }
+
+    @Override
+    protected void onLanguageChanged() {
+        // Creating the activity anew would end the stream
     }
 
     @Override

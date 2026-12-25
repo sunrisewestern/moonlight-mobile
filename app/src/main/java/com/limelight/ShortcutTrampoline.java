@@ -12,7 +12,6 @@ import android.os.Bundle;
 import android.os.IBinder;
 import android.util.Log;
 
-import androidx.appcompat.app.AppCompatActivity;
 
 import com.limelight.computers.ComputerDatabaseManager;
 import com.limelight.computers.ComputerManagerListener;
@@ -23,6 +22,7 @@ import com.limelight.nvstream.http.NvHTTP;
 import com.limelight.nvstream.http.PairingManager;
 import com.limelight.nvstream.wol.WakeOnLanSender;
 import com.limelight.preferences.PreferenceConfiguration;
+import com.limelight.ui.LocalizedActivity;
 import com.limelight.utils.CacheHelper;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.ServerHelper;
@@ -44,7 +44,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
-public class ShortcutTrampoline extends AppCompatActivity {
+public class ShortcutTrampoline extends LocalizedActivity {
     private PreferenceConfiguration prefConfig;
     private String uuidString;
     private NvApp app;
@@ -344,7 +344,7 @@ public class ShortcutTrampoline extends AppCompatActivity {
             Log.e(TAG, "Error reading .art file", e);
             Dialog.displayDialog(ShortcutTrampoline.this,
                     getResources().getString(R.string.conn_error_title),
-                    "Error reading .art file: " + e.getMessage(),
+                    getString(R.string.error_reading_art_file),
                     true);
         }
         return artData;

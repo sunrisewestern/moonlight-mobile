@@ -17,6 +17,7 @@ import com.limelight.R;
 import com.limelight.nvstream.http.ComputerDetails;
 import com.limelight.nvstream.http.NvHTTP;
 import com.limelight.nvstream.jni.MoonBridge;
+import com.limelight.ui.LocalizedActivity;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.ServerHelper;
 import com.limelight.utils.SpinnerDialog;
@@ -38,9 +39,8 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
 
-public class AddComputerManually extends AppCompatActivity {
+public class AddComputerManually extends LocalizedActivity {
     private TextView hostText;
     private ComputerManagerService.ComputerManagerBinder managerBinder;
     private final LinkedBlockingQueue<String> computersToAdd = new LinkedBlockingQueue<>();
@@ -319,8 +319,6 @@ public class AddComputerManually extends AppCompatActivity {
             query = null;
             server = null;
         }
-
-        UiHelper.setLocale(this);
 
         setContentView(R.layout.activity_add_computer_manually);
 

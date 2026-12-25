@@ -55,9 +55,9 @@
     <string name="conn_client_latency">Genomsnittlig latenstid för ramavkodning:</string>
     <string name="conn_client_latency_hw">Latency för hårdvaruavkodare:</string>
     <string name="conn_hardware_latency">Genomsnittlig latenstid för maskinvaruavkodning:</string>
-    <string name="conn_starting">Börjar</string>
+    <string name="conn_starting">Börjar %1$s</string>
     <string name="conn_error_title">Fogningsfel</string>
-    <string name="conn_error_msg">Misslyckades att börja</string>
+    <string name="conn_error_msg">Misslyckades att börja %1$s</string>
     <string name="conn_terminated_title">Fogning förstörd</string>
     <string name="conn_terminated_msg">Förbindelsen avbröts.</string>
     <string name="yes">Ja</string>

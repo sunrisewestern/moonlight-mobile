@@ -106,9 +106,9 @@
 	<string name="conn_client_latency">平均影格解碼延遲：</string>
 	<string name="conn_client_latency_hw">硬體解碼器延遲：</string>
 	<string name="conn_hardware_latency">平均硬體解碼延遲：</string>
-	<string name="conn_starting">正在啟動</string>
+	<string name="conn_starting">正在啟動：%1$s</string>
 	<string name="conn_error_title">連線錯誤</string>
-	<string name="conn_error_msg">啟動失敗</string>
+	<string name="conn_error_msg">啟動失敗：%1$s</string>
 	<string name="conn_terminated_title">連線已中斷</string>
 	<string name="conn_terminated_msg">連線已被中斷。</string>
 	<string name="error_code_prefix">錯誤代碼：</string>
@@ -142,7 +142,6 @@
 		https://tinyurl.com/artemis-performance\n\n
 	</string>
 
-	<string name="email_recipient">artemistics.logs@gmail.com</string>
 	<string name="email_subject">Artemistics - 效能日誌</string>
 	<string name="email_chooser_title">傳送效能日誌...</string>
 	<string name="toast_no_email_clients">未安裝電子郵件用戶端。</string>
@@ -413,15 +412,11 @@
 	<string name="analogscroll_right">右搖桿</string>
 	<string name="analogscroll_left">左搖桿</string>
 
-	<string name="perf_overlay_lite_net">%1$dms</string>
-	<string name="perf_overlay_lite_dectime">%1$.2fms</string>
-	<string name="perf_overlay_lite_netdrops">%1$.2f%%</string>
-	<string name="perf_overlay_lite_streamdetails">%1$s</string>
-	<string name="perf_overlay_lite_fps">%1$.2f</string>
+    <string name="perf_overlay_lite_net">%1$dms</string>
+    <string name="perf_overlay_lite_dectime">%1$.2fms</string>
 	<string name="perf_overlay_drawn_fps">GPU FPS：</string>
 	<string name="perf_overlay_ai_fps">3D FPS：</string>
 	<string name="perf_overlay_ai_delegate">代理：</string>
-	<string name="perf_overlay_lite_decoder">解碼器：%1$s</string>
 
 	<string name="title_import_keyboard_layout">匯入鍵盤佈局</string>
 	<string name="title_export_keyboard_layout">匯出鍵盤佈局</string>
@@ -792,4 +787,6 @@
 
 	<string name="title_checkbox_full_screen">啟用全螢幕</string>
 	<string name="summary_checkbox_full_screen">以沉浸模式隱藏系統列</string>
+    <string name="title_checkbox_right_alt_as_meta">右 Alt 作為 Command 鍵（Mac）</string>
+    <string name="summary_right_alt_as_meta">串流 Mac 時將右 Alt 當作 Command 鍵，右 Alt+其他鍵會變成 Command+其他鍵。左 Alt 不受影響。</string>
 </resources>

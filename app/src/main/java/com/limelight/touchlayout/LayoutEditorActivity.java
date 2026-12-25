@@ -15,10 +15,10 @@ import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.appcompat.app.AppCompatActivity;
 
 import com.limelight.LimeLog;
 import com.limelight.R;
+import com.limelight.ui.LocalizedActivity;
 import com.limelight.utils.UiHelper;
 
 import java.io.ByteArrayOutputStream;
@@ -27,7 +27,7 @@ import java.io.InputStream;
 import java.util.List;
 
 /** Edits a layout without a stream. A screenshot of the game can be used as the background. */
-public class LayoutEditorActivity extends AppCompatActivity implements LayoutEditorView.Host {
+public class LayoutEditorActivity extends LocalizedActivity implements LayoutEditorView.Host {
     private static final String EXTRA_LAYOUT = "Layout";
     private static final int MAX_SCREENSHOT_BYTES = 64 * 1024 * 1024;
 
@@ -56,7 +56,6 @@ public class LayoutEditorActivity extends AppCompatActivity implements LayoutEdi
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        UiHelper.setLocale(this);
         LayoutStore store = LayoutStore.get(this);
         TouchLayout layout = store.library().findLayout(getIntent().getStringExtra(EXTRA_LAYOUT));
         if (layout == null) {

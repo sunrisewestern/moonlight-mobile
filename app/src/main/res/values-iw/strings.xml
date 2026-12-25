@@ -99,13 +99,13 @@
 \n
 \nנסה לבטל הגדרת HDR, החלפת רזולוציית הזרמה או לשנות את רזולוציית המחשב המארח.</string>
     <string name="conn_establishing_msg">מתחבר</string>
-    <string name="conn_starting">מתחיל</string>
+    <string name="conn_starting">מתחיל %1$s</string>
     <string name="conn_metered">אזהרה: החיבור הנוכחי הוא נמדד!</string>
     <string name="conn_terminated_title">החיבור הופסק</string>
     <string name="lost_connection">נאבד החיבור למחשב</string>
     <string name="delete_pc_msg">אתה בטוח שאתה רוצה להסיר מחשב זה\?</string>
     <string name="conn_client_latency_hw">מהירות פענוח חומרתי:</string>
-    <string name="conn_error_msg">נכשל להפעיל</string>
+    <string name="conn_error_msg">נכשל להפעיל %1$s</string>
     <string name="searching_pc">מחפש מחשבים ברשת המקומית שלך...
 \n
 \nוודא שסאנשיין או GeForce Experience פועלים.</string>

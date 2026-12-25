@@ -53,9 +53,9 @@
     <string name="conn_client_latency">Latenza decodifica fotogrammi media:</string>
     <string name="conn_client_latency_hw">latenza decodificatore hardware:</string>
     <string name="conn_hardware_latency">Latenza decodificatore hardware media:</string>
-    <string name="conn_starting">Avvio in corso</string>
+    <string name="conn_starting">Avvio in corso %1$s</string>
     <string name="conn_error_title">Errore connessione</string>
-    <string name="conn_error_msg">Avvio fallito</string>
+    <string name="conn_error_msg">Avvio fallito %1$s</string>
     <string name="conn_terminated_title">Connessione interrotta</string>
     <string name="conn_terminated_msg">La connessione è stata interrotta.</string>
     <!-- General strings -->

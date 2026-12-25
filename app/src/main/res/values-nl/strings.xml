@@ -41,9 +41,9 @@
     <string name="conn_client_latency">Gemiddelde frame decoding reactietijd:</string>
     <string name="conn_client_latency_hw">hardware decoder reactietijd:</string>
     <string name="conn_hardware_latency">Gemiddelde hardware decoding reactietijd:</string>
-    <string name="conn_starting">Starten</string>
+    <string name="conn_starting">Starten %1$s</string>
     <string name="conn_error_title">Verbindingsprobleem</string>
-    <string name="conn_error_msg">Starten mislukt</string>
+    <string name="conn_error_msg">Starten mislukt %1$s</string>
     <string name="conn_terminated_title">Verbinding beëindigd</string>
     <string name="conn_terminated_msg">De verbinding is beëindigd</string>
     <!-- General strings -->

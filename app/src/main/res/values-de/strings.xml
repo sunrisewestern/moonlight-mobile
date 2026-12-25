@@ -73,9 +73,9 @@
     <string name="conn_client_latency">Durchschnittliche Frame-Dekodierungslatenz:</string>
     <string name="conn_client_latency_hw">Hardware-Dekodierungslatenz:</string>
     <string name="conn_hardware_latency">Durchschnittliche Hardware-Dekodierungslatenz:</string>
-    <string name="conn_starting">Starten</string>
+    <string name="conn_starting">Starten %1$s</string>
     <string name="conn_error_title">Verbindungsfehler</string>
-    <string name="conn_error_msg">Start fehlgeschlagen</string>
+    <string name="conn_error_msg">Start fehlgeschlagen %1$s</string>
     <string name="conn_terminated_title">Verbindung beendet</string>
     <string name="conn_terminated_msg">Die Verbindung wurde beendet.</string>
     <!-- General strings -->
@@ -292,7 +292,6 @@
     Bitte sende diesen Anhang unverändert an artemistics.logs@gmail.com, wenn du unsere Community unterstützen möchtest.\n
     Deine geteilten Leistungsdaten helfen, den verfügbaren Datensatz zu verbessern und zu erweitern:\n
      https://tinyurl.com/artemis-performance\n\n</string>
-    <string name="email_recipient">artemistics.logs@gmail.com</string>
     <string name="email_subject">Artemistics - Performance Log</string>
     <string name="email_chooser_title">Performance Log senden...</string>
     <string name="toast_no_email_clients">Keine E-Mail-Clients installiert.</string>

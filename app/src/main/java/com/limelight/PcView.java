@@ -1,8 +1,6 @@
 package com.limelight;
 
-import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.net.UnknownHostException;
 
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.limelight.binding.PlatformBinding;
@@ -24,8 +22,10 @@ import com.limelight.preferences.StreamSettings;
 import com.limelight.profiles.ProfilesManager;
 import com.limelight.ui.AdapterFragment;
 import com.limelight.ui.AdapterFragmentCallbacks;
+import com.limelight.ui.LocalizedActivity;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.HelpLauncher;
+import com.limelight.utils.Messages;
 import com.limelight.utils.ServerHelper;
 import com.limelight.utils.ShortcutHelper;
 import com.limelight.utils.UiHelper;
@@ -62,7 +62,6 @@ import android.widget.RelativeLayout;
 import android.widget.Toast;
 import android.widget.AdapterView.AdapterContextMenuInfo;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.preference.PreferenceManager;
 
 import org.xmlpull.v1.XmlPullParserException;
@@ -70,7 +69,7 @@ import org.xmlpull.v1.XmlPullParserException;
 import javax.microedition.khronos.egl.EGLConfig;
 import javax.microedition.khronos.opengles.GL10;
 
-public class PcView extends AppCompatActivity implements AdapterFragmentCallbacks {
+public class PcView extends LocalizedActivity implements AdapterFragmentCallbacks {
     private RelativeLayout noPcFoundLayout;
     private PcGridAdapter pcGridAdapter;
     private ShortcutHelper shortcutHelper;
@@ -271,8 +270,6 @@ public class PcView extends AppCompatActivity implements AdapterFragmentCallback
         completeOnCreateCalled = true;
 
         shortcutHelper = new ShortcutHelper(this);
-
-        UiHelper.setLocale(this);
 
         // Bind to the computer manager service
         bindService(new Intent(PcView.this, ComputerManagerService.class), serviceConnection,
@@ -547,13 +544,9 @@ public class PcView extends AppCompatActivity implements AdapterFragmentCallback
                             message = null;
                         }
                     }
-                } catch (UnknownHostException e) {
-                    message = getResources().getString(R.string.error_unknown_host);
-                } catch (FileNotFoundException e) {
-                    message = getResources().getString(R.string.error_404);
                 } catch (XmlPullParserException | IOException e) {
                     e.printStackTrace();
-                    message = e.getMessage();
+                    message = Messages.of(PcView.this, e);
                 }
 
                 Dialog.closeDialogs();
@@ -691,12 +684,8 @@ public class PcView extends AppCompatActivity implements AdapterFragmentCallback
                     else {
                         message = getResources().getString(R.string.unpair_error);
                     }
-                } catch (UnknownHostException e) {
-                    message = getResources().getString(R.string.error_unknown_host);
-                } catch (FileNotFoundException e) {
-                    message = getResources().getString(R.string.error_404);
                 } catch (XmlPullParserException | IOException e) {
-                    message = e.getMessage();
+                    message = Messages.of(PcView.this, e);
                     e.printStackTrace();
                 }
 
@@ -797,7 +786,7 @@ public class PcView extends AppCompatActivity implements AdapterFragmentCallback
                 return true;
 
             case VIEW_DETAILS_ID:
-                Dialog.displayDialog(PcView.this, getResources().getString(R.string.title_details), computer.details.toString(), false);
+                Dialog.displayDialog(PcView.this, getResources().getString(R.string.title_details), Messages.describe(this, computer.details), false);
                 return true;
 
             case TEST_NETWORK_ID:

@@ -20,10 +20,10 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.appcompat.app.AppCompatActivity;
 
 import com.limelight.LimeLog;
 import com.limelight.R;
+import com.limelight.ui.LocalizedActivity;
 import com.limelight.utils.UiHelper;
 
 import java.io.IOException;
@@ -34,7 +34,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Shows all games and the layouts of their characters. */
-public class LayoutsActivity extends AppCompatActivity {
+public class LayoutsActivity extends LocalizedActivity {
     private static final float PREVIEW_ASPECT = 2.1f;
     private static final String STATE_GAME = "exportedGame";
     private static final String STATE_LAYOUT = "exportedLayout";
@@ -61,7 +61,6 @@ public class LayoutsActivity extends AppCompatActivity {
             exportedGame = savedInstanceState.getString(STATE_GAME);
             exportedLayout = savedInstanceState.getString(STATE_LAYOUT);
         }
-        UiHelper.setLocale(this);
         IconLibrary icons = IconLibrary.get(this);
         ui = new Ui(this, icons);
         store = LayoutStore.get(this);

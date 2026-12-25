@@ -9,11 +9,11 @@ import android.webkit.WebViewClient;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
-import androidx.appcompat.app.AppCompatActivity;
 
+import com.limelight.ui.LocalizedActivity;
 import com.limelight.utils.SpinnerDialog;
 
-public class HelpActivity extends AppCompatActivity {
+public class HelpActivity extends LocalizedActivity {
 
     private SpinnerDialog loadingDialog;
     private WebView webView;

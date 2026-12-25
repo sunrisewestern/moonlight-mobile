@@ -106,9 +106,9 @@
     <string name="conn_client_latency">Average frame decoding latency:</string>
     <string name="conn_client_latency_hw">hardware decoder latency:</string>
     <string name="conn_hardware_latency">Average hardware decoding latency:</string>
-    <string name="conn_starting">Starting</string>
+    <string name="conn_starting">Starting %1$s</string>
     <string name="conn_error_title">Connection Error</string>
-    <string name="conn_error_msg">Failed to start</string>
+    <string name="conn_error_msg">Failed to start %1$s</string>
     <string name="conn_terminated_title">Connection Terminated</string>
     <string name="conn_terminated_msg">The connection was terminated.</string>
     <string name="error_code_prefix">Error code:</string>
@@ -142,7 +142,7 @@
         https://tinyurl.com/artemis-performance\n\n
     </string>
 
-    <string name="email_recipient">artemistics.logs@gmail.com</string>
+    <string name="email_recipient" translatable="false">artemistics.logs@gmail.com</string>
     <string name="email_subject">Artemistics - Performance Log</string>
     <string name="email_chooser_title">Send performance log...</string>
     <string name="toast_no_email_clients">No email clients installed.</string>
@@ -415,13 +415,11 @@
 
     <string name="perf_overlay_lite_net">%1$dms</string>
     <string name="perf_overlay_lite_dectime">%1$.2fms</string>
-    <string name="perf_overlay_lite_netdrops">%1$.2f%%</string>
-    <string name="perf_overlay_lite_streamdetails">%1$s</string>
-    <string name="perf_overlay_lite_fps">%1$.2f</string>
+    <string name="perf_overlay_lite_netdrops" translatable="false">%1$.2f%%</string>
+    <string name="perf_overlay_lite_fps" translatable="false">%1$.2f</string>
     <string name="perf_overlay_drawn_fps">GpuFPS:</string>
     <string name="perf_overlay_ai_fps">3DFPS:</string>
     <string name="perf_overlay_ai_delegate">Delegate:</string>
-    <string name="perf_overlay_lite_decoder">Decoder: %1$s</string>
     <string name="title_import_keyboard_layout">Import keyboard layout</string>
     <string name="title_export_keyboard_layout">Export keyboard layout</string>
     <string name="summary_import_keyboard_layout">This will overwrite the current layout.</string>
@@ -712,7 +710,7 @@
     <string name="profile_manager_new_profile_with">New Profile: %s</string>
     <string name="profile_manager_no_profiles_yet">No profiles yet</string>
     <string name="profile_manager_profiles_description">Profiles allow you to create and save different streaming configurations. Each profile stores its own settings which can be quickly switched between.</string>
-    <string name="profile_manager_tap_create_profile">Tap + to create your first profile</string>s
+    <string name="profile_manager_tap_create_profile">Tap + to create your first profile</string>
     <string name="profile_manager_choose_profile">Choose Profile</string>
     <string name="profile_manager_deactivated_profile">Deactivated profile</string>
     <string name="profile_manager_activated_profile">Activated profile \'%s\'</string>
@@ -728,18 +726,6 @@
     <string name="title_low_latency_frame_balance">LFR (Experimental)</string>
     <string name="summary_low_latency_frame_balance">Minimizes delay by dropping queued frames.</string>
     <string name="category_perf_monitor_settings">Performance Monitor</string>
-    <string name="category_perf_charts">Performance Charts</string>
-    <string name="desc_chart_latency">Network latency chart</string>
-    <string name="desc_chart_decode">Decode time chart</string>
-    <string name="desc_chart_fps">FPS chart</string>
-    <string name="title_enable_perf_charts">Enable Performance Charts</string>
-    <string name="summary_enable_perf_charts">Display performance charts in the game overlay</string>
-    <string name="title_perf_chart_latency">Chart: Network Latency</string>
-    <string name="summary_perf_chart_latency">Chart of average network latency (ms)</string>
-    <string name="title_perf_chart_decode">Chart: Decode Time</string>
-    <string name="summary_perf_chart_decode">Chart of frame decode time (ms)</string>
-    <string name="title_perf_chart_fps">Chart: FPS</string>
-    <string name="summary_perf_chart_fps">Chart of incoming/rendered frames per second</string>
 
     <string name="title_checkbox_full_screen">Enable Full Screen</string>
     <string name="summary_checkbox_full_screen">Hide system bars with immersive mode</string>
