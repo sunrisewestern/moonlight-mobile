@@ -73,7 +73,8 @@ public class EntryPointsTest {
     }
 
     private static PreferenceFragmentCompat openSettings(StreamSettings settings) {
-        TestApp.waitUntil(() -> settings.getSupportFragmentManager().findFragmentById(R.id.stream_settings) != null);
+        settings.openPage("page_touch", null);
+        TestApp.runMainThread(100);
         return (PreferenceFragmentCompat) settings.getSupportFragmentManager().findFragmentById(R.id.stream_settings);
     }
 

@@ -1,0 +1,66 @@
+# Words that people use for a setting but that are not in its texts, for the search in the settings: key|words
+list_resolution|清晰度 画质 解析度 画面大小 1080p 1440p 2k 4k quality size 畫質
+list_fps|帧率 刷新率 赫兹 hz framerate refresh rate 60帧 120帧 幀率 更新率
+seekbar_bitrate_kbps|比特率 带宽 画质 模糊 马赛克 流量 mbps bandwidth quality blurry 流量 頻寬
+seekbar_metered_bitrate_kbps|比特率 带宽 流量 移动网络 4g 5g mobile data 行動網路
+edit_diy_bitrate|比特率 带宽 mbps bandwidth 頻寬
+custom_refresh_rate|帧率 hz framerate 幀率
+frame_pacing|卡顿 撕裂 顺滑 掉帧 延迟 stutter smooth tearing latency 卡頓 延遲
+checkbox_enable_hdr|高动态范围 颜色 色彩 亮度 color brightness 顏色
+video_format|编码 解码 h264 h265 hevc av1 avc codec 編碼 解碼
+list_video_scale_mode|黑边 拉伸 填充 铺满 比例 black bars stretch fill aspect 黑邊
+checkbox_full_screen|沉浸 状态栏 导航栏 immersive status bar 狀態列
+checkbox_auto_orientation|旋转 横屏 竖屏 rotate rotation 旋轉
+checkbox_enable_pip|小窗 pip window 子母畫面
+pref_low_latency_frame_balance|延迟 卡 lag delay 延遲
+checkbox_ultra_low_latency|延迟 卡 骁龙 snapdragon lag delay 延遲
+checkbox_prevent_packet_loss|丢包 网络 卡顿 wifi network 丟包
+checkbox_reduce_refresh_rate|省电 耗电 发热 battery heat 省電
+checkbox_enable_fullexdisplay|投屏 显示器 电视 扩展屏 hdmi monitor tv dex 投影
+render_mode_list|立体 vr stereo 立體
+checkbox_full_range|颜色 色彩 发灰 偏暗 color washed out 顏色
+list_audio_config|音频 音响 5.1 7.1 立体声 stereo speaker 音訊
+checkbox_host_audio|音频 静音 电脑声音 mute 音訊 靜音
+checkbox_enable_audiofx|音频 音效 均衡器 eq equalizer 音訊
+checkbox_smart_clipboard_sync|复制 粘贴 copy paste 複製 貼上
+checkbox_enable_sops|画质 自动 geforce nvidia
+option_touch_layouts|按键 键位 图标 技能 角色 自定义 流放之路 poe buttons mapping skills icons 按鍵 圖示
+checkbox_show_onscreen_controls|虚拟手柄 按键 隐藏 virtual gamepad hide 虛擬手把
+checkbox_hide_osc_when_has_gamepad|虚拟手柄 隐藏 自动 hide 隱藏
+checkbox_vibrate_osc|振动 触觉 反馈 haptic feedback vibration 振動
+checkbox_vibrate_keyboard|振动 触觉 反馈 haptic feedback vibration 振動
+seekbar_osc_opacity|透明 淡 alpha transparent
+seekbar_deadzone|漂移 摇杆 灵敏度 drift stick sensitivity 飄移 搖桿
+checkbox_multi_controller|多人 双人 2p 玩家 players 多人
+checkbox_flip_face_buttons|ab xy 任天堂 交换 switch nintendo swap 交換
+checkbox_enable_rumble|振动 马达 vibration 振動 馬達
+checkbox_vibrate_fallback|振动 手机 vibration phone 振動
+checkbox_enable_device_rumble|振动 手机 vibration phone 振動
+seekbar_vibrate_fallback_strength|振动 力度 vibration intensity 振動
+checkbox_mouse_emulation|光标 指针 cursor pointer 游標
+checkbox_gamepad_motion_sensors|陀螺仪 体感 gyro 陀螺儀
+checkbox_gamepad_motion_fallback|陀螺仪 体感 手机 gyro 陀螺儀
+checkbox_force_device_motion|陀螺仪 体感 手机 gyro 陀螺儀
+checkbox_usb_driver|有线 otg wired 有線
+checkbox_enable_joyconfix|任天堂 十字键 nintendo dpad
+mouse_mode_list|点击 触屏 触控 光标 滑动 tap cursor swipe 點擊 觸控
+checkbox_multi_touch_gestures|三指 四指 五指 fingers
+checkbox_mouse_local_cursor|指针 pointer 指標
+checkbox_enable_touch_sensitivity|视角 原神 速度 camera speed 視角
+seekbar_touch_sensitivity_opacity_x|视角 速度 水平 camera speed 視角
+seekbar_touch_sensitivity_opacity_y|视角 速度 垂直 camera speed 視角
+seekbar_touchpad_sensitivity_opacity|鼠标速度 指针速度 mouse speed 滑鼠速度
+seekbar_touchpad_sensitivity_y_opacity|鼠标速度 指针速度 mouse speed 滑鼠速度
+seekbar_trackpad_sensitivity_x|鼠标速度 三星 mouse speed samsung 滑鼠速度
+seekbar_trackpad_sensitivity_y|鼠标速度 三星 mouse speed samsung 滑鼠速度
+checkbox_enable_commit_text|输入法 中文 拼音 打字 语音 ime chinese typing 輸入法 注音
+checkbox_back_as_meta|win windows 开始菜单 super
+checkbox_enable_quit_dialog|退出 返回键 exit back 離開
+checkbox_enable_floating_button|悬浮球 浮窗 float 懸浮球
+checkbox_disable_warnings|网络提示 弹窗 popup 彈出
+checkbox_small_icon_mode|图标大小 封面 cover size 圖示大小
+checkbox_enable_perf_overlay|帧率 延迟 ping 监控 统计 fps stats latency overlay 幀率 延遲
+checkbox_enable_perf_overlay_lite|帧率 延迟 简洁 fps latency 幀率 延遲
+list_languages|中文 英文 简体 繁体 language english chinese 简体中文 繁體中文
+pref_debug_info|手柄测试 振动测试 按键测试 test gamepad 測試
+option_software_release|版本 升级 更新 github version 升級

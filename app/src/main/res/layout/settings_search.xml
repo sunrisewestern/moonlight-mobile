@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="12dp"
+    android:layout_marginEnd="12dp"
+    android:layout_marginBottom="6dp"
+    android:background="@drawable/bg_settings_search"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <ImageView
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:padding="11dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_search" />
+
+    <EditText
+        android:id="@+id/settings_search"
+        android:layout_width="0dp"
+        android:layout_height="44dp"
+        android:layout_weight="1"
+        android:background="@null"
+        android:hint="@string/settings_search"
+        android:imeOptions="actionSearch|flagNoExtractUi|flagNoFullscreen"
+        android:importantForAutofill="no"
+        android:inputType="text"
+        android:singleLine="true"
+        android:textSize="15sp" />
+
+    <ImageButton
+        android:id="@+id/settings_search_clear"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/settings_search_clear"
+        android:padding="11dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_close"
+        android:visibility="gone" />
+</LinearLayout>
