@@ -29,8 +29,18 @@ jobs:
       - name: Install the Android SDK and NDK
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "ndk;27.0.12077973" > /dev/null
 
+      # The tests run on a copy of Android. Maven Central tends to refuse GitHub's shared machines
+      # (HTTP 429), so it is taken from Google's mirror and kept for later builds.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('app/build.gradle') }}
+          restore-keys: robolectric-
+
       - name: Run the tests
         run: ./gradlew :app:testNonRoot_gameDebugUnitTest
+        env:
+          JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
 
       - name: Build the APKs
         run: |
