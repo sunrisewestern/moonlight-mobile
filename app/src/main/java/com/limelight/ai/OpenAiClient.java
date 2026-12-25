@@ -13,6 +13,8 @@ import okhttp3.Response;
 
 /** OpenAI's Chat Completions, which most other services and programs like Ollama understand as well. */
 final class OpenAiClient extends AiClient {
+    private static final String OPENROUTER = "openrouter.ai";
+
     OpenAiClient(Provider provider, String key) {
         super(provider, key);
     }
@@ -78,5 +80,47 @@ final class OpenAiClient extends AiClient {
         try (Response response = send(authorized("/models").build())) {
             return modelNames(response);
         }
+    }
+
+    @Override
+    List<String> pictureModels() throws IOException {
+        if (!provider.isAt(OPENROUTER)) {
+            return super.pictureModels();
+        }
+        try (Response response = send(authorized("/images/models").build())) {
+            return modelNames(response);
+        }
+    }
+
+    /** What makes a picture square and cheap. The services have different names for that. */
+    JsonObject pictureOptions() {
+        JsonObject options = new JsonObject();
+        if (provider.isAt(OPENROUTER)) {
+            options.addProperty("aspect_ratio", "1:1");
+            options.addProperty("quality", "low");
+        } else if (provider.isAt("x.ai")) {
+            options.addProperty("aspect_ratio", "1:1");
+        } else if (provider.isAt("siliconflow.cn") || provider.isAt("siliconflow.com")) {
+            options.addProperty("image_size", "1024x1024");
+        } else {
+            options.addProperty("size", "1024x1024");
+            if (provider.model.contains("gpt-image")) {
+                options.addProperty("quality", "low");
+                options.addProperty("output_format", "jpeg");
+            }
+        }
+        return options;
+    }
+
+    @Override
+    byte[] paint(String prompt) throws IOException {
+        JsonObject body = new JsonObject();
+        body.addProperty("model", provider.model);
+        body.addProperty("prompt", prompt);
+        return pictureIn(sendWithOptions(body, pictureOptions(), json -> send(pictureRequest(json))));
+    }
+
+    Request pictureRequest(JsonObject json) throws IOException {
+        return authorized(provider.isAt(OPENROUTER) ? "/images" : "/images/generations").post(body(json)).build();
     }
 }

@@ -137,7 +137,7 @@ public final class IconLibrary {
     }
 
     /** Decodes an image of any size, or returns null if it is none. */
-    static Bitmap decode(byte[] image, int maxSize) {
+    public static Bitmap decode(byte[] image, int maxSize) {
         BitmapFactory.Options options = new BitmapFactory.Options();
         options.inJustDecodeBounds = true;
         BitmapFactory.decodeByteArray(image, 0, image.length, options);

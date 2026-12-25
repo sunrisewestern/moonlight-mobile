@@ -232,7 +232,11 @@ public final class AssistantDialog {
         chips.removeAllViews();
         Provider provider = Providers.current(context);
         if (provider != null) {
-            chips.addView(chip(provider.model.isEmpty() ? provider.name : provider.name + " · " + provider.model, this::chooseProvider));
+            chips.addView(chip(Providers.describe(provider), this::chooseProvider));
+        }
+        Provider painter = Providers.painter(context);
+        if (painter != null) {
+            chips.addView(chip(context.getString(R.string.ai_painter_in_use, painter.model), () -> PainterEditor.show(context, this::updateChips)));
         }
         TouchLayout layout = assistant.layout();
         chips.addView(chip(context.getString(R.string.ai_about_layout,
@@ -259,7 +263,7 @@ public final class AssistantDialog {
             if (provider.id.equals(Providers.current(context).id)) {
                 selected = names.size();
             }
-            names.add(provider.name + " · " + provider.model);
+            names.add(Providers.describe(provider));
         }
         ui.dialog().setTitle(R.string.ai_used_service).setSingleChoiceItems(names.toArray(new String[0]), selected, (d, which) -> {
             Providers.select(context, providers.get(which));
@@ -441,7 +445,10 @@ public final class AssistantDialog {
             answer.setTextIsSelectable(!turn.running);
             ui.add(view, answer, 12);
         }
-        if (turn.running && (text.isEmpty() || turn.isPreparing())) {
+        if (turn.running && turn.pictures > 0) {
+            int next = Math.min(turn.pictures, turn.finishedPictures + 1);
+            ui.add(view, paragraph(context.getString(R.string.ai_painting, next, turn.pictures), Ui.MUTED), 12);
+        } else if (turn.running && (text.isEmpty() || turn.isPreparing())) {
             ui.add(view, paragraph(context.getString(turn.isPreparing() ? R.string.ai_preparing : R.string.ai_thinking), Ui.MUTED), 12);
         }
         if (turn.proposal != null) {

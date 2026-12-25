@@ -16,7 +16,7 @@ import com.google.gson.JsonObject;
 import com.limelight.LimeLog;
 
 /** Makes the pictures of icons that somebody has described: shapes to draw, or a part of the game's picture. */
-final class IconDrawing {
+public final class IconDrawing {
     /** The pixels of a finished icon, and the width of the square that it is described on. */
     private static final int SIZE = 192, UNITS = 24;
     private static final int MAX_SHAPES = 60;
@@ -34,7 +34,7 @@ final class IconDrawing {
      */
     @Nullable
     @SuppressLint("RestrictedApi") // the only complete parser for these paths, used by vector drawables as well
-    static Bitmap draw(JsonObject drawing) {
+    public static Bitmap draw(JsonObject drawing) {
         Bitmap bitmap = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
         Integer background = color(drawing, "background");

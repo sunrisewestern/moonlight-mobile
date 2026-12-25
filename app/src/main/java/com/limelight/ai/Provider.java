@@ -2,6 +2,8 @@ package com.limelight.ai;
 
 import java.util.UUID;
 
+import okhttp3.HttpUrl;
+
 /** An AI service that the user has set up. Its key is kept separately, see {@link Providers}. */
 public final class Provider {
     /** How a service is talked to. Most services understand the one of OpenAI. */
@@ -82,6 +84,17 @@ public final class Provider {
 
     /** The address without what people copy along with it. */
     String base() {
-        return url.trim().replaceAll("(/chat/completions|/v1/messages|/)+$", "");
+        return url.trim().replaceAll("(/chat/completions|/images/generations|/v1/messages|/)+$", "");
+    }
+
+    /** Whether the address belongs to a service whose requests differ from those of others. */
+    boolean isAt(String domain) {
+        HttpUrl address = HttpUrl.parse(base());
+        return address != null && (address.host().equals(domain) || address.host().endsWith("." + domain));
+    }
+
+    /** Whether there is a way to ask this service for pictures. It still depends on its models. */
+    boolean canPaint() {
+        return protocol != Protocol.anthropic;
     }
 }

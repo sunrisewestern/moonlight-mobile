@@ -23,6 +23,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonParser;
 import com.limelight.R;
+import com.limelight.ai.PictureServer;
 import com.limelight.shadows.ShadowGameManager;
 import com.limelight.shadows.ShadowMoonBridge;
 
@@ -89,8 +90,12 @@ public class AssistantEntryTest {
     }
 
     private void press(View view, int text) {
-        View button = button(view, text);
-        assertNotNull(context.getString(text), button);
+        press(view, context.getString(text));
+    }
+
+    private void press(View view, String text) {
+        View button = TestApp.find(view, text);
+        assertNotNull(text, button);
         button.performClick();
         TestApp.runMainThread(300);
     }
@@ -108,10 +113,14 @@ public class AssistantEntryTest {
     }
 
     private static void save(String name) throws IOException {
-        Bitmap bitmap = Bitmap.createBitmap(Math.max(1, window().getWidth()), Math.max(1, window().getHeight()), Bitmap.Config.ARGB_8888);
+        save(window(), name);
+    }
+
+    private static void save(View view, String name) throws IOException {
+        Bitmap bitmap = Bitmap.createBitmap(Math.max(1, view.getWidth()), Math.max(1, view.getHeight()), Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
         canvas.drawColor(0xFF2B3A3C);
-        window().draw(canvas);
+        view.draw(canvas);
         File file = new File("build/outputs/screens", name + ".png");
         assertTrue(file.getParentFile().isDirectory() || file.getParentFile().mkdirs());
         try (FileOutputStream out = new FileOutputStream(file)) {
@@ -285,5 +294,68 @@ public class AssistantEntryTest {
         assertTrue(undo.isEnabled());
         undo.performClick();
         assertEquals(before, LayoutStore.snapshot(layout));
+    }
+
+    /** Drawing a single icon by hand, without the chat. */
+    @Test
+    public void drawsOneIcon() throws Exception {
+        TouchElement button = layout.elements.get(1);
+        button.label = "大地震击";
+        LayoutEditorActivity activity = Robolectric.buildActivity(LayoutEditorActivity.class, LayoutEditorActivity.intent(context, layout)).setup().get();
+        layout = store.library().findLayout(layout.id);
+        TouchElement element = layout.find(button.id);
+        View editor = activity.getWindow().getDecorView();
+        TestApp.layOut(editor, WIDTH, HEIGHT);
+        LayoutGeometry geometry = new LayoutGeometry(WIDTH, HEIGHT);
+        new Fingers(editor).tap(geometry.centerX(element), geometry.centerY(element));
+        TestApp.runMainThread(300);
+        press(editor, R.string.touch_choose_icon);
+        press(editor, R.string.ai_draw_icon);
+        TestApp.layOut(editor, WIDTH, HEIGHT);
+        assertTrue("The label is a good start", shows(editor, "大地震击"));
+        assertTrue(shows(editor, context.getString(R.string.ai_painter_in_use, context.getString(R.string.ai_painter_simple, "Ollama · qwen3"))));
+
+        // Without another model, the one of the chat draws shapes
+        server.enqueue(new MockResponse().setBody("data: {\"choices\":[{\"delta\":{\"content\":" + new JsonPrimitive("```json\n{\"background\":\"#2B1408\","
+                + "\"paths\":[{\"d\":\"M5 4L19 4L19 11L14 11L14 20L10 20L10 11L5 11Z\",\"fill\":\"#F2994A\"}]}\n```") + "}}]}\n\n"));
+        press(editor, R.string.ai_draw);
+        TestApp.waitUntil(() -> button(editor, R.string.ai_use_icon) != null);
+        String request = server.takeRequest().getBody().readUtf8();
+        assertTrue(request, request.contains("大地震击") && request.contains("Answer only with JSON"));
+        TestApp.layOut(editor, WIDTH, HEIGHT);
+        save(editor, "icon_drawn");
+
+        try (PictureServer pictures = new PictureServer()) {
+            context.getSharedPreferences("ai", Context.MODE_PRIVATE).edit().putString("providers", "[{\"id\":\"p\",\"name\":\"OpenAI\",\"url\":\""
+                    + pictures.server.url("/v1") + "\",\"model\":\"\"}]").putString("painter", "p").putString("painter_model", "gpt-image-2.6-flare").commit();
+            press(editor, "大地震击");
+            TestApp.find(window(), EditText.class).setText("a burning hammer");
+            save("icon_description");
+            ((android.app.AlertDialog) ShadowDialog.getLatestDialog()).getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+            TestApp.runMainThread(100);
+            pictures.slow = true;
+            press(editor, R.string.ai_draw_again);
+            assertNotNull(button(editor, R.string.ai_stop));
+            // It goes on while the chooser is closed
+            press(editor, R.string.touch_close);
+            pictures.slow = false;
+            press(editor, R.string.touch_choose_icon);
+            TestApp.layOut(editor, WIDTH, HEIGHT);
+            TestApp.waitUntil(() -> button(editor, R.string.ai_use_icon) != null);
+            assertEquals(1, pictures.prompts.size());
+            assertTrue(pictures.prompts.get(0).contains("a burning hammer"));
+            TestApp.layOut(editor, WIDTH, HEIGHT);
+            save(editor, "icon_painted");
+
+            pictures.refused = "hammer";
+            press(editor, R.string.ai_draw_again);
+            TestApp.waitUntil(() -> button(editor, R.string.ai_stop) == null);
+            assertNotNull("The last picture is still there", button(editor, R.string.ai_use_icon));
+            press(editor, R.string.ai_use_icon);
+        }
+        assertNull("The chooser is closed", button(editor, R.string.ai_draw_icon));
+        assertTrue(element.icon, element.icon.startsWith("img:"));
+        assertEquals("a burning hammer", store.pictureName(element.icon));
+        assertEquals(0xFFD2691E, IconLibrary.get(context).picture(element.icon).getPixel(5, 5));
     }
 }

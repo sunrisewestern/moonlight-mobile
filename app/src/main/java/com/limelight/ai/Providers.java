@@ -58,6 +58,34 @@ final class Providers {
         prefs(context).edit().putString("current", provider.id).apply();
     }
 
+    /** The service and the model that paint icons, or null if the one that answers has to draw them. */
+    @Nullable
+    static Provider painter(Context context) {
+        String id = prefs(context).getString("painter", ""), model = prefs(context).getString("painter_model", "");
+        for (Provider provider : all(context)) {
+            if (provider.id.equals(id) && provider.canPaint() && !model.isEmpty()) {
+                provider.model = model;
+                return provider;
+            }
+        }
+        return null;
+    }
+
+    static void setPainter(Context context, @Nullable Provider painter) {
+        prefs(context).edit().putString("painter", painter == null ? "" : painter.id)
+                .putString("painter_model", painter == null ? "" : painter.model).apply();
+    }
+
+    /** For one request after the other. */
+    static AiClient connect(Context context, Provider provider) {
+        return AiClient.of(provider, key(context, provider), key -> saveKey(context, provider, key));
+    }
+
+    /** For the user. */
+    static String describe(Provider provider) {
+        return provider.model.isEmpty() ? provider.name : provider.name + " · " + provider.model;
+    }
+
     private static void write(Context context, List<Provider> providers) {
         prefs(context).edit().putString("providers", GSON.toJson(providers.toArray(new Provider[0]))).apply();
     }

@@ -45,6 +45,8 @@ public final class LayoutChanges {
         /** New icons, by the IDs of their buttons. */
         private final Map<String, Bitmap> pictures = new LinkedHashMap<>();
         private final Map<String, String> pictureNames = new HashMap<>();
+        /** Icons that could not be painted, by the reason. */
+        private final Map<String, List<String>> unpainted = new LinkedHashMap<>();
         /** What the described controls are for, as far as that is known. */
         private final Map<TouchElement, LayoutArranger.Role> roles = new LinkedHashMap<>();
         /** Controls that need a place, those of them that keep their size, and those that have got a certain place. */
@@ -76,6 +78,9 @@ public final class LayoutChanges {
     /** The picture that icons can be cut out of. */
     @Nullable
     private Bitmap screen;
+    /** Icons that were painted, by their descriptions, and why others are missing. */
+    private Map<String, Bitmap> painted = Collections.emptyMap();
+    private Map<String, String> unpainted = Collections.emptyMap();
     private Set<String> selected = Collections.emptySet();
 
     /** @param width, height the size of the screen while a game is streamed */
@@ -88,6 +93,17 @@ public final class LayoutChanges {
     /** Makes it possible to cut icons out of a picture of the game. */
     public void setScreen(@Nullable Bitmap screen) {
         this.screen = screen;
+    }
+
+    /**
+     * Provides the icons that {@link #pictureDescriptions} has asked for.
+     *
+     * @param pictures by their descriptions
+     * @param failures why others are missing, by their descriptions
+     */
+    public void setPainted(Map<String, Bitmap> pictures, Map<String, String> failures) {
+        painted = pictures;
+        unpainted = failures;
     }
 
     /** @param ids the elements that the user has selected in the editor, which are marked in the description */
@@ -120,6 +136,25 @@ public final class LayoutChanges {
             }
         }
         return false;
+    }
+
+    /** The descriptions of icons that a model should paint, see {@link #setPainted}. */
+    public static List<String> pictureDescriptions(JsonObject... changes) {
+        Set<String> descriptions = new LinkedHashSet<>();
+        for (JsonObject layout : changes) {
+            for (JsonElement item : layout == null ? new JsonArray() : array(layout.get("elements"))) {
+                JsonElement icon = item.isJsonObject() ? item.getAsJsonObject().get("icon") : null;
+                if (icon != null && icon.isJsonObject()) {
+                    descriptions.add(pictureDescription(icon.getAsJsonObject()));
+                }
+            }
+        }
+        descriptions.remove("");
+        return new ArrayList<>(descriptions);
+    }
+
+    private static String pictureDescription(JsonObject icon) {
+        return string(icon, "prompt", "").trim();
     }
 
     /** The names under which an element's skill can be found. The first one is what the user has written. */
@@ -405,6 +440,10 @@ public final class LayoutChanges {
             }
             fill(plan, element, json);
         }
+        for (Map.Entry<String, List<String>> entry : plan.unpainted.entrySet()) {
+            plan.problems.add(context.getString(R.string.ai_problem_unpainted,
+                    TextUtils.join(context.getString(R.string.ai_change_separator), entry.getValue()), entry.getKey()));
+        }
     }
 
     /**
@@ -502,14 +541,28 @@ public final class LayoutChanges {
         }
     }
 
-    /** An icon that is drawn or cut out of the picture of the game. */
+    /** An icon that is painted, drawn or cut out of the picture of the game. */
     private void fillPicture(Plan plan, TouchElement e, JsonObject icon) {
-        Bitmap picture = !icon.has("crop") ? IconDrawing.draw(icon)
-                : screen == null ? null : IconDrawing.crop(screen, array(icon.get("crop")));
-        String name = string(icon, "name", e.label);
+        String description = pictureDescription(icon);
+        Bitmap picture = painted.get(description);
         if (picture == null) {
-            plan.problems.add(context.getString(R.string.ai_problem_picture, name.isEmpty() ? nameOf(e) : name));
-        } else {
+            picture = !icon.has("crop") ? IconDrawing.draw(icon)
+                    : screen == null ? null : IconDrawing.crop(screen, array(icon.get("crop")));
+        }
+        String name = string(icon, "name", e.label);
+        String shownName = name.isEmpty() ? nameOf(e) : name;
+        String reason = unpainted.get(description);
+        if (reason != null) {
+            List<String> names = plan.unpainted.get(reason);
+            if (names == null) {
+                names = new ArrayList<>();
+                plan.unpainted.put(reason, names);
+            }
+            names.add(shownName);
+        } else if (picture == null) {
+            plan.problems.add(context.getString(R.string.ai_problem_picture, shownName));
+        }
+        if (picture != null) {
             plan.pictures.put(e.id, picture);
             plan.pictureNames.put(e.id, name);
         }

@@ -11,10 +11,13 @@ import android.widget.GridView;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import com.limelight.R;
+import com.limelight.ai.IconPainter;
+import com.limelight.ai.PainterEditor;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -37,9 +40,11 @@ final class IconPicker extends LinearLayout {
     }
 
     private static final String[] CATEGORIES = {"attack", "element", "defense", "summon", "move", "ui"};
-    private static final int[] TABS = {R.string.touch_icons_poe2, R.string.touch_icons_mine,
+    private static final int[] TABS = {R.string.touch_icons_poe2, R.string.touch_icons_mine, R.string.ai_draw_icon,
             R.string.touch_icons_attack, R.string.touch_icons_element, R.string.touch_icons_defense,
             R.string.touch_icons_summon, R.string.touch_icons_move, R.string.touch_icons_ui};
+    private static final int FIRST_CATEGORY = TABS.length - CATEGORIES.length;
+    private static final int MAX_DESCRIPTION = 500, MAX_NAME = 60;
     /** The tab that was open last is opened again. */
     private static int lastTab;
 
@@ -49,6 +54,8 @@ final class IconPicker extends LinearLayout {
     private final boolean canImport;
     private final Listener listener;
     private final int color;
+    private final IconPainter painter;
+    private final Runnable onPainter = this::showPainter;
     private final Locale locale;
     private final FrameLayout content;
 
@@ -57,12 +64,13 @@ final class IconPicker extends LinearLayout {
     /** Null for all skills, empty for those without a group. */
     private String group;
 
-    IconPicker(Ui ui, LayoutStore store, SkillCatalog catalog, int color, boolean canImport, Listener listener) {
+    IconPicker(Ui ui, LayoutStore store, SkillCatalog catalog, TouchElement element, boolean canImport, Listener listener) {
         super(ui.context);
         this.ui = ui;
         this.store = store;
         this.catalog = catalog;
-        this.color = color;
+        this.color = element.color;
+        this.painter = IconPainter.of(element.id, element.label);
         this.canImport = canImport;
         this.listener = listener;
         this.locale = ui.context.getResources().getConfiguration().locale;
@@ -109,13 +117,17 @@ final class IconPicker extends LinearLayout {
 
     private void showTab(int index) {
         lastTab = index;
+        painter.removeListener(onPainter);
         content.removeAllViews();
         if (index == 0) {
             showSkills();
         } else if (index == 1) {
             showPictures();
+        } else if (index < FIRST_CATEGORY) {
+            painter.setListener(onPainter);
+            showPainter();
         } else {
-            content.addView(grid(new IconAdapter(ui.icons.glyphs(CATEGORIES[index - 2]), false), 62));
+            content.addView(grid(new IconAdapter(ui.icons.glyphs(CATEGORIES[index - FIRST_CATEGORY]), false), 62));
         }
     }
 
@@ -262,6 +274,111 @@ final class IconPicker extends LinearLayout {
                 });
             }
         }).show();
+    }
+
+    // Drawing by a model
+
+    private void showPainter() {
+        content.removeAllViews();
+        Bitmap picture = painter.picture();
+        boolean running = painter.isRunning();
+        LinearLayout row = ui.row();
+        row.setGravity(Gravity.TOP);
+
+        LinearLayout preview = ui.column();
+        preview.setGravity(Gravity.CENTER);
+        preview.setBackground(ui.shape(Ui.CARD, 14));
+        preview.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
+        if (picture != null) {
+            preview.addView(ui.picture(picture, 112, false), new LinearLayout.LayoutParams(ui.dp(112), ui.dp(112)));
+            LinearLayout.LayoutParams small = new LinearLayout.LayoutParams(ui.dp(44), ui.dp(44));
+            small.topMargin = ui.dp(10);
+            preview.addView(ui.picture(picture, 44, true), small); // about as large as on a button
+        } else {
+            ImageView symbol = new ImageView(ui.context);
+            symbol.setImageDrawable(ui.glyph(IconLibrary.GLYPH_PREFIX + "creation", Ui.MUTED));
+            preview.addView(symbol, new LinearLayout.LayoutParams(ui.dp(56), ui.dp(56)));
+        }
+        preview.setAlpha(running ? 0.45f : 1);
+        ui.addToRow(row, preview, 0).setLayoutParams(new LayoutParams(ui.dp(136), ui.dp(picture == null ? 136 : 190)));
+
+        LinearLayout column = ui.column();
+        ui.add(column, ui.label(R.string.ai_draw_subject), 0);
+        String description = painter.description();
+        TextView field = ui.chip(description.isEmpty() ? ui.context.getString(R.string.ai_draw_hint) : description, false,
+                () -> editDescription(false));
+        field.setTextColor(description.isEmpty() ? Ui.MUTED : Ui.TEXT);
+        field.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        field.setMaxLines(4);
+        field.setEllipsize(TextUtils.TruncateAt.END);
+        ui.add(column, field, 5);
+
+        LinearLayout buttons = ui.row();
+        if (running) {
+            ui.addToRow(buttons, ui.button(R.string.ai_stop, false, painter::stop), 0);
+        } else {
+            if (picture != null) {
+                ui.addToRow(buttons, ui.button(R.string.ai_use_icon, true, () -> use(picture, painter.pictureName())), 0);
+            }
+            ui.addToRow(buttons, ui.button(picture == null ? R.string.ai_draw : R.string.ai_draw_again, picture == null, this::draw), 0);
+        }
+        ui.add(column, buttons, 10);
+        if (running || painter.failure() != null) {
+            TextView state = ui.text(running ? ui.context.getString(R.string.ai_drawing) : painter.failure(), 13, running ? Ui.ACCENT : Ui.DANGER);
+            state.setLineSpacing(0, 1.15f);
+            ui.add(column, state, 10);
+        }
+        String model = IconPainter.describeModel(ui.context);
+        if (model == null) {
+            TextView missing = ui.text(ui.context.getString(R.string.ai_no_service), 13, Ui.ACCENT);
+            missing.setLineSpacing(0, 1.15f);
+            ui.add(column, missing, 12);
+        } else {
+            LinearLayout models = ui.row();
+            TextView chip = ui.chip(ui.context.getString(R.string.ai_painter_in_use, model), false,
+                    () -> PainterEditor.show(ui.context, this::showPainterAgain));
+            chip.setTextSize(12);
+            ui.addToRow(models, chip, 0);
+            ui.add(column, models, 12);
+            ui.add(column, ui.hint(R.string.ai_painter_hint), 6);
+        }
+        ((LayoutParams) ui.addToRow(row, column, 1).getLayoutParams()).setMarginStart(ui.dp(14));
+
+        ScrollView scroll = new ScrollView(ui.context);
+        scroll.addView(row);
+        content.addView(scroll);
+    }
+
+    /** After a dialog, in case another tab was opened in the meantime. */
+    private void showPainterAgain() {
+        if (isAttachedToWindow() && TABS[lastTab] == R.string.ai_draw_icon) {
+            showPainter();
+        }
+    }
+
+    private void editDescription(boolean draw) {
+        ui.prompt(R.string.ai_draw_subject, R.string.ai_draw_hint, painter.description(), MAX_DESCRIPTION, 4, text -> {
+            painter.describe(text);
+            if (draw && !text.isEmpty()) {
+                painter.start(ui.context);
+            } else {
+                showPainterAgain();
+            }
+        });
+    }
+
+    private void draw() {
+        if (painter.description().isEmpty()) {
+            editDescription(true);
+        } else {
+            painter.start(ui.context);
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        painter.removeListener(onPainter);
     }
 
     // Skills
@@ -411,13 +528,18 @@ final class IconPicker extends LinearLayout {
                 Toast.makeText(ui.context, R.string.touch_skill_icon_failed, Toast.LENGTH_SHORT).show();
                 return;
             }
-            try {
-                String icon = ui.icons.addPicture(bitmap, catalog.nameOf(skill, locale));
-                store.save();
-                listener.onIcon(icon);
-            } catch (IOException e) {
-                Toast.makeText(ui.context, R.string.touch_save_failed, Toast.LENGTH_LONG).show();
-            }
+            use(bitmap, catalog.nameOf(skill, locale));
         });
+    }
+
+    /** Adds the picture to those of the user and chooses it. */
+    private void use(Bitmap picture, String name) {
+        try {
+            String icon = ui.icons.addPicture(picture, name.length() > MAX_NAME ? name.substring(0, MAX_NAME) : name);
+            store.save();
+            listener.onIcon(icon);
+        } catch (IOException e) {
+            Toast.makeText(ui.context, R.string.touch_save_failed, Toast.LENGTH_LONG).show();
+        }
     }
 }

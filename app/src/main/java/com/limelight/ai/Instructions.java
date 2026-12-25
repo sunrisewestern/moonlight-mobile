@@ -2,6 +2,29 @@ package com.limelight.ai;
 
 /** What the assistant has to know about the app. */
 final class Instructions {
+    private static final String SHAPES = "\"background\": \"#RRGGBB\", \"paths\": [{\"d\": \"M12 4L...\", \"fill\": \"#RRGGBB\", "
+            + "\"stroke\": \"#RRGGBB\", \"width\": 1.5}]}";
+    private static final String SQUARE = " with SVG paths on a square of 24 units, few bold shapes between 4 and 20, because it is small "
+            + "and cut to the shape of the button.";
+
+    /** For models that have to draw icons themselves. */
+    static final String DRAWING = "If none of them fits or the user wants an own icon, draw it: {\"name\": \"...\", " + SHAPES + SQUARE;
+
+    /** If the user has chosen another model that paints icons. */
+    static final String PAINTING = "If none of them fits, draw it: {\"name\": \"...\", " + SHAPES + SQUARE + " If the user asks for own, "
+            + "drawn, painted or nicer icons, another model paints them from your description. Add it to the same object: \"prompt\": "
+            + "\"a glowing war hammer smashing cracked ground, orange sparks, dark background\". Write it in English: one clear subject, what "
+            + "it does, colours and style, the same style for all icons. A skill can have such an icon as well. The paths then are only "
+            + "shown if painting fails, so one or two shapes are enough. The user pays for every painted picture: never add a prompt "
+            + "unless they have asked for such icons, not more than " + Painter.MAX_PICTURES + " in one answer, and repeat a prompt word for "
+            + "word if its icon should stay as it is, because then it is not painted again.";
+
+    /** For a single icon, which the user describes in the chooser of icons. */
+    static final String SKETCH = "You draw the icon of a button for a game on the touch screen of a phone. The user tells you what it should "
+            + "show. If that is the name of a skill, an item or a function of a game such as Path of Exile 2, show what it does. Answer only "
+            + "with JSON in this form and nothing else: {" + SHAPES + SQUARE + " Use up to 12 shapes, a dark background and bright colours "
+            + "with strong contrast.";
+
     static final String TEXT = "You are the assistant inside an Android app that streams games from the user's PC (a Moonlight client; the PC runs "
             + "Sunshine, Apollo or similar) and shows gamepad, keyboard and mouse controls on the touch screen, like a game made for phones. "
             + "It is mostly used for Path of Exile 2. You help the user to find the right settings, and you build and change the touch "
@@ -57,10 +80,7 @@ final class Instructions {
             + "Convert with the ratio in <state> to see if elements touch each other, and keep them inside the screen. The thumbs reach the lower "
             + "left and the lower right corner best.\n"
             + "- label: short text; shape: circle | round | square | none; color: \"#RRGGBB\"; opacity 0..1\n"
-            + "- icon: one of the names below, or \"none\". If none of them fits or the user wants an own icon, draw it: {\"name\": \"...\", "
-            + "\"background\": \"#RRGGBB\", \"paths\": [{\"d\": \"M12 4L...\", \"fill\": \"#RRGGBB\", \"stroke\": \"#RRGGBB\", \"width\": 1.5}]} with SVG "
-            + "paths on a square of 24 units, few bold shapes between 4 and 20, because it is small and cut to the shape of the button. If the "
-            + "user has attached a picture of the game and wants icons from it: {\"name\": \"...\", \"crop\": [left, top, right, bottom]} in "
+            + "- icon: one of the names below, or \"none\". {drawing} If the user has attached a picture of the game and wants icons from it: {\"name\": \"...\", \"crop\": [left, top, right, bottom]} in "
             + "percent of the picture, exactly around the icon.\n"
             + "- keys: what a button presses, several at once for a combination\n"
             + "- trigger: how a button reacts. hold: down as long as the finger is; it goes down at once, so dragging only changes the direction "

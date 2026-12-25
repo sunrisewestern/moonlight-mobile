@@ -1000,7 +1000,7 @@ final class LayoutEditorView extends FrameLayout {
     }
 
     private void openIconPicker(TouchElement e) {
-        openPicker(new IconPicker(ui, store, SkillCatalog.get(getContext()), e.color, host.canImport(), new IconPicker.Listener() {
+        openPicker(new IconPicker(ui, store, SkillCatalog.get(getContext()), e, host.canImport(), new IconPicker.Listener() {
             @Override
             public void onIcon(String icon) {
                 closePicker();

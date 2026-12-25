@@ -33,6 +33,9 @@ import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
 
+import androidx.core.graphics.drawable.RoundedBitmapDrawable;
+import androidx.core.graphics.drawable.RoundedBitmapDrawableFactory;
+
 import com.limelight.R;
 
 /** Builds the dark panels shown on top of the stream and in the editor. */
@@ -213,6 +216,21 @@ public final class Ui {
         } else {
             view.setImageDrawable(icons.glyph(icon) == null ? null : glyph(icon, color));
         }
+    }
+
+    /** Shows a picture as it looks on a button, with round corners or as a circle. */
+    public ImageView picture(Bitmap picture, float sizeDp, boolean circle) {
+        RoundedBitmapDrawable drawable = RoundedBitmapDrawableFactory.create(context.getResources(), picture);
+        drawable.setAntiAlias(true);
+        if (circle) {
+            drawable.setCircular(true);
+        } else {
+            drawable.setCornerRadius(dp(sizeDp) / 10f);
+        }
+        ImageView view = new ImageView(context);
+        view.setImageDrawable(drawable);
+        view.setLayoutParams(new FrameLayout.LayoutParams(dp(sizeDp), dp(sizeDp)));
+        return view;
     }
 
     public LinearLayout column() {
@@ -416,12 +434,24 @@ public final class Ui {
 
     /** Asks for a line of text. */
     void prompt(int title, String initial, int maxLength, OnValue<String> onText) {
+        prompt(title, 0, initial, maxLength, 1, onText);
+    }
+
+    /** @param hint a text for an empty field or 0 */
+    void prompt(int title, int hint, String initial, int maxLength, int lines, OnValue<String> onText) {
         AlertDialog.Builder builder = dialog();
         EditText input = new EditText(builder.getContext());
         input.setText(initial);
         input.setSelectAllOnFocus(true);
         input.setSingleLine();
         input.setInputType(InputType.TYPE_CLASS_TEXT);
+        if (lines > 1) { // the text is wrapped, but the key for a new line still finishes it
+            input.setHorizontallyScrolling(false);
+            input.setMaxLines(lines);
+        }
+        if (hint != 0) {
+            input.setHint(hint);
+        }
         input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(maxLength)});
         FrameLayout frame = new FrameLayout(context);
         frame.setPadding(dp(20), dp(8), dp(20), 0);

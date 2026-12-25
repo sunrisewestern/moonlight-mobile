@@ -335,6 +335,7 @@ public class AssistantScreenTest {
         RecordedRequest request = server.takeRequest();
         String body = request.getBody().clone().readUtf8();
         assertTrue(body, body.contains("list_fps | ") && body.contains("pad:rt") && !body.contains("{settings}") && !body.contains("secret"));
+        assertTrue(body.contains("the user wants an own icon, draw it") && !body.contains("{drawing}") && !body.contains("\\\"prompt\\\""));
         assertTrue(lastMessage(request).endsWith("</state>\n\n怎样降低延迟？技能按钮也太小了"));
 
         press(R.string.ai_apply);
@@ -379,6 +380,141 @@ public class AssistantScreenTest {
         assertFalse(assistant.isRunning());
         assertTrue(shown().contains(activity.getString(R.string.ai_stopped)));
         dialog().dismiss();
+    }
+
+    private Provider addPictureService(PictureServer pictures) {
+        Provider provider = new Provider();
+        provider.name = "OpenAI";
+        provider.url = pictures.server.url("/v1").toString();
+        Providers.save(context, provider, "paint");
+        return provider;
+    }
+
+    @Test
+    public void choosesAModelForDrawing() throws Exception {
+        assertNull("Nothing to choose from", page.findPreference("ai_painter"));
+        Provider claude = Provider.of(Provider.PRESETS[0]);
+        Providers.save(context, claude, "");
+        page.onResume();
+        assertEquals(activity.getString(R.string.ai_painter_follow), page.findPreference("ai_painter").getSummary());
+        click("ai_painter");
+        assertTrue("Claude does not generate pictures", shown().contains(activity.getString(R.string.ai_painter_no_service)));
+        assertNull(find(dialog().getWindow().getDecorView(), claude.name));
+        dialog().dismiss();
+
+        try (PictureServer pictures = new PictureServer()) {
+            Provider provider = addPictureService(pictures);
+            click("ai_painter");
+            Dialog editor = dialog();
+            find(editor.getWindow().getDecorView(), "OpenAI").performClick();
+            waitUntil(() -> dialog() != editor);
+            ListView list = findList(dialog().getWindow().getDecorView());
+            assertEquals("Only those that paint", 2, list.getAdapter().getCount());
+            list.performItemClick(null, 0, 0);
+            idle();
+            assertEquals("gpt-image-2.6-flare", input(editor.getWindow().getDecorView()).getText().toString());
+            View window = editor.getWindow().getDecorView();
+            find(window, activity.getString(R.string.ai_painter_try)).performClick();
+            find(window, activity.getString(R.string.ai_painter_try)).performClick(); // is not paid for twice
+            waitUntil(() -> !text(window).contains(activity.getString(R.string.ai_drawing)));
+            assertEquals(1, pictures.prompts.size());
+            assertTrue(pictures.prompts.get(0), pictures.prompts.get(0).contains("It shows: a blazing fireball"));
+            save(window, "ai_painter");
+            pictures.refused = "fireball";
+            find(window, activity.getString(R.string.ai_painter_try)).performClick();
+            waitUntil(() -> text(window).contains("no credit"));
+
+            ((android.app.AlertDialog) editor).getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+            idle();
+            assertFalse(editor.isShowing());
+            assertEquals("gpt-image-2.6-flare", Providers.painter(context).model);
+            assertEquals("The chat keeps its own", claude.id, Providers.current(context).id);
+            assertEquals("OpenAI · gpt-image-2.6-flare", page.findPreference("ai_painter").getSummary());
+            save(activity.getWindow().getDecorView(), "ai_page_painter");
+
+            Providers.delete(context, provider);
+            page.onResume();
+            assertNull(Providers.painter(context));
+            assertEquals(activity.getString(R.string.ai_painter_follow), page.findPreference("ai_painter").getSummary());
+        }
+    }
+
+    private static String icons(String... prompts) {
+        StringBuilder elements = new StringBuilder();
+        for (String prompt : prompts) {
+            elements.append(elements.length() == 0 ? "" : ",").append("{\"keys\":[\"pad:rt\"],\"role\":\"skill\",\"label\":\"").append(prompt)
+                    .append("\",\"icon\":{\"name\":\"").append(prompt).append("\",\"prompt\":\"").append(prompt)
+                    .append("\",\"background\":\"#101010\",\"paths\":[{\"d\":\"M4 4L20 4L12 20Z\",\"fill\":\"#FFFFFF\"}]}}");
+        }
+        return "画好了。\n```json\n{\"new_layout\":{\"game\":\"流放之路 2\",\"name\":\"战士\",\"elements\":[" + elements + "]}}\n```";
+    }
+
+    @Test
+    public void paintsTheIconsOfAnAnswer() throws Exception {
+        addService();
+        try (PictureServer pictures = new PictureServer()) {
+            Provider painter = addPictureService(pictures);
+            painter.model = "gpt-image-2.6-flare";
+            Providers.setPainter(context, painter);
+            click("ai_open");
+            assertTrue(shown().contains(activity.getString(R.string.ai_painter_in_use, painter.model)));
+            Assistant assistant = Assistant.get(activity);
+            pictures.slow = true;
+            enqueue(server, icons("a hammer", "a shout", "a leap"));
+            ask("给技能画图标");
+            waitUntil(() -> shown().contains(activity.getString(R.string.ai_painting, 1, 3)));
+            save(dialog().getWindow().getDecorView(), "ai_painting");
+            pictures.refused = "a leap";
+            pictures.slow = false;
+            waitUntil(() -> !assistant.isRunning());
+            String instructions = server.takeRequest().getBody().readUtf8();
+            assertTrue(instructions, instructions.contains("The user pays for every painted picture") && !instructions.contains("{drawing}"));
+            Proposal proposal = assistant.turns().get(0).proposal;
+            assertEquals("One reason for all of them", 1, proposal.problems.size());
+            assertTrue(proposal.problems.get(0), proposal.problems.get(0).contains("a leap") && proposal.problems.get(0).contains("no credit"));
+            assertEquals(3, pictures.prompts.size());
+            save(dialog().getWindow().getDecorView(), "ai_painted");
+
+            // Only the missing one is painted when the model corrects its answer
+            pictures.refused = null;
+            enqueue(server, icons("a hammer", "a shout", "a leap"));
+            press(R.string.ai_fix);
+            waitUntil(() -> !assistant.isRunning());
+            assertTrue(assistant.turns().get(1).proposal.problems.toString(), assistant.turns().get(1).proposal.problems.isEmpty());
+            assertEquals(4, pictures.prompts.size());
+            assertTrue(lastMessage(server.takeRequest()).contains("no credit"));
+            Proposal corrected = assistant.turns().get(1).proposal;
+            corrected.apply((layout, isNew) -> {
+            });
+            TouchLayout created = corrected.created;
+            long own = created.elements.stream().filter(e -> e.icon != null && e.icon.startsWith("img:")).map(e -> e.icon).distinct().count();
+            assertEquals(3, own);
+            corrected.undo((layout, isNew) -> {
+            });
+
+            // More than a layout needs
+            String[] many = new String[Painter.MAX_PICTURES + 2];
+            for (int i = 0; i < many.length; i++) {
+                many[i] = "skill " + i;
+            }
+            enqueue(server, icons(many));
+            ask("再多画一些");
+            waitUntil(() -> !assistant.isRunning());
+            assertEquals(4 + Painter.MAX_PICTURES, pictures.prompts.size());
+            String problems = assistant.turns().get(2).proposal.problems.toString();
+            assertTrue(problems, problems.contains("skill 13") && problems.contains(activity.getString(R.string.ai_painting_limit, Painter.MAX_PICTURES)));
+
+            // Whoever does not want to wait gets the changes with simple icons
+            pictures.slow = true;
+            enqueue(server, icons("a shield", "a hammer"));
+            ask("换一批");
+            waitUntil(() -> shown().contains(activity.getString(R.string.ai_painting, 1, 1)));
+            press(R.string.ai_stop);
+            waitUntil(() -> !assistant.isRunning());
+            Proposal stopped = assistant.turns().get(3).proposal;
+            assertFalse(stopped.isEmpty());
+            assertTrue(stopped.problems.toString(), stopped.problems.toString().contains(activity.getString(R.string.ai_stopped)));
+        }
     }
 
     @Test

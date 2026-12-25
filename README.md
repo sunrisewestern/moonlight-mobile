@@ -15,7 +15,7 @@ It is based on [Artemis](https://github.com/ClassicOldSong/moonlight-android) 20
 - **Every button is independent**: position, size, shape, color, opacity, icon, label and mapping are set for each one. The D-pad is four separate buttons that can go anywhere.
 - **Any mapping**: all gamepad buttons (including back buttons, touchpad and stick directions), keyboard, mouse, wheel, and combinations such as `LT+X`.
 - **Saved by game and character**: a game can have several characters with a layout each, which you can sort by dragging. A stream opens the layout that was last used for the game, and you can switch while playing. A game is recognized under its English and its Chinese name.
-- **POE2 skill icons**: search skills by their English or Chinese name and use them as button icons. You can also cut icons out of the game's picture, or import pictures and ZIP icon packs.
+- **POE2 skill icons**: search skills by their English or Chinese name and use them as button icons. You can also cut icons out of the game's picture, import pictures and ZIP icon packs, or let an AI model draw them.
 - **Mobile game controls**: the movement stick appears where your finger lands. Hold a skill and drag to aim it (right stick). How each skill reacts can be chosen separately.
 - **Combat page and menu page**: in combat, touches between the buttons are ignored. On the menu page, tapping the picture is a mouse click, which is handy for the inventory and the passive tree.
 - **Visual editor**: drag and pinch right on the stream, with multiple selection, alignment, undo and redo.
@@ -109,11 +109,22 @@ Select a button in the editor first, and “this button” refers to it. The AI 
 
 Only POE2 has built-in default functions. Other gamepad games get all the keys too, but only with the names of the keys. A layout does not change the key bindings of the game, so the two have to match.
 
+### Drawing your own icons
+
+- **In the chat**: ask for own icons, as in the last example above.
+- **When choosing an icon**: tap a button in the layout editor, then **Choose icon → AI drawing**. Describe the icon, tap **Draw**, and use the result or draw again. The label of the button is the first suggestion.
+
+By default, the model of the chat draws the icons from simple shapes. For real pictures, choose a model that generates them in **Settings → AI assistant → Drawing model**. It can belong to another service than the chat, for example Claude for the chat and OpenAI for the icons. Services that have such models include OpenAI, Gemini, SiliconFlow, OpenRouter, Qwen, GLM and xAI. Claude and DeepSeek have none.
+
+The service usually charges for every picture. In the chat, icons are only painted if you ask for them, at most 12 per answer, and icons that stay the same are not painted again. If painting fails, you get simple shapes and the reason.
+
+### Layout files from another AI
+
 To create a layout file with an AI outside the app, give it [this guide](docs/touch-layout-for-ai.md) (in Chinese).
 
 ### Privacy and cost
 
-Each question sends the question, the app's settings, the names of your games and layouts, the selected layout, information about the screen and the picture that you have attached to the service that you have chosen. The service may charge you for this. The API key is stored encrypted on the phone and is not part of the questions.
+Each question sends the question, the app's settings, the names of your games and layouts, the selected layout, information about the screen and the picture that you have attached to the service that you have chosen. A separate drawing model only gets the descriptions of the icons. The services may charge you for this. The API key is stored encrypted on the phone and is not part of the questions.
 
 Signing in with a ChatGPT account uses the method of OpenAI's open source program Codex. OpenAI has not opened it to other apps, and it may stop working at any time. Whether to use it is up to you.
 
