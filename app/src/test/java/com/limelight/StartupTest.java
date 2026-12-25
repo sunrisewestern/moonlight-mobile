@@ -50,8 +50,8 @@ public class StartupTest {
 
     @Test
     public void testApplicationStartup() {
-        // Test ArtemisApplication creation and initialization
-        ArtemisApplication app = new ArtemisApplication();
+        // Test ArtemisApplication initialization. Only the application of the context has resources and files.
+        ArtemisApplication app = (ArtemisApplication) context;
         app.onCreate();
 
         // Verify ProfilesManager was initialized
