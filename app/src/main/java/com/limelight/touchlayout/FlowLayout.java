@@ -5,7 +5,7 @@ import android.view.View;
 import android.view.ViewGroup;
 
 /** Places its children next to each other and continues in the next line when a line is full. */
-final class FlowLayout extends ViewGroup {
+public final class FlowLayout extends ViewGroup {
     private final int gap;
 
     FlowLayout(Context context, int gap) {

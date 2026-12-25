@@ -190,6 +190,10 @@ public final class LayoutStore {
         return GSON.toJson(layout);
     }
 
+    static TouchLayout parse(String snapshot) {
+        return GSON.fromJson(snapshot, TouchLayout.class);
+    }
+
     /** Puts a layout back into an earlier state without replacing the object. */
     static void restore(TouchLayout layout, String snapshot) {
         TouchLayout earlier = GSON.fromJson(snapshot, TouchLayout.class);

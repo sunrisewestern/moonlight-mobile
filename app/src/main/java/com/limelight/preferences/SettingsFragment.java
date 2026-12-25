@@ -87,7 +87,7 @@ public class SettingsFragment extends PreferenceFragmentCompat
     /** These belong to the app or cannot be different in each profile. */
     private static final String[] NOT_IN_PROFILES = {"option_touch_layouts", "option_reset_osc_preference",
             "option_reset_osc", "import_keyboard_file", "export_keyboard_file", "import_special_button_file",
-            "option_help_custom_keys", "page_about", "page_backup"};
+            "option_help_custom_keys", "page_about", "page_ai", "page_backup"};
 
     // HACK for Android 9
     static DisplayCutout displayCutoutP;

@@ -20,6 +20,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.limelight.R;
+import com.limelight.ai.AssistantDialog;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -222,6 +223,7 @@ final class LayoutEditorView extends FrameLayout {
             board.invalidate();
             showPanel();
         }), 0);
+        ui.addToRow(bar, ui.button(R.string.ai_short, false, this::openAssistant), 0);
         ui.addToRow(bar, ui.button(R.string.touch_done, true, host::closeEditor), 0);
 
         HorizontalScrollView scroll = new HorizontalScrollView(getContext());
@@ -229,6 +231,33 @@ final class LayoutEditorView extends FrameLayout {
         scroll.setPadding(ui.dp(4), ui.dp(6), ui.dp(4), ui.dp(6));
         scroll.addView(bar);
         return scroll;
+    }
+
+    private void openAssistant() {
+        AssistantDialog.show(getContext(), layout, new AssistantDialog.Host() {
+            @Override
+            public boolean canCapture() {
+                return true;
+            }
+
+            @Override
+            public void capture(Ui.OnValue<Bitmap> onCaptured) {
+                host.captureScreen(onCaptured);
+            }
+
+            @Override
+            public boolean isStreaming() {
+                return !host.canImport();
+            }
+
+            @Override
+            public void onLayout(TouchLayout changedLayout, boolean created) {
+                if (changedLayout == layout) {
+                    changed();
+                    select(null);
+                }
+            }
+        });
     }
 
     private void updateToolbar() {

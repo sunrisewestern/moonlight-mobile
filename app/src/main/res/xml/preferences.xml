@@ -981,6 +981,13 @@
         android:title="@string/settings_group_app"
         app:iconSpaceReserved="false">
 
+        <!-- Shown by AiFragment -->
+        <Preference
+            android:icon="@drawable/ic_page_ai"
+            android:key="page_ai"
+            android:summary="@string/page_ai_summary"
+            android:title="@string/page_ai" />
+
         <!-- Shown by BackupFragment -->
         <Preference
             android:icon="@drawable/ic_page_backup"

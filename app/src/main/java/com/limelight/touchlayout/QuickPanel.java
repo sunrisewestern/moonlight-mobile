@@ -17,6 +17,8 @@ final class QuickPanel extends FrameLayout {
 
         void onEdit();
 
+        void onAssistant();
+
         void onMenuPage(boolean show);
 
         /** One of the app functions that buttons can have as well. */
@@ -63,7 +65,10 @@ final class QuickPanel extends FrameLayout {
         ui.addToRow(create, ui.button(R.string.touch_new_game, false, () -> createGame(appName)), 1);
         ui.add(content, create, 12);
 
-        ui.add(content, ui.button(R.string.touch_edit_layout, true, listener::onEdit), 16);
+        LinearLayout change = ui.row();
+        ui.addToRow(change, ui.button(R.string.touch_edit_layout, true, listener::onEdit), 1);
+        ui.addToRow(change, ui.button(R.string.ai_assistant, false, listener::onAssistant), 1);
+        ui.add(content, change, 16);
         ui.add(content, ui.choice(R.string.touch_page, new int[]{R.string.touch_page_combat, R.string.touch_page_menu},
                 menuPage ? 1 : 0, index -> listener.onMenuPage(index == 1)), 14);
         ui.add(content, ui.slider(R.string.touch_opacity_all, 0.05f, 1, 0.05f, current.opacity,

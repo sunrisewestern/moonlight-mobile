@@ -381,6 +381,17 @@ public final class SkillCatalog {
         return result;
     }
 
+    /** The skill with this English or Chinese name, or null. */
+    Skill find(String name) {
+        String wanted = searchable(name);
+        for (Skill skill : skills) {
+            if (!wanted.isEmpty() && (searchable(skill.english).equals(wanted) || searchable(skill.chinese).equals(wanted))) {
+                return skill;
+            }
+        }
+        return null;
+    }
+
     /** The groups that occur, those with the most skills first. */
     List<String> groups() {
         Map<String, Integer> count = new LinkedHashMap<>();

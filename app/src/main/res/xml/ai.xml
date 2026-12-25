@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nothing here is saved by the preferences themselves, see AiFragment -->
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    android:title="@string/page_ai">
+
+    <Preference
+        android:key="ai_open"
+        android:summary="@string/ai_open_summary"
+        android:title="@string/ai_open" />
+
+    <PreferenceCategory
+        android:key="ai_services"
+        android:title="@string/ai_services" />
+
+    <Preference
+        android:key="ai_note"
+        android:selectable="false"
+        android:summary="@string/ai_privacy" />
+</PreferenceScreen>

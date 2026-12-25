@@ -92,6 +92,10 @@ public final class IconLibrary {
         return result;
     }
 
+    List<String> glyphNames() {
+        return new ArrayList<>(glyphs.keySet());
+    }
+
     /** The outline of a built-in icon, or null if the icon is something else. */
     Path glyph(String icon) {
         if (icon == null || !icon.startsWith(GLYPH_PREFIX)) {
