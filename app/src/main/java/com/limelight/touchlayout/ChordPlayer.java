@@ -29,6 +29,7 @@ final class ChordPlayer {
     private boolean resumed;
     /** Latest time at which a press that is already released is over. */
     private long endsAt;
+    private long pressedAt;
 
     ChordPlayer(InputMixer mixer, Clock clock, List<Output> chord, int stepMs) {
         this.mixer = mixer;
@@ -67,7 +68,8 @@ final class ChordPlayer {
             }
         }
         mixer.commit();
-        endsAt = clock.now() + MIN_HOLD_MS;
+        pressedAt = clock.now();
+        endsAt = pressedAt + MIN_HOLD_MS;
         if (released) {
             clock.post(finish, MIN_HOLD_MS);
         }
@@ -145,6 +147,11 @@ final class ChordPlayer {
     /** Time until a released press is over. */
     long remaining() {
         return Math.max(0, endsAt - clock.now());
+    }
+
+    /** When the last output of the chord went down. */
+    long pressedAt() {
+        return pressedAt;
     }
 
     Output action() {

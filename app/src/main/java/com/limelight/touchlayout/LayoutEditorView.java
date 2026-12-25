@@ -388,35 +388,7 @@ final class LayoutEditorView extends FrameLayout {
         addAppearance(content, e);
         addSize(content, e);
 
-        // How it reacts
-        List<TouchElement.Trigger> triggers = Arrays.asList(TouchElement.Trigger.hold, TouchElement.Trigger.aim,
-                TouchElement.Trigger.release, TouchElement.Trigger.toggle);
-        int[] triggerHints = {R.string.touch_trigger_hold_hint, R.string.touch_trigger_aim_hint,
-                R.string.touch_trigger_release_hint, R.string.touch_trigger_toggle_hint};
-        ui.add(content, ui.choice(R.string.touch_trigger, new int[]{R.string.touch_trigger_hold,
-                R.string.touch_trigger_aim, R.string.touch_trigger_release, R.string.touch_trigger_toggle},
-                triggers.indexOf(e.trigger), index -> {
-                    e.trigger = triggers.get(index);
-                    if (e.trigger == TouchElement.Trigger.aim && !e.aims()) {
-                        e.drag = TouchElement.Drag.aim_right;
-                    }
-                    refresh();
-                }), 16);
-        ui.add(content, ui.hint(triggerHints[triggers.indexOf(e.trigger)]), 5);
-        ui.add(content, ui.choice(R.string.touch_drag, new int[]{R.string.touch_drag_none, R.string.touch_drag_aim_right,
-                R.string.touch_drag_aim_left, R.string.touch_drag_slide}, e.drag.ordinal(), index -> {
-            e.drag = TouchElement.Drag.values()[index];
-            if (e.trigger == TouchElement.Trigger.aim && !e.aims()) {
-                e.trigger = TouchElement.Trigger.hold;
-            }
-            refresh();
-        }), 14);
-        if (e.aims()) {
-            ui.add(content, ui.hint(R.string.touch_drag_aim_hint), 5);
-            addTravel(content, e, R.string.touch_drag_distance);
-        } else if (e.drag == TouchElement.Drag.slide) {
-            ui.add(content, ui.hint(R.string.touch_drag_slide_hint), 5);
-        }
+        addReaction(content, Collections.singletonList(e));
         ui.add(content, ui.toggle(R.string.touch_solo, R.string.touch_solo_hint, e.solo, value -> {
             e.solo = value;
             changed();
@@ -428,6 +400,62 @@ final class LayoutEditorView extends FrameLayout {
         }
         addPageChoice(content, e);
         addOrder(content, e);
+    }
+
+    /** When the buttons act and what dragging them does. Nothing is selected if they differ. */
+    private void addReaction(LinearLayout content, List<TouchElement> buttons) {
+        TouchElement first = buttons.get(0);
+        boolean sameTrigger = true, sameDrag = true;
+        for (TouchElement e : buttons) {
+            sameTrigger &= e.trigger == first.trigger;
+            sameDrag &= e.drag == first.drag;
+        }
+        List<TouchElement.Trigger> triggers = Arrays.asList(TouchElement.Trigger.hold, TouchElement.Trigger.aim,
+                TouchElement.Trigger.release, TouchElement.Trigger.toggle);
+        ui.add(content, ui.choice(R.string.touch_trigger, new int[]{R.string.touch_trigger_hold,
+                R.string.touch_trigger_aim, R.string.touch_trigger_release, R.string.touch_trigger_toggle},
+                sameTrigger ? triggers.indexOf(first.trigger) : -1, index -> {
+                    for (TouchElement e : buttons) {
+                        e.setTrigger(triggers.get(index));
+                    }
+                    refresh();
+                }), 16);
+        if (sameTrigger) {
+            int[] hints = {sameDrag && first.aims() ? R.string.touch_trigger_hold_aim_hint : R.string.touch_trigger_hold_hint,
+                    R.string.touch_trigger_aim_hint, R.string.touch_trigger_release_hint, R.string.touch_trigger_toggle_hint};
+            ui.add(content, ui.hint(hints[triggers.indexOf(first.trigger)]), 5);
+            if (first.trigger == TouchElement.Trigger.aim) {
+                addAimWait(content, buttons);
+            }
+        }
+        ui.add(content, ui.choice(R.string.touch_drag, new int[]{R.string.touch_drag_none, R.string.touch_drag_aim_right,
+                R.string.touch_drag_aim_left, R.string.touch_drag_slide}, sameDrag ? first.drag.ordinal() : -1, index -> {
+            for (TouchElement e : buttons) {
+                e.setDrag(TouchElement.Drag.values()[index]);
+            }
+            refresh();
+        }), 14);
+        if (sameDrag && first.aims()) {
+            ui.add(content, ui.hint(R.string.touch_drag_aim_hint), 5);
+            addTravel(content, buttons, R.string.touch_drag_distance);
+        } else if (sameDrag && first.drag == TouchElement.Drag.slide) {
+            ui.add(content, ui.hint(R.string.touch_drag_slide_hint), 5);
+        }
+    }
+
+    /** How long the buttons wait for a direction. The step after the longest time means forever. */
+    private void addAimWait(LinearLayout content, List<TouchElement> buttons) {
+        int step = 100;
+        int forever = TouchElement.MAX_AIM_WAIT_MS + step;
+        int current = buttons.get(0).aimWaitMs;
+        ui.add(content, ui.slider(R.string.touch_aim_wait, TouchElement.MIN_AIM_WAIT_MS, forever, step,
+                current == TouchElement.AIM_WAIT_FOREVER ? forever : current,
+                value -> value > TouchElement.MAX_AIM_WAIT_MS ? getContext().getString(R.string.touch_aim_wait_forever)
+                        : String.format(Locale.ROOT, "%.1f s", value / 1000), value -> {
+                    for (TouchElement e : buttons) {
+                        e.aimWaitMs = value > TouchElement.MAX_AIM_WAIT_MS ? TouchElement.AIM_WAIT_FOREVER : Math.round(value);
+                    }
+                }, this::changed), 12);
     }
 
     /** A screen reader says what is changed. */
@@ -461,13 +489,13 @@ final class LayoutEditorView extends FrameLayout {
         }), 14);
         ui.add(content, ui.hint(e.floating ? R.string.touch_stick_floating_hint : R.string.touch_stick_fixed_hint), 5);
         if (e.floating) {
-            addTravel(content, e, R.string.touch_stick_radius);
+            addTravel(content, Collections.singletonList(e), R.string.touch_stick_radius);
             ui.add(content, ui.toggle(R.string.touch_stick_follow, R.string.touch_stick_follow_hint, e.follow, value -> {
                 e.follow = value;
                 changed();
             }), 12);
         } else {
-            addSensitivity(content, e);
+            addSensitivity(content, Collections.singletonList(e));
         }
         ui.add(content, ui.slider(R.string.touch_deadzone, 0, 0.5f, 0.01f, e.deadzone, LayoutEditorView::percent,
                 value -> e.deadzone = value, this::changed), 12);
@@ -492,17 +520,23 @@ final class LayoutEditorView extends FrameLayout {
         addPageChoice(content, e);
     }
 
-    private void addTravel(LinearLayout content, TouchElement e, int label) {
-        ui.add(content, ui.slider(label, 0.05f, 0.35f, 0.005f, e.travel, LayoutEditorView::percent, value -> {
-            e.travel = value;
+    private void addTravel(LinearLayout content, List<TouchElement> elements, int label) {
+        ui.add(content, ui.slider(label, 0.05f, 0.35f, 0.005f, elements.get(0).travel, LayoutEditorView::percent, value -> {
+            for (TouchElement e : elements) {
+                e.travel = value;
+            }
             board.invalidate();
         }, this::changed), 12);
-        addSensitivity(content, e);
+        addSensitivity(content, elements);
     }
 
-    private void addSensitivity(LinearLayout content, TouchElement e) {
-        ui.add(content, ui.slider(R.string.touch_sensitivity, 0.4f, 4, 0.1f, e.sensitivity,
-                value -> String.format(Locale.ROOT, "%.1f×", value), value -> e.sensitivity = value, this::changed), 12);
+    private void addSensitivity(LinearLayout content, List<TouchElement> elements) {
+        ui.add(content, ui.slider(R.string.touch_sensitivity, 0.4f, 4, 0.1f, elements.get(0).sensitivity,
+                value -> String.format(Locale.ROOT, "%.1f×", value), value -> {
+                    for (TouchElement e : elements) {
+                        e.sensitivity = value;
+                    }
+                }, this::changed), 12);
     }
 
     private void addAppearance(LinearLayout content, TouchElement e) {
@@ -657,6 +691,15 @@ final class LayoutEditorView extends FrameLayout {
             }
             board.invalidate();
         }, this::changed), 12);
+        List<TouchElement> buttons = new ArrayList<>();
+        for (TouchElement e : group) {
+            if (!e.isStick()) {
+                buttons.add(e);
+            }
+        }
+        if (!buttons.isEmpty()) {
+            addReaction(content, buttons);
+        }
     }
 
     /** Puts the centres on one line and makes the gaps equal. */
@@ -795,10 +838,21 @@ final class LayoutEditorView extends FrameLayout {
             TouchElement button = new TouchElement();
             button.w = button.h = NEW_BUTTON_SIZE;
             button.setOutputs(outputs.toArray(new Output[0]));
-            button.solo = outputs.size() > 1;
-            button.color = LayoutPresets.colorOf(outputs.get(outputs.size() - 1));
-            if (outputs.size() == 1 && outputs.get(0).code.matches("pad:(up|down|left|right)")) {
+            List<Output> chord = button.chord();
+            Output action = chord.get(chord.size() - 1);
+            button.solo = chord.size() > 1;
+            button.color = LayoutPresets.colorOf(action);
+            if (chord.size() == 1 && action.code.matches("pad:(up|down|left|right)")) {
                 button.drag = TouchElement.Drag.slide;
+            }
+            TouchElement similar = layout.findSkill(action);
+            if (similar != null) { // a skill of another set is aimed in the same way
+                button.trigger = similar.trigger;
+                button.drag = similar.drag;
+                button.aimWaitMs = similar.aimWaitMs;
+                button.travel = similar.travel;
+                button.sensitivity = similar.sensitivity;
+                button.solo = similar.solo;
             }
             added.add(button);
         }

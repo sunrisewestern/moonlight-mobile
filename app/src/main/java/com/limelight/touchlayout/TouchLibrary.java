@@ -9,7 +9,13 @@ import java.util.Set;
 
 /** Everything the user has configured: games, their layouts and which layout each host app used last. */
 public class TouchLibrary {
-    public int version = 1;
+    /**
+     * Raised when the meaning of something changes, so that files from earlier versions can be adapted.
+     * Since 2, buttons that are aimed by dragging wait for their direction unless the user has turned that off.
+     */
+    static final int VERSION = 2;
+
+    public int version = VERSION;
     public List<TouchGame> games = new ArrayList<>();
     /** Host app to layout id. */
     public Map<String, String> apps = new LinkedHashMap<>();
@@ -92,6 +98,22 @@ public class TouchLibrary {
             return layout;
         }
         return game.layouts.get((game.layouts.indexOf(layout) + 1) % game.layouts.size());
+    }
+
+    /** Adapts what an earlier version of the app has saved. The library has to be sanitized. */
+    void upgrade() {
+        if (version < 2) {
+            for (TouchGame game : games) {
+                for (TouchLayout layout : game.layouts) {
+                    for (TouchElement element : layout.elements) {
+                        if (element.trigger == TouchElement.Trigger.hold && element.aims()) {
+                            element.trigger = TouchElement.Trigger.aim;
+                        }
+                    }
+                }
+            }
+        }
+        version = VERSION;
     }
 
     void sanitize() {

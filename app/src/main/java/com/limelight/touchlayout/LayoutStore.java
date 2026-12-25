@@ -41,7 +41,7 @@ public final class LayoutStore {
     /** The format of files that users pass on to each other. */
     static class SharedFile {
         String format;
-        int version = 1;
+        int version = TouchLibrary.VERSION;
         List<TouchGame> games = new ArrayList<>();
         /** Pictures used by the layouts: icon code to Base64 encoded image. */
         Map<String, String> pictures = new LinkedHashMap<>();
@@ -81,6 +81,7 @@ public final class LayoutStore {
                 TouchLibrary loaded = fromJson(new String(read(new FileInputStream(file)), StandardCharsets.UTF_8),
                         TouchLibrary.class);
                 loaded.sanitize();
+                loaded.upgrade();
                 if (!loaded.games.isEmpty()) {
                     return loaded;
                 }
@@ -281,8 +282,10 @@ public final class LayoutStore {
             throw new IOException("Not a layout file");
         }
         TouchLibrary imported = new TouchLibrary();
+        imported.version = shared.version;
         imported.games = shared.games;
         imported.sanitize();
+        imported.upgrade();
 
         Map<String, String> icons = new HashMap<>();
         Map<String, String> names = new LinkedHashMap<>();

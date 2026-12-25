@@ -16,7 +16,7 @@ public class TouchElement implements Cloneable {
 
     /**
      * When a button acts: while held, latched on and off, once when the finger lifts, or while held
-     * but not before dragging has given it a direction.
+     * but not before dragging has given it a direction (see {@link #aimWaitMs}).
      */
     public enum Trigger { hold, toggle, release, aim }
 
@@ -28,6 +28,10 @@ public class TouchElement implements Cloneable {
 
     public static final float MIN_SIZE = 0.05f;
     public static final float MAX_SIZE = 1.6f;
+    /** Value of {@link #aimWaitMs} for a button that is never used before the finger has chosen or left. */
+    public static final int AIM_WAIT_FOREVER = 0;
+    public static final int MIN_AIM_WAIT_MS = 200;
+    public static final int MAX_AIM_WAIT_MS = 1500;
 
     public String id = newId();
     public Type type = Type.button;
@@ -60,6 +64,11 @@ public class TouchElement implements Cloneable {
     public int chordDelayMs = 30;
     /** Lets go of combinations held by other fingers while this button is used. */
     public boolean solo;
+    /**
+     * How long a finger has to rest on a button with {@link Trigger#aim} until the button is used
+     * without a direction, so that it can be held as well.
+     */
+    public int aimWaitMs = 500;
 
     // Sticks
     public boolean rightStick;
@@ -86,6 +95,25 @@ public class TouchElement implements Cloneable {
     /** Whether dragging a finger off this button moves a stick of the gamepad. */
     public boolean aims() {
         return drag == Drag.aim_right || drag == Drag.aim_left;
+    }
+
+    /** Changes when the button acts. It can only wait for a direction if dragging chooses one. */
+    void setTrigger(Trigger trigger) {
+        this.trigger = trigger;
+        if (trigger == Trigger.aim && !aims()) {
+            drag = Drag.aim_right;
+        }
+    }
+
+    /** Changes what dragging does. A button that is aimed from now on waits for its direction. */
+    void setDrag(Drag drag) {
+        boolean aimed = aims();
+        this.drag = drag;
+        if (trigger == Trigger.aim && !aims()) {
+            trigger = Trigger.hold;
+        } else if (trigger == Trigger.hold && aims() && !aimed) {
+            trigger = Trigger.aim;
+        }
     }
 
     public boolean isOn(boolean menuPage) {
@@ -168,6 +196,9 @@ public class TouchElement implements Cloneable {
         sensitivity = clamp(sensitivity, 0.3f, 4, 1);
         travel = clamp(travel, 0.04f, 0.5f, 0.13f);
         chordDelayMs = Math.max(0, Math.min(200, chordDelayMs));
+        if (aimWaitMs != AIM_WAIT_FOREVER) {
+            aimWaitMs = Math.max(MIN_AIM_WAIT_MS, Math.min(MAX_AIM_WAIT_MS, aimWaitMs));
+        }
     }
 
     private static List<String> withoutNulls(List<String> list) {

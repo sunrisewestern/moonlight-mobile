@@ -42,6 +42,19 @@ public class TouchLayout {
         return visible;
     }
 
+    /** A button that is aimed by dragging and ends with this output, or null. */
+    TouchElement findSkill(Output action) {
+        for (TouchElement element : elements) {
+            if (!element.isStick() && element.trigger == TouchElement.Trigger.aim) {
+                List<Output> chord = element.chord();
+                if (!chord.isEmpty() && chord.get(chord.size() - 1).equals(action)) {
+                    return element;
+                }
+            }
+        }
+        return null;
+    }
+
     public boolean hasMenuPage() {
         for (TouchElement element : elements) {
             if (element.outputs.contains(Output.APP_MENU_PAGE)) {

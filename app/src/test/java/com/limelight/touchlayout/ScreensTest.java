@@ -221,6 +221,8 @@ public class ScreensTest {
         TouchElement skill = find("pad:y");
         fingers.down(1, geometry.centerX(skill), geometry.centerY(skill));
         fingers.move(1, geometry.centerX(skill) - 80, geometry.centerY(skill) - 90);
+        saveStream("combat_aiming");
+        TestApp.runMainThread(TouchEngine.AIM_SETTLE_MS);
         saveStream("combat_in_use");
         fingers.up(1);
         fingers.up(0);

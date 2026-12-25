@@ -84,8 +84,7 @@ public final class LayoutPresets {
         float cx = -0.24f, cy = -0.23f;
         TouchElement attack = button(layout, 1, 1, cx, cy, 0.25f, WHITE, "pad:rb");
         attack.icon = "glyph:sword-cross";
-        attack.solo = true;
-        attack.drag = TouchElement.Drag.aim_right;
+        makeSkill(attack);
 
         String[] inner = {"pad:a", "pad:x", "pad:y", "pad:rt"};
         for (int i = 0; i < inner.length; i++) {
@@ -189,11 +188,15 @@ public final class LayoutPresets {
     private static void onArc(TouchLayout layout, float cx, float cy, float radius, float degrees,
                               float size, String... outputs) {
         double angle = Math.toRadians(degrees);
-        TouchElement skill = button(layout, 1, 1, cx + radius * (float) Math.cos(angle),
-                cy - radius * (float) Math.sin(angle), size, colorOf(Output.parse(outputs[outputs.length - 1])), outputs);
-        skill.solo = true;
-        skill.trigger = TouchElement.Trigger.aim;
-        skill.drag = TouchElement.Drag.aim_right;
+        makeSkill(button(layout, 1, 1, cx + radius * (float) Math.cos(angle),
+                cy - radius * (float) Math.sin(angle), size, colorOf(Output.parse(outputs[outputs.length - 1])), outputs));
+    }
+
+    /** Dragging the button chooses the direction, and it is not used before that is done. */
+    private static void makeSkill(TouchElement e) {
+        e.solo = true;
+        e.trigger = TouchElement.Trigger.aim;
+        e.drag = TouchElement.Drag.aim_right;
     }
 
     private static void flask(TouchLayout layout, float x, float y, String icon, int color, String output) {

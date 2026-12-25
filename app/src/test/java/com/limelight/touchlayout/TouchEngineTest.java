@@ -267,9 +267,10 @@ public class TouchEngineTest {
         clock.advance(300);
         expect();
         engine.move(0, 1400, 500);
+        clock.advance(300);
         expect("rs(-100,0)");
         engine.up(0, 1400, 500);
-        clock.advance(300);
+        clock.advance(500);
         expect("LT rs(-100,0)", "Y LT rs(-100,0)", "rs(-100,0)", "-");
     }
 
@@ -281,6 +282,25 @@ public class TouchEngineTest {
         return e;
     }
 
+    /** Drags a finger along a line in steps of 8 ms, like a touch screen reports it. */
+    private void drag(int pointer, float fromX, float fromY, float toX, float toY, int ms) {
+        for (int time = 8; time <= ms; time += 8) {
+            clock.advance(8);
+            float part = (float) time / ms;
+            engine.move(pointer, fromX + (toX - fromX) * part, fromY + (toY - fromY) * part);
+        }
+    }
+
+    /** The state of the gamepad when a button went down for the first time. */
+    private String firstUseOf(String button) {
+        for (String state : sink.log) {
+            if (Arrays.asList(state.split(" ")).contains(button)) {
+                return state;
+            }
+        }
+        return null;
+    }
+
     @Test
     public void aSkillIsNotUsedBeforeItHasADirection() {
         TouchElement e = skill("pad:lt", "pad:x");
@@ -290,9 +310,13 @@ public class TouchEngineTest {
         clock.advance(50);
         engine.move(0, 1530, 500); // games ignore such a small deflection
         expect("rs(30,0)");
+        clock.advance(TouchEngine.AIM_SETTLE_MS);
+        expect();
+        assertTrue("shows that it has not been used", engine.state(e).waiting);
         engine.move(0, 1550, 500);
         clock.advance(300);
         expect("rs(50,0)", "LT rs(50,0)", "X LT rs(50,0)");
+        assertFalse(engine.state(e).waiting);
         engine.move(0, 1500, 400); // it stays down, so the game goes on using it there
         clock.advance(300);
         expect("X LT rs(0,100)");
@@ -302,18 +326,87 @@ public class TouchEngineTest {
     }
 
     @Test
-    public void aSkillCanBeUsedWithoutADirection() {
+    public void aSkillWaitsAsLongAsTheFingerMoves() {
         skill("pad:a");
+        start();
+        engine.down(0, 1500, 500);
+        // To the right at first and then up: the user has not made up their mind before the end
+        drag(0, 1500, 500, 1560, 500, 100);
+        drag(0, 1560, 500, 1560, 400, 200);
+        assertEquals("not on the way", null, firstUseOf("A"));
+        clock.advance(TouchEngine.AIM_SETTLE_MS);
+        assertEquals("A rs(51,86)", firstUseOf("A"));
+    }
+
+    @Test
+    public void aLongDragInOneDirectionDoesNotHaveToEnd() {
+        skill("pad:a");
+        start();
+        engine.down(0, 1500, 500);
+        drag(0, 1500, 500, 900, 500, 240);
+        assertEquals("the direction has been clear for a while", "A rs(-100,0)", firstUseOf("A"));
+    }
+
+    @Test
+    public void theStickIsAheadOfTheButton() {
+        skill("pad:a");
+        start();
+        engine.down(0, 1500, 500);
+        drag(0, 1500, 500, 1500, 380, 40);
+        engine.up(0, 1500, 380); // a flick
+        assertEquals("the game has to see the direction first", null, firstUseOf("A"));
+        clock.advance(TouchEngine.AIM_LEAD_MS);
+        assertEquals("A rs(0,100)", firstUseOf("A"));
+
+        clock.advance(1000);
+        sink.log.clear();
+        engine.down(0, 1500, 500);
+        engine.move(0, 1540, 500); // not far enough to begin on its own
+        clock.advance(200);
+        engine.up(0, 1540, 500);
+        assertEquals("it has seen it already", "A rs(40,0)", firstUseOf("A"));
+    }
+
+    @Test
+    public void theDirectionLastsWhileTheSkillLeavesTheHand() {
+        skill("pad:a");
+        button(1000, 500, "pad:x");
+        start();
+        engine.down(0, 1500, 500);
+        engine.move(0, 1500, 600);
+        engine.up(0, 1500, 600);
+        clock.advance(TouchEngine.AIM_LEAD_MS + ChordPlayer.MIN_HOLD_MS);
+        expect("rs(0,-100)", "A rs(0,-100)", "rs(0,-100)");
+        clock.advance(TouchEngine.AIM_LAST_MS - ChordPlayer.MIN_HOLD_MS - 1);
+        expect();
+        clock.advance(1);
+        expect("-");
+
+        engine.down(0, 1500, 500);
+        engine.move(0, 1500, 600);
+        engine.up(0, 1500, 600);
+        clock.advance(100);
+        sink.log.clear();
+        engine.down(0, 1000, 500); // something else must not go in that direction
+        expect("-", "X");
+        clock.advance(1000);
+        expect();
+    }
+
+    @Test
+    public void aSkillCanBeUsedWithoutADirection() {
+        TouchElement e = skill("pad:a");
         start();
         engine.down(0, 1500, 500);
         clock.advance(60);
         expect();
         engine.up(0, 1500, 500); // a tap
+        expect("A");
         clock.advance(100);
-        expect("A", "-");
+        expect("-");
 
         engine.down(0, 1500, 500);
-        clock.advance(TouchEngine.AIM_WAIT_MS - 1);
+        clock.advance(e.aimWaitMs - 1);
         expect();
         clock.advance(1); // the finger stays, so the button is held as well
         expect("A");
@@ -322,6 +415,29 @@ public class TouchEngineTest {
         expect("A rs(100,0)");
         engine.up(0, 1600, 500);
         expect("rs(100,0)", "-");
+    }
+
+    @Test
+    public void hesitatingDoesNotUseTheSkill() {
+        TouchElement e = skill("pad:a");
+        start();
+        engine.down(0, 1500, 500);
+        clock.advance(e.aimWaitMs - 50);
+        engine.move(0, 1510, 500); // the finger begins to move just in time
+        clock.advance(e.aimWaitMs - 50);
+        engine.move(0, 1600, 500);
+        clock.advance(TouchEngine.AIM_SETTLE_MS);
+        assertEquals("A rs(100,0)", firstUseOf("A"));
+        engine.up(0, 1600, 500);
+        clock.advance(1000);
+        sink.log.clear();
+
+        e.aimWaitMs = TouchElement.AIM_WAIT_FOREVER;
+        engine.down(0, 1500, 500);
+        clock.advance(60000);
+        expect();
+        engine.up(0, 1500, 500);
+        expect("A");
     }
 
     @Test
@@ -341,11 +457,20 @@ public class TouchEngineTest {
         start();
         engine.down(0, 1500, 500);
         engine.cancel(0);
-        clock.advance(500);
+        clock.advance(1000);
         expect();
         engine.down(0, 1500, 500);
+        engine.move(0, 1600, 500);
         engine.releaseAll(); // for example because the editor opens
-        clock.advance(500);
+        clock.advance(1000);
+        expect("rs(100,0)", "-");
+        engine.down(0, 1500, 500);
+        engine.move(0, 1600, 500);
+        engine.up(0, 1600, 500);
+        clock.advance(100);
+        engine.releaseAll();
+        sink.log.clear();
+        clock.advance(1000);
         expect();
     }
 

@@ -128,9 +128,12 @@
     <string name="touch_trigger_release">放開觸發</string>
     <string name="touch_trigger_toggle">開關</string>
     <string name="touch_trigger_hold_hint">手指按多久，鍵就按多久</string>
-    <string name="touch_trigger_aim_hint">拖出方向後才按下並一直按住，每次施放都朝瞄準的方向。點一下，或按住不動 0.2 秒，則不帶方向觸發。</string>
+    <string name="touch_trigger_hold_aim_hint">一碰就按下，拖動只能改變之後的方向。想朝拖動的方向施放，請選「拖動觸發」或「放開觸發」。</string>
+    <string name="touch_trigger_aim_hint">拖動時先不施放，手指停穩或放開後才朝該方向按下，之後手指按多久鍵就按多久。點一下則不帶方向施放。</string>
     <string name="touch_trigger_release_hint">先拖動瞄準，放開才按下</string>
     <string name="touch_trigger_toggle_hint">點一下保持按住，再點一下放開</string>
+    <string name="touch_aim_wait">按住不拖動多久後施放</string>
+    <string name="touch_aim_wait_forever">放開才施放</string>
     <string name="touch_drag">按住拖動</string>
     <string name="touch_drag_none">無效果</string>
     <string name="touch_drag_aim_right">瞄準（右搖桿）</string>

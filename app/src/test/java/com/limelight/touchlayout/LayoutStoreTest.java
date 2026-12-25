@@ -80,6 +80,7 @@ public class LayoutStoreTest {
         e.solo = true;
         e.sensitivity = 2.5f;
         e.travel = 0.2f;
+        e.aimWaitMs = TouchElement.AIM_WAIT_FOREVER;
         layout.elements.add(e);
         layout.opacity = 0.55f;
         layout.menuTouch = TouchLayout.MenuTouch.trackpad;
@@ -92,6 +93,37 @@ public class LayoutStoreTest {
         assertEquals(e.label, same.label);
         assertEquals(e.icon, same.icon);
         assertEquals(TouchElement.Drag.aim_left, same.drag);
+        assertEquals(TouchElement.AIM_WAIT_FOREVER, same.aimWaitMs);
+    }
+
+    /** What the first version of the app has saved for a skill that was used as soon as it was touched. */
+    private static final String OLD_GAMES = "\"games\":[{\"id\":\"g\",\"name\":\"Old\",\"keywords\":[],\"layouts\":[{\"id\":\"l\","
+            + "\"name\":\"Witch\",\"elements\":["
+            + "{\"id\":\"skill\",\"outputs\":[\"pad:rb\"],\"trigger\":\"hold\",\"drag\":\"aim_right\"},"
+            + "{\"id\":\"dodge\",\"outputs\":[\"pad:b\"],\"trigger\":\"hold\",\"drag\":\"none\"},"
+            + "{\"id\":\"run\",\"outputs\":[\"pad:l3\"],\"trigger\":\"toggle\",\"drag\":\"aim_right\"}]}]}]";
+
+    @Test
+    public void skillsOfTheFirstVersionLearnToWaitForTheirDirection() throws IOException {
+        assertTrue(directory.mkdirs());
+        File file = new File(directory, "library.json");
+        Files.write(file.toPath(), ("{\"version\":1," + OLD_GAMES + "}").getBytes(StandardCharsets.UTF_8));
+        LayoutStore updated = open();
+        TouchLayout layout = updated.library().findLayout("l");
+        assertEquals(TouchElement.Trigger.aim, layout.find("skill").trigger);
+        assertEquals(500, layout.find("skill").aimWaitMs);
+        assertEquals("nothing to aim", TouchElement.Trigger.hold, layout.find("dodge").trigger);
+        assertEquals(TouchElement.Trigger.toggle, layout.find("run").trigger);
+
+        // Whoever wants the old behaviour can have it back, and it stays that way
+        layout.find("skill").setTrigger(TouchElement.Trigger.hold);
+        assertTrue(updated.save());
+        assertEquals(TouchElement.Trigger.hold, open().library().findLayout("l").find("skill").trigger);
+
+        String shared = "{\"format\":\"moonlight-mobile-touch-layouts\",\"version\":1," + OLD_GAMES + "}";
+        assertEquals(1, store.importFrom(stream(shared)));
+        TouchLayout imported = store.library().games.get(2).layouts.get(0);
+        assertEquals(TouchElement.Trigger.aim, imported.find("skill").trigger);
     }
 
     @Test
