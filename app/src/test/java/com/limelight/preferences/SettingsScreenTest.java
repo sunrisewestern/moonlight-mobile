@@ -12,6 +12,9 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.XmlResourceParser;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
 import android.os.Looper;
 import android.view.View;
 import android.widget.EditText;
@@ -41,6 +44,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 import org.xmlpull.v1.XmlPullParser;
 
 import java.util.ArrayList;
@@ -260,6 +264,31 @@ public class SettingsScreenTest {
         assertTrue(((ListPreference) page(activity).findPreference("list_fps")).findIndexOfValue("59.94") >= 0);
         ((EditTextPreference) page(activity).findPreference("edit_diy_bitrate")).callChangeListener("33.5");
         assertEquals(33500, prefs.getInt("seekbar_bitrate_kbps", 0));
+    }
+
+    private static int colorOf(OpacityPreview preview, int percent) {
+        preview.setPercent(percent);
+        Bitmap bitmap = Bitmap.createBitmap(preview.getWidth(), preview.getHeight(), Bitmap.Config.ARGB_8888);
+        preview.draw(new Canvas(bitmap));
+        return bitmap.getPixel(preview.getWidth() / 8, preview.getHeight() / 2); // in the middle of the first control
+    }
+
+    private static int difference(int a, int b) {
+        return Math.abs(Color.red(a) - Color.red(b)) + Math.abs(Color.green(a) - Color.green(b)) + Math.abs(Color.blue(a) - Color.blue(b));
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void theOpacityOfControlsCanBeSeenWhileItChanges() {
+        assertNull(OpacityPreview.of(context, "seekbar_deadzone"));
+        for (String key : new String[]{"seekbar_osc_opacity", "seekbar_osc_free_analog_stick_opacity", "seekbar_keyboard_axi_opacity"}) {
+            OpacityPreview preview = OpacityPreview.of(context, key);
+            preview.measure(View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED);
+            preview.layout(0, 0, 800, preview.getMeasuredHeight());
+            int invisible = colorOf(preview, 0), faint = colorOf(preview, 30), opaque = colorOf(preview, 100);
+            assertTrue(key, difference(invisible, faint) > 5);
+            assertTrue(key, difference(invisible, opaque) > 2 * difference(invisible, faint));
+        }
     }
 
     /** These two were saved under another name than they were read. */

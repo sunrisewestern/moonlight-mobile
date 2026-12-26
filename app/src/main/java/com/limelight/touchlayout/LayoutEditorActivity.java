@@ -2,14 +2,19 @@ package com.limelight.touchlayout;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.graphics.Insets;
+import android.graphics.Point;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
-import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.view.WindowManager;
-import android.widget.FrameLayout;
-import android.widget.ImageView;
+import android.view.WindowMetrics;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
@@ -31,7 +36,9 @@ public class LayoutEditorActivity extends LocalizedActivity implements LayoutEdi
     private static final String EXTRA_LAYOUT = "Layout";
     private static final int MAX_SCREENSHOT_BYTES = 64 * 1024 * 1024;
 
-    private ImageView background;
+    /** Whether the user wants the upright editor. Until the user has decided, it depends on how the phone is held. */
+    private static final String PREF_UPRIGHT = "upright";
+
     private LayoutEditorView editor;
     private Runnable onImported;
     private Ui.OnValue<Bitmap> onCaptured;
@@ -64,16 +71,12 @@ public class LayoutEditorActivity extends LocalizedActivity implements LayoutEdi
         }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
 
-        FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(0xFF1B2027);
-        background = new ImageView(this);
-        background.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        root.addView(background, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        SharedPreferences preferences = getPreferences(MODE_PRIVATE);
+        if (preferences.contains(PREF_UPRIGHT)) {
+            setUpright(preferences.getBoolean(PREF_UPRIGHT, false));
+        }
         editor = new LayoutEditorView(this, store, layout, false, this);
-        root.addView(editor, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        setContentView(root);
+        setContentView(editor);
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
@@ -112,7 +115,7 @@ public class LayoutEditorActivity extends LocalizedActivity implements LayoutEdi
                 }
             }
             Bitmap screenshot = IconLibrary.decode(out.toByteArray(), 4096);
-            background.setImageBitmap(screenshot);
+            editor.setBackgroundPicture(screenshot);
             return screenshot;
         } catch (IOException | RuntimeException e) {
             LimeLog.warning("Unable to open the screenshot: " + e);
@@ -143,5 +146,31 @@ public class LayoutEditorActivity extends LocalizedActivity implements LayoutEdi
     @Override
     public void closeEditor() {
         finish();
+    }
+
+    @Override
+    public Point screenSize() {
+        Point size = new Point();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowMetrics screen = getWindowManager().getMaximumWindowMetrics();
+            Insets camera = screen.getWindowInsets().getInsets(WindowInsets.Type.displayCutout());
+            size.set(screen.getBounds().width() - camera.left - camera.right,
+                    screen.getBounds().height() - camera.top - camera.bottom);
+        } else {
+            getWindowManager().getDefaultDisplay().getRealSize(size);
+        }
+        return new Point(Math.max(size.x, size.y), Math.min(size.x, size.y));
+    }
+
+    @Override
+    public void turnScreen() {
+        boolean upright = getResources().getConfiguration().orientation != Configuration.ORIENTATION_PORTRAIT;
+        getPreferences(MODE_PRIVATE).edit().putBoolean(PREF_UPRIGHT, upright).apply();
+        setUpright(upright);
+    }
+
+    private void setUpright(boolean upright) {
+        setRequestedOrientation(upright ? ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
+                : ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE);
     }
 }

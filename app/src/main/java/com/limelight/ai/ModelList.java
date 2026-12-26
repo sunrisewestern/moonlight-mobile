@@ -35,7 +35,7 @@ final class ModelList {
             search.setId(R.id.ai_choose_model);
             search.setHint(R.string.ai_search_model);
             search.setSingleLine();
-            search.setImeOptions(EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+            search.setImeOptions(EditorInfo.IME_FLAG_NO_FULLSCREEN);
             search.addTextChangedListener(new TextWatcher() {
                 @Override
                 public void beforeTextChanged(CharSequence text, int start, int count, int after) {

@@ -2,6 +2,7 @@ package com.limelight.touchlayout;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -14,16 +15,20 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RadialGradient;
+import android.graphics.Rect;
 import android.graphics.Shader;
 import android.view.ContextThemeWrapper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 
+import androidx.preference.PreferenceFragmentCompat;
 import androidx.test.core.app.ApplicationProvider;
 
 import com.limelight.R;
+import com.limelight.preferences.SeekBarPreference;
 import com.limelight.preferences.StreamSettings;
 import com.limelight.shadows.ShadowGameManager;
 import com.limelight.shadows.ShadowMoonBridge;
@@ -35,6 +40,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowDialog;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -241,6 +247,55 @@ public class ScreensTest {
         saveStream("panel");
     }
 
+    /** Drags the thumb of the first slider with this label and does not let go. */
+    private void dragSlider(int label, float to) {
+        SeekBar bar = TestApp.findSlider(root, context.getString(label));
+        assertNotNull(bar);
+        bar.requestRectangleOnScreen(new Rect(0, 0, bar.getWidth(), bar.getHeight()), true);
+        TestApp.show(root, WIDTH, HEIGHT);
+        Rect place = new Rect(0, 0, bar.getWidth(), bar.getHeight());
+        root.offsetDescendantRectToMyCoords(bar, place);
+        float left = place.left + bar.getPaddingLeft(), width = place.width() - bar.getPaddingLeft() - bar.getPaddingRight();
+        float from = (float) bar.getProgress() / bar.getMax();
+        fingers.down(0, left + from * width, place.exactCenterY());
+        fingers.move(0, left + (from + to) / 2 * width, place.exactCenterY());
+        fingers.move(0, left + to * width, place.exactCenterY());
+        TestApp.show(root, WIDTH, HEIGHT);
+    }
+
+    /** The brightness of the controls can be judged while it changes. */
+    @Test
+    public void opacity() throws IOException {
+        dressUp();
+        tap(find(Output.APP_PANEL));
+        dragSlider(R.string.touch_opacity_all, 0.2f);
+        saveStream("opacity_panel");
+        assertEquals(0.24f, layout.opacity, 0.03f);
+        assertNull("The rest of the panel is out of the way", shown(R.string.touch_edit_layout));
+        fingers.up(0);
+        TestApp.runMainThread(Peek.LINGER_MS);
+        assertNotNull(shown(R.string.touch_edit_layout));
+        saveStream("opacity_panel_after");
+        overlay.onBackPressed();
+
+        overlay.openEditor();
+        TestApp.show(root, WIDTH, HEIGHT);
+        click(R.string.touch_layout_settings);
+        saveStream("opacity_editor_before");
+        dragSlider(R.string.touch_opacity_all, 0.5f);
+        saveStream("opacity_editor");
+        assertNull(shown(R.string.touch_done));
+        fingers.up(0);
+        TestApp.runMainThread(Peek.LINGER_MS);
+        assertNotNull(shown(R.string.touch_done));
+        saveStream("opacity_editor_after");
+    }
+
+    private View shown(int text) {
+        View view = TestApp.find(root, context.getString(text));
+        return view != null && view.isShown() ? view : null;
+    }
+
     @Test
     public void editor() throws IOException {
         dressUp();
@@ -335,6 +390,31 @@ public class ScreensTest {
         save(activity.getWindow().getDecorView(), "settings_touch");
     }
 
+    /** The older controls are not visible in the settings, so the dialog shows samples. */
+    @Test
+    public void opacityOfOlderControls() throws IOException {
+        StreamSettings activity = openSettings();
+        String[][] sliders = {{"page_touch", "seekbar_osc_opacity"}, {"page_touch", "seekbar_osc_free_analog_stick_opacity"},
+                {"page_keyboard", "seekbar_keyboard_axi_opacity"}};
+        for (String[] slider : sliders) {
+            activity.openPage(slider[0], slider[1]);
+            TestApp.runMainThread(500);
+            PreferenceFragmentCompat page = (PreferenceFragmentCompat) activity.getSupportFragmentManager().findFragmentById(R.id.stream_settings);
+            SeekBarPreference preference = page.findPreference(slider[1]);
+            assertNotNull(slider[1], preference);
+            preference.showDialog();
+            TestApp.runMainThread(100);
+            View dialog = ShadowDialog.getLatestDialog().getWindow().getDecorView();
+            SeekBar bar = TestApp.find(dialog, SeekBar.class);
+            for (int percent : new int[]{100, 40}) {
+                bar.setProgress(percent);
+                TestApp.layOut(dialog, dialog.getWidth(), dialog.getHeight());
+                save(dialog, slider[1] + "_" + percent);
+            }
+            ShadowDialog.getLatestDialog().dismiss();
+        }
+    }
+
     @Test
     @Config(qualifiers = "zh-rCN-w412dp-h915dp-port-420dpi")
     public void settingsUpright() throws IOException {
@@ -356,5 +436,52 @@ public class ScreensTest {
         TestApp.runMainThread(50);
         assertTrue(!activity.isFinishing());
         save(activity.getWindow().getDecorView(), "editor_activity");
+    }
+
+    private static void clickIn(View view, String text) {
+        View found = TestApp.find(view, text);
+        assertNotNull(text, found);
+        found.performClick();
+        TestApp.runMainThread(100);
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w412dp-h915dp-port-420dpi")
+    public void editorUpright() throws IOException {
+        dressUp();
+        LayoutEditorActivity activity = Robolectric.buildActivity(LayoutEditorActivity.class,
+                LayoutEditorActivity.intent(context, layout)).setup().get();
+        TestApp.runMainThread(100);
+        View window = activity.getWindow().getDecorView();
+        save(window, "editor_upright_overview");
+        Bitmap game = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888);
+        drawScene(new Canvas(game));
+        LayoutEditorView editor = TestApp.find(window, LayoutEditorView.class);
+        editor.setBackgroundPicture(game);
+        View board = editor.getChildAt(0);
+        LayoutGeometry geometry = new LayoutGeometry(board.getWidth(), board.getHeight());
+        TouchElement skill = find("pad:a");
+        new Fingers(board).tap(geometry.centerX(skill), geometry.centerY(skill));
+        TestApp.runMainThread(100);
+        save(window, "editor_upright");
+        clickIn(window, context.getString(R.string.touch_mapping) + ": " + context.getString(R.string.touch_change));
+        save(window, "editor_upright_mapping");
+        editor.onBackPressed();
+        clickIn(window, context.getString(R.string.touch_choose_icon));
+        clickIn(window, context.getString(R.string.touch_icons_mine));
+        save(window, "editor_upright_icons");
+        editor.onBackPressed();
+        clickIn(window, context.getString(R.string.touch_add));
+        clickIn(window, "LT");
+        clickIn(window, "X");
+        save(window, "editor_upright_add");
+        editor.onBackPressed();
+
+        SnipView snip = new SnipView(new Ui(activity), game, () -> {
+        }, picture -> {
+        });
+        editor.addView(snip);
+        TestApp.runMainThread(100);
+        save(window, "snip_upright");
     }
 }

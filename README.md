@@ -18,7 +18,7 @@ It is based on [Artemis](https://github.com/ClassicOldSong/moonlight-android) 20
 - **POE2 skill icons**: search skills by their English or Chinese name and use them as button icons. You can also cut icons out of the game's picture, import pictures and ZIP icon packs, or let an AI model draw them.
 - **Mobile game controls**: the movement stick appears where your finger lands. Hold a skill and drag to aim it (right stick). How each skill reacts can be chosen separately.
 - **Combat page and menu page**: in combat, touches between the buttons are ignored. On the menu page, tapping the picture is a mouse click, which is handy for the inventory and the passive tree.
-- **Visual editor**: drag and pinch right on the stream, with multiple selection, alignment, undo and redo.
+- **Visual editor**: drag and pinch right on the stream, with multiple selection, alignment, undo and redo. While you change the opacity, the panel gets out of the way and the buttons look exactly as in the game. Without a stream, you can also hold the phone upright, with the landscape layout above its options. A button turns the screen.
 - **AI assistant**: tell it your skills and keys, and it builds the buttons, the icons and the whole layout. It also changes existing layouts and answers questions about the settings or changes them. You see a preview and decide whether to apply it.
 - **Settings sorted by topic, with a search** that knows English, Chinese and everyday terms.
 - **Backup** to a file or WebDAV, also automatically. Layouts can be exported and imported separately, including their pictures.
@@ -27,15 +27,17 @@ It is based on [Artemis](https://github.com/ClassicOldSong/moonlight-android) 20
 | --- | --- |
 | ![Editing a layout](docs/images/en/editor.png) | ![Choosing an icon](docs/images/en/icons.png) |
 
-| Settings | AI assistant |
-| --- | --- |
-| <img src="docs/images/en/settings.png" width="270" alt="Settings"> | <img src="docs/images/en/assistant.png" width="270" alt="AI assistant"> |
+| Editing upright | Settings | AI assistant |
+| --- | --- | --- |
+| <img src="docs/images/en/editor_upright.png" width="270" alt="Editing upright"> | <img src="docs/images/en/settings.png" width="270" alt="Settings"> | <img src="docs/images/en/assistant.png" width="270" alt="AI assistant"> |
 
 ## Installation
 
-Open the latest successful build in [Actions](https://github.com/sunrisewestern/moonlight-mobile/actions/workflows/build.yml) and download the `arm64-v8a` APK (you need to be signed in to GitHub). This is the right one for all phones of recent years. The app needs Android 5.0 or later, and Android 7.0 to cut icons out of the picture.
+Download the `arm64-v8a` APK of the [latest release](https://github.com/sunrisewestern/moonlight-mobile/releases/latest). This is the right one for all phones of recent years. The app needs Android 5.0 or later, and Android 7.0 to cut icons out of the picture.
 
 It has its own application ID, so it can be installed next to Moonlight and Artemis.
+
+Builds from before the release of 1.0.0 were signed with another key, and Android does not install the release over them. Save a [backup](#backup) to a file or WebDAV first, uninstall the old app, install the release and restore the backup. The PC has to be paired again.
 
 ## POE2 quick start
 
@@ -90,6 +92,7 @@ This project is not affiliated with Grinding Gear Games.
 1. Add an AI service in **Settings → AI assistant**: Claude, OpenAI, Gemini, DeepSeek, Qwen, Kimi, GLM and others. Enter your own API key and choose a model. Ollama or LM Studio on your own PC work as well, and so does any service that is compatible with the API of OpenAI or Anthropic.
 2. Ask in the settings, in the layout editor (**AI** button) or during a stream (**AI assistant** in the layout panel), for example “My phone gets hot, I want to save power” or “Make the skill buttons larger”.
 3. Its changes are listed one by one, with a preview for layouts. They take effect when you tap **Apply**, and can be undone. Settings, keys and skills that do not exist are skipped with a reason, and **Correct it** makes the AI try again.
+4. You can leave the app or turn the screen off while the AI is answering. A notification shows that it is still working and can stop it, and another one tells you when the answer is there. Android asks for the permission to show them the first time. The conversation is kept until the app is closed for good, for example by Android when it needs memory.
 
 ### Buttons, icons and layouts by AI
 
@@ -147,7 +150,9 @@ cd moonlight-mobile
 ./gradlew :app:testNonRoot_gameDebugUnitTest    # tests
 ```
 
-`app/signing/shared.keystore` is a public signing key. It only makes sure that versions built on different computers can be installed over each other. Use your own key if you publish the app.
+The releases are signed with the same key as [RunAnalyzer](https://github.com/sunrisewestern/RunAnalyzer), which is not part of the repository. A build uses it if `HEALTHANALYZER_STORE_FILE`, `HEALTHANALYZER_STORE_PASSWORD`, `HEALTHANALYZER_KEY_ALIAS` and `HEALTHANALYZER_KEY_PASSWORD` are set in `~/.gradle/gradle.properties`. GitHub Actions takes the last three from secrets of the same name, and the key itself from the secret `RELEASE_KEYSTORE_BASE64`. Pushing a tag such as `v1.0.0` publishes a release, but only with this key.
+
+Without them, builds are signed with `app/signing/shared.keystore`. This key is public and only makes sure that versions built on different computers can be installed over each other. Use your own key if you publish the app.
 
 The code of the touch layouts is in [`app/src/main/java/com/limelight/touchlayout`](app/src/main/java/com/limelight/touchlayout), the AI assistant in [`ai`](app/src/main/java/com/limelight/ai) and the backup in [`backup`](app/src/main/java/com/limelight/backup). The rest stays as close to Artemis as possible, which makes it easier to merge its updates.
 

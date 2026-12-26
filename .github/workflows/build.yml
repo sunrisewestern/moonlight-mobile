@@ -42,14 +42,43 @@ jobs:
         env:
           JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
 
+      # Signed with the key of RunAnalyzer, from secrets with the same names as there. Without them, for
+      # example in a fork, the APKs get the public key in app/signing, but nothing can be released.
       - name: Build the APKs
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          ORG_GRADLE_PROJECT_HEALTHANALYZER_STORE_PASSWORD: ${{ secrets.HEALTHANALYZER_STORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_HEALTHANALYZER_KEY_ALIAS: ${{ secrets.HEALTHANALYZER_KEY_ALIAS }}
+          ORG_GRADLE_PROJECT_HEALTHANALYZER_KEY_PASSWORD: ${{ secrets.HEALTHANALYZER_KEY_PASSWORD }}
+          CERTIFICATE: 8946fba2bf64595fe3ff859d0e09d3895a8d9a67cb87cc129d947f5ab33f83bc
         run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -di > "$RUNNER_TEMP/release.jks"
+            export ORG_GRADLE_PROJECT_HEALTHANALYZER_STORE_FILE="$RUNNER_TEMP/release.jks"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "::error::A release needs the secret RELEASE_KEYSTORE_BASE64 and the three HEALTHANALYZER_ secrets."
+            exit 1
+          else
+            echo "::warning::RELEASE_KEYSTORE_BASE64 is not set. The APKs are signed with the public key."
+          fi
           ./gradlew :app:assembleNonRoot_gameRelease
           version=$(sed -n 's/.*versionName "\(.*\)"/\1/p' app/build.gradle)
           mkdir apks
           for abi in arm64-v8a armeabi-v7a x86_64; do
             cp app/build/outputs/apk/nonRoot_game/release/*-$abi-release.apk "apks/MoonlightMobile-$version-$abi.apk"
           done
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            # With another key, Android would refuse to update the published versions
+            apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+            for apk in apks/*.apk; do
+              found=$("$apksigner" verify --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: //p' | sort -u)
+              if [ "$found" != "$CERTIFICATE" ]; then
+                echo "::error::$apk is signed with the certificate $found instead of $CERTIFICATE."
+                exit 1
+              fi
+            done
+            echo "Signed with the certificate $CERTIFICATE"
+          fi
 
       # Not zipped, so that it can be downloaded and opened on a phone
       - uses: actions/upload-artifact@v7

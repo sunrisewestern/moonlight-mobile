@@ -33,10 +33,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * The conversation about settings and touch layouts. It goes on while its window is closed. Everything here
- * belongs to the main thread, except for waiting for the network.
+ * The conversation about settings and touch layouts. It goes on while its window is closed and while the user
+ * is in another app. Everything here belongs to the main thread, except for waiting for the network.
  */
-final class Assistant {
+final class Assistant implements AiService.Job {
     /** A question with its answer. */
     static final class Turn {
         final String question;
@@ -67,6 +67,12 @@ final class Assistant {
         boolean isPreparing() {
             return running && Answer.hasBlock(answer);
         }
+
+        /** What is happening while it is running. */
+        String status(Context context) {
+            return pictures > 0 ? context.getString(R.string.ai_painting, Math.min(pictures, finishedPictures + 1), pictures)
+                    : context.getString(isPreparing() ? R.string.ai_preparing : R.string.ai_thinking);
+        }
     }
 
     private static final int MAX_TURNS = 8;
@@ -85,6 +91,8 @@ final class Assistant {
     /** Paints the icons of the running answer, or null. */
     private Painter painter;
     private Runnable listener;
+    /** Whether the user can see the conversation at the moment. */
+    private boolean visible;
     /** The layout that is being talked about, or null. */
     private String layoutId;
 
@@ -107,14 +115,48 @@ final class Assistant {
         return client != null;
     }
 
-    /** @param listener is called when something has changed, or null */
+    @Override
+    public String status(Context context) {
+        return turns.get(turns.size() - 1).status(context);
+    }
+
+    /** @param listener is called when something has changed, or null if the window is closed */
     void setListener(@Nullable Runnable listener) {
         this.listener = listener;
+        setVisible(listener != null);
+    }
+
+    /** Whether there is a window for the conversation, even if the user is in another app. */
+    boolean isOpen() {
+        return listener != null;
+    }
+
+    void setVisible(boolean visible) {
+        this.visible = visible;
+        if (visible) {
+            AiService.hideAnswer(app);
+        } else {
+            AiService.showAgain();
+        }
     }
 
     private void notifyListener() {
+        if (isRunning()) {
+            AiService.update();
+        }
         if (listener != null) {
             listener.run();
+        }
+    }
+
+    /** Tells the user about the answer if they are not looking. */
+    private void announce(Turn turn) {
+        if (!visible) {
+            String text = turn.failure != null ? turn.failure : turn.text();
+            if (text.isEmpty()) {
+                text = app.getString(R.string.ai_changes);
+            }
+            AiService.showAnswer(app, turn.failure != null ? R.string.ai_not_answered : R.string.ai_answered, AssistantDialog.format(text));
         }
     }
 
@@ -129,13 +171,15 @@ final class Assistant {
 
     void clear() {
         cancel();
+        AiService.hideAnswer(app);
         turns.clear();
         knownPictures.evictAll();
         notifyListener();
     }
 
     /** Ends the answer where it is. If only icons are missing, the changes are still proposed. */
-    void stop() {
+    @Override
+    public void stop() {
         if (client != null && turns.get(turns.size() - 1).pictures > 0) {
             EXECUTOR.execute(painter::cancel);
         } else {
@@ -150,6 +194,7 @@ final class Assistant {
             }
             AiClient running = client;
             client = null;
+            AiService.finish(this);
             EXECUTOR.execute(running::cancel); // closing a connection counts as using the network
             Turn turn = turns.get(turns.size() - 1);
             turn.running = false;
@@ -189,6 +234,7 @@ final class Assistant {
         AiClient newClient = Providers.connect(app, provider);
         client = newClient;
         painter = newPainter;
+        AiService.start(app, this);
         notifyListener();
         EXECUTOR.execute(() -> {
             StringBuilder answer = new StringBuilder();
@@ -260,6 +306,8 @@ final class Assistant {
                         turn.failure = context.getString(R.string.ai_error_damaged);
                     }
                 }
+                announce(turn);
+                AiService.finish(this);
                 notifyListener();
             });
         });

@@ -18,7 +18,7 @@
 - **POE2 技能图标**：按中文或英文名搜索技能并用作按键图标；也可以从游戏画面里截取、导入图片和 ZIP 图标包，或让 AI 模型画。
 - **手游式操作**：移动摇杆跟随手指出现；按住技能拖动就能控制施放方向（右摇杆），每个技能的触发方式可以单独选择。
 - **战斗页和菜单页**：战斗时屏蔽按键之间的误触；切到菜单页后，直接点画面就是鼠标点击，适合整理背包和天赋树。
-- **可视化编辑**：在串流画面上直接拖动和双指缩放，支持多选、对齐、撤销和重做。
+- **可视化编辑**：在串流画面上直接拖动和双指缩放，支持多选、对齐、撤销和重做。调整不透明度时面板会自动让开，直接看到按键在游戏里的实际效果。不串流时也可以竖着拿手机编辑：上面是横屏布局，下面是选项，点旋转按钮可以切换横屏或竖屏。
 - **AI 助手**：告诉它技能和按键，它就能建好按钮、图标和整套布局；也能调整现有布局、解答和修改设置。改动先给你预览，由你决定是否应用。
 - **设置按主题分页，可以搜索**，中英文和常见说法都能找到。
 - **备份**：保存到文件或 WebDAV，也可以定时自动备份。布局还可以单独导出和导入，包括用到的图片。
@@ -27,15 +27,17 @@
 | --- | --- |
 | ![编辑布局](docs/images/editor.png) | ![选择图标](docs/images/icons.png) |
 
-| 设置 | AI 助手 |
-| --- | --- |
-| <img src="docs/images/settings.png" width="270" alt="设置"> | <img src="docs/images/assistant.png" width="270" alt="AI 助手"> |
+| 竖屏编辑布局 | 设置 | AI 助手 |
+| --- | --- | --- |
+| <img src="docs/images/editor_upright.png" width="270" alt="竖屏编辑布局"> | <img src="docs/images/settings.png" width="270" alt="设置"> | <img src="docs/images/assistant.png" width="270" alt="AI 助手"> |
 
 ## 安装
 
-在 [Actions](https://github.com/sunrisewestern/moonlight-mobile/actions/workflows/build.yml) 里打开最近一次成功的构建，下载 `arm64-v8a` 的 APK（需要登录 GitHub）。近几年的手机都用这个版本。支持 Android 5.0 以上，从画面截取图标需要 Android 7.0 以上。
+在[最新版本](https://github.com/sunrisewestern/moonlight-mobile/releases/latest)里下载 `arm64-v8a` 的 APK。近几年的手机都用这个版本。支持 Android 5.0 以上，从画面截取图标需要 Android 7.0 以上。
 
 本应用使用独立的应用 ID，可以和 Moonlight、Artemis 同时安装。
+
+1.0.0 正式发布之前的构建使用另一把签名密钥，Android 不允许正式版直接覆盖安装。请先[备份](#备份)到文件或 WebDAV，卸载旧版，再安装正式版并恢复备份。电脑需要重新配对。
 
 ## POE2 快速上手
 
@@ -90,6 +92,7 @@
 1. 在 **设置 → AI 助手** 里添加一个 AI 服务：Claude、OpenAI、Gemini、DeepSeek、通义千问、Kimi、智谱等，填入自己的 API 密钥并选择模型。也可以使用自己电脑上的 Ollama 或 LM Studio，以及任何兼容 OpenAI 或 Anthropic 接口的服务。
 2. 在设置里、布局编辑器里（**AI** 按钮）或串流中（布局面板的 **AI 助手**）提问，例如“手机发热，想省电”“把技能按钮调大一点”。
 3. 它提出的改动会逐条列出，布局还会显示预览图。点“应用”后才生效，也可以撤销。不存在的设置、按键和技能会被跳过并说明原因，点“让它修正”会让它重做。
+4. 回答期间可以切到其他应用或锁屏。通知栏会显示它还在处理，也可以在那里停止；回答好后会再发一条通知。第一次使用时，系统会询问是否允许通知。对话会保留到应用被彻底关闭为止，例如内存不足时被系统清理。
 
 ### 让 AI 建按钮、图标和布局
 
@@ -147,7 +150,9 @@ cd moonlight-mobile
 ./gradlew :app:testNonRoot_gameDebugUnitTest    # 测试
 ```
 
-`app/signing/shared.keystore` 是公开的签名密钥，只用来保证不同电脑构建的版本可以互相覆盖安装。如果要公开发布，请换成自己的密钥。
+正式版使用和 [RunAnalyzer](https://github.com/sunrisewestern/RunAnalyzer) 相同的签名密钥，密钥不在仓库里。在 `~/.gradle/gradle.properties` 里设置了 `HEALTHANALYZER_STORE_FILE`、`HEALTHANALYZER_STORE_PASSWORD`、`HEALTHANALYZER_KEY_ALIAS` 和 `HEALTHANALYZER_KEY_PASSWORD` 时，构建就会使用它。GitHub Actions 从同名的 Secrets 读取后三项，密钥文件本身来自 `RELEASE_KEYSTORE_BASE64`。推送 `v1.0.0` 这样的标签会发布正式版，没有这把密钥则不会发布。
+
+没有设置时，使用 `app/signing/shared.keystore` 签名。这是公开的密钥，只用来保证不同电脑构建的版本可以互相覆盖安装。如果要公开发布，请换成自己的密钥。
 
 触控布局的代码在 [`app/src/main/java/com/limelight/touchlayout`](app/src/main/java/com/limelight/touchlayout)，AI 助手在 [`ai`](app/src/main/java/com/limelight/ai)，备份在 [`backup`](app/src/main/java/com/limelight/backup)，其余部分尽量保持与 Artemis 一致，方便合并上游更新。
 

@@ -2,7 +2,6 @@ package com.limelight.touchlayout;
 
 import android.app.AlertDialog;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -25,6 +24,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -62,6 +62,9 @@ public final class Ui {
             0xFF3FC1A5, 0xFF56CCF2, 0xFF5AA9F0, 0xFFB08CF0, 0xFFF07CC0, 0xFF9BA5B4,
     };
 
+    /** A phone that lies on its side is lower than this. */
+    private static final int LOW_SCREEN_DP = 480;
+
     final Context context;
     final IconLibrary icons;
     private final float density;
@@ -78,6 +81,11 @@ public final class Ui {
 
     public int dp(float value) {
         return Math.round(value * density);
+    }
+
+    /** Whether the screen is so low that the keyboard leaves room for little more than a line of text. */
+    public boolean isLow() {
+        return context.getResources().getConfiguration().screenHeightDp < LOW_SCREEN_DP;
     }
 
     // Drawables
@@ -281,6 +289,12 @@ public final class Ui {
     /** A labelled value with a slider and buttons for small steps. */
     View slider(int label, float min, float max, float step, float value, Format format,
                 OnValue<Float> onChange, Runnable onDone) {
+        return slider(label, min, max, step, value, format, onChange, onDone, null);
+    }
+
+    /** @param peek shows what is below the panel while the value changes, or null */
+    View slider(int label, float min, float max, float step, float value, Format format,
+                OnValue<Float> onChange, Runnable onDone, Peek peek) {
         LinearLayout column = column();
         LinearLayout header = row();
         addToRow(header, label(label), 1);
@@ -297,20 +311,34 @@ public final class Ui {
         bar.setPadding(dp(12), dp(8), dp(12), dp(8));
         bar.setContentDescription(context.getString(label));
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            private boolean dragging;
+
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 float changed = min + progress * step;
                 number.setText(format.format(changed));
                 onChange.accept(changed);
+                if (peek != null && !dragging) { // one of the buttons or keys
+                    peek.start(column);
+                    peek.endSoon();
+                }
             }
 
             @Override
             public void onStartTrackingTouch(SeekBar seekBar) {
+                dragging = true;
+                if (peek != null) {
+                    peek.start(column);
+                }
             }
 
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {
+                dragging = false;
                 onDone.run();
+                if (peek != null) {
+                    peek.endSoon();
+                }
             }
         });
         LinearLayout controls = row();
@@ -445,27 +473,51 @@ public final class Ui {
         input.setSelectAllOnFocus(true);
         input.setSingleLine();
         input.setInputType(InputType.TYPE_CLASS_TEXT);
+        boolean low = isLow();
         if (lines > 1) { // the text is wrapped, but the key for a new line still finishes it
             input.setHorizontallyScrolling(false);
-            input.setMaxLines(lines);
+            input.setMaxLines(low ? Math.min(lines, 2) : lines);
         }
         if (hint != 0) {
             input.setHint(hint);
         }
         input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(maxLength)});
-        FrameLayout frame = new FrameLayout(context);
-        frame.setPadding(dp(20), dp(8), dp(20), 0);
-        frame.addView(input);
-        AlertDialog dialog = builder.setTitle(title)
-                .setView(frame)
-                .setPositiveButton(android.R.string.ok, (d, which) -> onText.accept(input.getText().toString().trim()))
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
+        // Otherwise the keyboard may fill a lying screen and hide everything but its own field
+        input.setImeOptions(EditorInfo.IME_FLAG_NO_FULLSCREEN);
+        AlertDialog[] shown = new AlertDialog[1];
+        Runnable done = () -> {
+            shown[0].dismiss();
+            onText.accept(input.getText().toString().trim());
+        };
+        if (low) {
+            // The keyboard would cover the field of a normal dialog, which has a title and is in the middle
+            LinearLayout column = column();
+            column.setPadding(dp(16), dp(8), dp(12), dp(8));
+            add(column, label(title), 0);
+            LinearLayout line = row();
+            addToRow(line, input, 1);
+            addToRow(line, button(android.R.string.cancel, false, () -> shown[0].dismiss()), 0);
+            addToRow(line, button(android.R.string.ok, true, done), 0);
+            add(column, line, 0);
+            builder.setView(column);
+        } else {
+            FrameLayout frame = new FrameLayout(context);
+            frame.setPadding(dp(20), dp(8), dp(20), 0);
+            frame.addView(input);
+            builder.setTitle(title).setView(frame)
+                    .setPositiveButton(android.R.string.ok, (d, which) -> done.run())
+                    .setNegativeButton(android.R.string.cancel, null);
+        }
+        AlertDialog dialog = shown[0] = builder.create();
         if (dialog.getWindow() != null) {
             dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+            if (low) {
+                dialog.getWindow().setGravity(Gravity.TOP);
+                dialog.getWindow().setBackgroundDrawable(shape(PANEL, 14)); // without the usual margin
+            }
         }
         input.setOnEditorActionListener((view, action, event) -> {
-            dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+            done.run();
             return true;
         });
         dialog.show();

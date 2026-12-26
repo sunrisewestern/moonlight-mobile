@@ -1,14 +1,19 @@
 package com.limelight.ai;
 
+import android.Manifest;
 import android.app.Activity;
+import android.app.Application;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
+import android.os.Build;
+import android.os.Bundle;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.text.SpannableStringBuilder;
@@ -28,7 +33,10 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 
 import com.limelight.R;
 import com.limelight.touchlayout.FlowLayout;
@@ -85,10 +93,14 @@ public final class AssistantDialog {
     }
 
     private static final int MAX_PICTURE_WIDTH = 1280;
-    private static final int LOW_SCREEN_DP = 480;
+    /** If there is less space, only the conversation and the input are shown. */
+    private static final int MIN_HEIGHT_WITH_HEADER_DP = 260;
     private static final Pattern MARKS = Pattern.compile("\\*\\*(.+?)\\*\\*|(?m)^#{1,6} +(.+)$|`([^`\n]+)`|(?m)^(\\s*)[-*] +");
 
-    private final Context context;
+    /** Once is enough until the app is started again. */
+    private static boolean askedForNotifications;
+
+    private final Activity context;
     private final Host host;
     private final Ui ui;
     private final Assistant assistant;
@@ -140,6 +152,7 @@ public final class AssistantDialog {
         dialog = new Dialog(activity, android.R.style.Theme_Material_NoActionBar);
         View view = createView();
         dialog.setContentView(view);
+        Presence presence = new Presence();
         view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View v) {
@@ -147,9 +160,11 @@ public final class AssistantDialog {
 
             @Override
             public void onViewDetachedFromWindow(View v) { // also if the activity is gone
+                activity.getApplication().unregisterActivityLifecycleCallbacks(presence);
                 assistant.setListener(null);
             }
         });
+        activity.getApplication().registerActivityLifecycleCallbacks(presence);
         dialog.setOnDismissListener(d -> host.onClosed());
         Window window = dialog.getWindow();
         window.setBackgroundDrawable(new ColorDrawable(0x99000000));
@@ -168,6 +183,43 @@ public final class AssistantDialog {
         dialog.dismiss();
     }
 
+    /** Notices when the user leaves the app or comes back while the window is open. */
+    private final class Presence implements Application.ActivityLifecycleCallbacks {
+        @Override
+        public void onActivityStarted(@NonNull Activity activity) {
+            if (activity == context) {
+                assistant.setVisible(true);
+            }
+        }
+
+        @Override
+        public void onActivityStopped(@NonNull Activity activity) {
+            if (activity == context) {
+                assistant.setVisible(false);
+            }
+        }
+
+        @Override
+        public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle state) {
+        }
+
+        @Override
+        public void onActivityResumed(@NonNull Activity activity) {
+        }
+
+        @Override
+        public void onActivityPaused(@NonNull Activity activity) {
+        }
+
+        @Override
+        public void onActivitySaveInstanceState(@NonNull Activity activity, @NonNull Bundle state) {
+        }
+
+        @Override
+        public void onActivityDestroyed(@NonNull Activity activity) {
+        }
+    }
+
     // Window
 
     private View createView() {
@@ -177,7 +229,7 @@ public final class AssistantDialog {
         LinearLayout header = ui.row();
         header.setPadding(ui.dp(16), ui.dp(10), ui.dp(10), ui.dp(8));
         chips = ui.flow();
-        boolean low = context.getResources().getConfiguration().screenHeightDp < LOW_SCREEN_DP;
+        boolean low = ui.isLow();
         ui.addToRow(header, ui.heading(context.getString(R.string.ai_assistant)), low ? 0 : 1);
         if (low) { // the keyboard leaves little space there
             ((LinearLayout.LayoutParams) ui.addToRow(header, chips, 1).getLayoutParams()).setMarginStart(ui.dp(14));
@@ -185,8 +237,8 @@ public final class AssistantDialog {
         ui.addToRow(header, ui.button(R.string.ai_new_chat, false, assistant::clear), 0);
         ui.addToRow(header, ui.iconButton("close", R.string.touch_close, this::dismiss), 0);
         ui.add(panel, header, 0);
+        LinearLayout subjects = ui.column();
         if (!low) {
-            LinearLayout subjects = ui.column();
             subjects.setPadding(ui.dp(16), 0, ui.dp(16), ui.dp(8));
             ui.add(subjects, chips, 0);
             ui.add(panel, subjects, 0);
@@ -213,7 +265,8 @@ public final class AssistantDialog {
         input.setBackground(ui.shape(Ui.CARD, 12));
         input.setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9));
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        input.setImeOptions(EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        // A keyboard that fills a lying screen does not resize this window and would cover the input
+        input.setImeOptions(EditorInfo.IME_FLAG_NO_FULLSCREEN);
         input.setMaxLines(4);
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(4000)});
         ui.addToRow(bottom, input, 1);
@@ -221,7 +274,16 @@ public final class AssistantDialog {
         send.setMinHeight(ui.dp(42));
         ui.add(panel, bottom, 0);
 
-        FrameLayout root = new FrameLayout(context);
+        FrameLayout root = new FrameLayout(context) {
+            @Override
+            protected void onMeasure(int widthSpec, int heightSpec) {
+                // The input would otherwise be pushed below the edge while the keyboard is open
+                int visibility = MeasureSpec.getSize(heightSpec) < ui.dp(MIN_HEIGHT_WITH_HEADER_DP) ? GONE : VISIBLE;
+                header.setVisibility(visibility);
+                subjects.setVisibility(visibility);
+                super.onMeasure(widthSpec, heightSpec);
+            }
+        };
         int width = Math.min(ui.dp(600), context.getResources().getDisplayMetrics().widthPixels);
         root.addView(panel, new FrameLayout.LayoutParams(width == ui.dp(600) ? width : ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER_HORIZONTAL));
@@ -319,6 +381,17 @@ public final class AssistantDialog {
         input.setText("");
         assistant.ask(context, provider, question, sent, full, host.selected());
         scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
+        askForNotifications();
+    }
+
+    /** They tell the user about an answer that comes after leaving the app. A question from Android would disturb a stream. */
+    private void askForNotifications() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !askedForNotifications && !host.isStreaming()
+                && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                && !context.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) { // already refused
+            askedForNotifications = true;
+            ActivityCompat.requestPermissions(context, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 0);
+        }
     }
 
     private void togglePicture() {
@@ -445,11 +518,8 @@ public final class AssistantDialog {
             answer.setTextIsSelectable(!turn.running);
             ui.add(view, answer, 12);
         }
-        if (turn.running && turn.pictures > 0) {
-            int next = Math.min(turn.pictures, turn.finishedPictures + 1);
-            ui.add(view, paragraph(context.getString(R.string.ai_painting, next, turn.pictures), Ui.MUTED), 12);
-        } else if (turn.running && (text.isEmpty() || turn.isPreparing())) {
-            ui.add(view, paragraph(context.getString(turn.isPreparing() ? R.string.ai_preparing : R.string.ai_thinking), Ui.MUTED), 12);
+        if (turn.running && (turn.pictures > 0 || text.isEmpty() || turn.isPreparing())) {
+            ui.add(view, paragraph(turn.status(context), Ui.MUTED), 12);
         }
         if (turn.proposal != null) {
             ui.add(view, card(turn.proposal, last), 12);

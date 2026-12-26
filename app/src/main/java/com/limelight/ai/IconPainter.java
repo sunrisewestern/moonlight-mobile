@@ -11,10 +11,10 @@ import com.limelight.utils.AppLanguage;
 import com.limelight.utils.Messages;
 
 /**
- * Draws the icon of one button from the user's description. It goes on while the chooser of icons is closed, and
- * the last picture is kept for a while, because it may have cost money.
+ * Draws the icon of one button from the user's description. It goes on while the chooser of icons is closed or the
+ * user is in another app, and the last picture is kept for a while, because it may have cost money.
  */
-public final class IconPainter {
+public final class IconPainter implements AiService.Job {
     private static final LruCache<String, IconPainter> PAINTERS = new LruCache<>(8);
 
     private final Work work = new Work();
@@ -90,8 +90,16 @@ public final class IconPainter {
         }
     }
 
+    @Override
+    public String status(Context context) {
+        return context.getString(R.string.ai_drawing);
+    }
+
     private void finish(@Nullable String newFailure) {
         failure = newFailure;
+        if (!isRunning()) {
+            AiService.finish(this);
+        }
         if (listener != null) {
             listener.run();
         }
@@ -112,9 +120,11 @@ public final class IconPainter {
                     pictureName = subject;
                     finish(null);
                 }, exception -> finish(Messages.of(app, exception)));
+        AiService.start(app, this);
         finish(null);
     }
 
+    @Override
     public void stop() {
         work.cancel();
         finish(null);

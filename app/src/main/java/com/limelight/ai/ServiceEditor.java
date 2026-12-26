@@ -22,6 +22,7 @@ import androidx.appcompat.app.AlertDialog;
 import com.limelight.R;
 import com.limelight.touchlayout.Ui;
 import com.limelight.utils.Messages;
+import com.limelight.utils.UiHelper;
 
 import java.util.Collections;
 import java.util.List;
@@ -115,6 +116,7 @@ final class ServiceEditor {
             onClosed.run();
         });
         dialog.show();
+        UiHelper.keepInputVisible(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> save());
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> delete());
     }
@@ -256,6 +258,7 @@ final class ServiceEditor {
             model.setText(name);
             chooser[0].dismiss();
         })).setNegativeButton(android.R.string.cancel, null).show();
+        UiHelper.keepInputVisible(chooser[0]);
     }
 
     // ChatGPT account

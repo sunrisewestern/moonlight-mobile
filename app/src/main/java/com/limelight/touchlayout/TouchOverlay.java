@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Point;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Handler;
@@ -522,8 +523,10 @@ public final class TouchOverlay {
             }
 
             @Override
-            public void onChanged() {
-                update();
+            public void onOpacity() {
+                for (View control : controls.values()) {
+                    control.invalidate();
+                }
             }
 
             @Override
@@ -534,7 +537,11 @@ public final class TouchOverlay {
         }));
     }
 
-    private void openAssistant() {
+    public void openAssistant() {
+        if (front instanceof LayoutEditorView) {
+            ((LayoutEditorView) front).openAssistant();
+            return;
+        }
         TouchLayout before = layout;
         AssistantDialog.show(context, layout, new AssistantDialog.Host() {
             @Override
@@ -584,6 +591,15 @@ public final class TouchOverlay {
             @Override
             public void closeEditor() {
                 closeFront();
+            }
+
+            @Override
+            public Point screenSize() {
+                return null;
+            }
+
+            @Override
+            public void turnScreen() {
             }
         });
         bringUp(editor);
