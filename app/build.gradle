@@ -86,6 +86,10 @@ android {
         }
     }
 
+    // The key of the published versions, which is the one of RunAnalyzer. It is never in this repository:
+    // the properties are in ~/.gradle/gradle.properties or come from the secrets of GitHub Actions.
+    def releaseKey = providers.gradleProperty('HEALTHANALYZER_STORE_FILE').orNull
+
     signingConfigs {
         // This key is public. It only makes sure that builds from different computers can replace
         // each other, because Android would otherwise delete all layouts before an update.
@@ -94,6 +98,14 @@ android {
             storePassword 'android'
             keyAlias 'shared'
             keyPassword 'android'
+        }
+        if (releaseKey) {
+            release {
+                storeFile file(releaseKey.startsWith('~/') ? System.getProperty('user.home') + releaseKey.substring(1) : releaseKey)
+                storePassword providers.gradleProperty('HEALTHANALYZER_STORE_PASSWORD').get()
+                keyAlias providers.gradleProperty('HEALTHANALYZER_KEY_ALIAS').get()
+                keyPassword providers.gradleProperty('HEALTHANALYZER_KEY_PASSWORD').get()
+            }
         }
     }
 
@@ -109,7 +121,7 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
         release {
-            signingConfig signingConfigs.shared
+            signingConfig releaseKey ? signingConfigs.release : signingConfigs.shared
             resValue "string", "app_label", "Moonlight Mobile"
             resValue "string", "app_label_root", "Moonlight Mobile (Root)"
             resValue "string", "app_label_game", "Moonlight Mobile"

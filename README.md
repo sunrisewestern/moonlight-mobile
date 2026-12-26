@@ -33,9 +33,11 @@ It is based on [Artemis](https://github.com/ClassicOldSong/moonlight-android) 20
 
 ## Installation
 
-Open the latest successful build in [Actions](https://github.com/sunrisewestern/moonlight-mobile/actions/workflows/build.yml) and download the `arm64-v8a` APK (you need to be signed in to GitHub). This is the right one for all phones of recent years. The app needs Android 5.0 or later, and Android 7.0 to cut icons out of the picture.
+Download the `arm64-v8a` APK of the [latest release](https://github.com/sunrisewestern/moonlight-mobile/releases/latest). This is the right one for all phones of recent years. The app needs Android 5.0 or later, and Android 7.0 to cut icons out of the picture.
 
 It has its own application ID, so it can be installed next to Moonlight and Artemis.
+
+Builds from before the release of 1.0.0 were signed with another key, and Android does not install the release over them. Save a [backup](#backup) to a file or WebDAV first, uninstall the old app, install the release and restore the backup. The PC has to be paired again.
 
 ## POE2 quick start
 
@@ -148,7 +150,9 @@ cd moonlight-mobile
 ./gradlew :app:testNonRoot_gameDebugUnitTest    # tests
 ```
 
-`app/signing/shared.keystore` is a public signing key. It only makes sure that versions built on different computers can be installed over each other. Use your own key if you publish the app.
+The releases are signed with the same key as [RunAnalyzer](https://github.com/sunrisewestern/RunAnalyzer), which is not part of the repository. A build uses it if `HEALTHANALYZER_STORE_FILE`, `HEALTHANALYZER_STORE_PASSWORD`, `HEALTHANALYZER_KEY_ALIAS` and `HEALTHANALYZER_KEY_PASSWORD` are set in `~/.gradle/gradle.properties`. GitHub Actions takes the last three from secrets of the same name, and the key itself from the secret `RELEASE_KEYSTORE_BASE64`. Pushing a tag such as `v1.0.0` publishes a release, but only with this key.
+
+Without them, builds are signed with `app/signing/shared.keystore`. This key is public and only makes sure that versions built on different computers can be installed over each other. Use your own key if you publish the app.
 
 The code of the touch layouts is in [`app/src/main/java/com/limelight/touchlayout`](app/src/main/java/com/limelight/touchlayout), the AI assistant in [`ai`](app/src/main/java/com/limelight/ai) and the backup in [`backup`](app/src/main/java/com/limelight/backup). The rest stays as close to Artemis as possible, which makes it easier to merge its updates.
 

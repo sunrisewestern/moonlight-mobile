@@ -33,9 +33,11 @@
 
 ## 安装
 
-在 [Actions](https://github.com/sunrisewestern/moonlight-mobile/actions/workflows/build.yml) 里打开最近一次成功的构建，下载 `arm64-v8a` 的 APK（需要登录 GitHub）。近几年的手机都用这个版本。支持 Android 5.0 以上，从画面截取图标需要 Android 7.0 以上。
+在[最新版本](https://github.com/sunrisewestern/moonlight-mobile/releases/latest)里下载 `arm64-v8a` 的 APK。近几年的手机都用这个版本。支持 Android 5.0 以上，从画面截取图标需要 Android 7.0 以上。
 
 本应用使用独立的应用 ID，可以和 Moonlight、Artemis 同时安装。
+
+1.0.0 正式发布之前的构建使用另一把签名密钥，Android 不允许正式版直接覆盖安装。请先[备份](#备份)到文件或 WebDAV，卸载旧版，再安装正式版并恢复备份。电脑需要重新配对。
 
 ## POE2 快速上手
 
@@ -148,7 +150,9 @@ cd moonlight-mobile
 ./gradlew :app:testNonRoot_gameDebugUnitTest    # 测试
 ```
 
-`app/signing/shared.keystore` 是公开的签名密钥，只用来保证不同电脑构建的版本可以互相覆盖安装。如果要公开发布，请换成自己的密钥。
+正式版使用和 [RunAnalyzer](https://github.com/sunrisewestern/RunAnalyzer) 相同的签名密钥，密钥不在仓库里。在 `~/.gradle/gradle.properties` 里设置了 `HEALTHANALYZER_STORE_FILE`、`HEALTHANALYZER_STORE_PASSWORD`、`HEALTHANALYZER_KEY_ALIAS` 和 `HEALTHANALYZER_KEY_PASSWORD` 时，构建就会使用它。GitHub Actions 从同名的 Secrets 读取后三项，密钥文件本身来自 `RELEASE_KEYSTORE_BASE64`。推送 `v1.0.0` 这样的标签会发布正式版，没有这把密钥则不会发布。
+
+没有设置时，使用 `app/signing/shared.keystore` 签名。这是公开的密钥，只用来保证不同电脑构建的版本可以互相覆盖安装。如果要公开发布，请换成自己的密钥。
 
 触控布局的代码在 [`app/src/main/java/com/limelight/touchlayout`](app/src/main/java/com/limelight/touchlayout)，AI 助手在 [`ai`](app/src/main/java/com/limelight/ai)，备份在 [`backup`](app/src/main/java/com/limelight/backup)，其余部分尽量保持与 Artemis 一致，方便合并上游更新。
 
