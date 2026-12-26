@@ -83,6 +83,8 @@
     <string name="touch_select_several_hint">Tap all buttons that you want to change together</string>
     <string name="touch_undo">Undo</string>
     <string name="touch_redo">Redo</string>
+    <string name="touch_turn_screen">Turn the screen</string>
+    <string name="touch_upright_hint">Tap a control above to change it, or drag it to another place. The settings below are for the whole layout.</string>
     <string name="touch_layout_settings">Layout settings</string>
     <string name="touch_layout_name">Name</string>
     <string name="touch_opacity_all">Opacity of all buttons</string>

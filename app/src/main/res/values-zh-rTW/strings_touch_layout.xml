@@ -83,6 +83,8 @@
     <string name="touch_select_several_hint">點選要一起調整的按鍵</string>
     <string name="touch_undo">復原</string>
     <string name="touch_redo">重做</string>
+    <string name="touch_turn_screen">切換橫向或直向</string>
+    <string name="touch_upright_hint">點上面的按鍵來修改，拖曳可以移動。下面是整個佈局的設定。</string>
     <string name="touch_layout_settings">佈局設定</string>
     <string name="touch_layout_name">名稱</string>
     <string name="touch_opacity_all">整體不透明度</string>

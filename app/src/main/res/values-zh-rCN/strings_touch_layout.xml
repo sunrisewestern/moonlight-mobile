@@ -83,6 +83,8 @@
     <string name="touch_select_several_hint">点选要一起调整的按键</string>
     <string name="touch_undo">撤销</string>
     <string name="touch_redo">重做</string>
+    <string name="touch_turn_screen">切换横屏或竖屏</string>
+    <string name="touch_upright_hint">点上面的按键来修改，拖动可以移动。下面是整个布局的设置。</string>
     <string name="touch_layout_settings">布局设置</string>
     <string name="touch_layout_name">名称</string>
     <string name="touch_opacity_all">整体不透明度</string>

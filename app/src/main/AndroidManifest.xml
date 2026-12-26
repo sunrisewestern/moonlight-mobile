@@ -236,7 +236,6 @@
             android:name=".touchlayout.LayoutEditorActivity"
             android:resizeableActivity="true"
             android:enableOnBackInvokedCallback="true"
-            android:screenOrientation="userLandscape"
             android:configChanges="mcc|mnc|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize|layoutDirection">
             <meta-data android:name="WindowManagerPreference:FreeformWindowSize" android:value="system-default" />
             <meta-data android:name="WindowManagerPreference:FreeformWindowOrientation" android:value="landscape" />

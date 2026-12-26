@@ -331,7 +331,7 @@ public class AssistantEntryTest {
             press(editor, "大地震击");
             TestApp.find(window(), EditText.class).setText("a burning hammer");
             save("icon_description");
-            ((android.app.AlertDialog) ShadowDialog.getLatestDialog()).getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+            press(window(), android.R.string.ok);
             TestApp.runMainThread(100);
             pictures.slow = true;
             press(editor, R.string.ai_draw_again);

@@ -18,7 +18,7 @@ It is based on [Artemis](https://github.com/ClassicOldSong/moonlight-android) 20
 - **POE2 skill icons**: search skills by their English or Chinese name and use them as button icons. You can also cut icons out of the game's picture, import pictures and ZIP icon packs, or let an AI model draw them.
 - **Mobile game controls**: the movement stick appears where your finger lands. Hold a skill and drag to aim it (right stick). How each skill reacts can be chosen separately.
 - **Combat page and menu page**: in combat, touches between the buttons are ignored. On the menu page, tapping the picture is a mouse click, which is handy for the inventory and the passive tree.
-- **Visual editor**: drag and pinch right on the stream, with multiple selection, alignment, undo and redo. While you change the opacity, the panel gets out of the way and the buttons look exactly as in the game.
+- **Visual editor**: drag and pinch right on the stream, with multiple selection, alignment, undo and redo. While you change the opacity, the panel gets out of the way and the buttons look exactly as in the game. Without a stream, you can also hold the phone upright, with the landscape layout above its options. A button turns the screen.
 - **AI assistant**: tell it your skills and keys, and it builds the buttons, the icons and the whole layout. It also changes existing layouts and answers questions about the settings or changes them. You see a preview and decide whether to apply it.
 - **Settings sorted by topic, with a search** that knows English, Chinese and everyday terms.
 - **Backup** to a file or WebDAV, also automatically. Layouts can be exported and imported separately, including their pictures.
@@ -27,9 +27,9 @@ It is based on [Artemis](https://github.com/ClassicOldSong/moonlight-android) 20
 | --- | --- |
 | ![Editing a layout](docs/images/en/editor.png) | ![Choosing an icon](docs/images/en/icons.png) |
 
-| Settings | AI assistant |
-| --- | --- |
-| <img src="docs/images/en/settings.png" width="270" alt="Settings"> | <img src="docs/images/en/assistant.png" width="270" alt="AI assistant"> |
+| Editing upright | Settings | AI assistant |
+| --- | --- | --- |
+| <img src="docs/images/en/editor_upright.png" width="270" alt="Editing upright"> | <img src="docs/images/en/settings.png" width="270" alt="Settings"> | <img src="docs/images/en/assistant.png" width="270" alt="AI assistant"> |
 
 ## Installation
 

@@ -71,7 +71,7 @@ final class QuickPanel extends FrameLayout {
         ui.add(content, change, 16);
         ui.add(content, ui.choice(R.string.touch_page, new int[]{R.string.touch_page_combat, R.string.touch_page_menu},
                 menuPage ? 1 : 0, index -> listener.onMenuPage(index == 1)), 14);
-        Peek peek = new Peek(ui, this, () -> {
+        Peek peek = new Peek(ui, this, true, () -> {
         });
         peek.add(content, ui.slider(R.string.touch_opacity_all, 0.05f, 1, 0.05f, current.opacity,
                 value -> String.format(Locale.ROOT, "%.0f%%", value * 100), value -> {

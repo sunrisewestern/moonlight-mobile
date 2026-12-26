@@ -19,6 +19,7 @@ import com.limelight.R;
 import com.limelight.touchlayout.FlowLayout;
 import com.limelight.touchlayout.Ui;
 import com.limelight.utils.Messages;
+import com.limelight.utils.UiHelper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -70,7 +71,7 @@ public final class PainterEditor {
         model.setTextSize(15);
         model.setSingleLine();
         model.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        model.setImeOptions(EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        model.setImeOptions(EditorInfo.IME_FLAG_NO_FULLSCREEN);
         model.setContentDescription(context.getString(R.string.ai_model));
         ui.addToRow(row, model, 1);
         ui.addToRow(row, ui.button(R.string.ai_choose_model, false, this::chooseModel), 0);
@@ -99,6 +100,7 @@ public final class PainterEditor {
             dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN);
         }
         dialog.show();
+        UiHelper.keepInputVisible(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> save());
 
         Provider painter = Providers.painter(context);
@@ -175,6 +177,7 @@ public final class PainterEditor {
                 model.setText(name);
                 chooser[0].dismiss();
             })).setNegativeButton(android.R.string.cancel, null).show();
+            UiHelper.keepInputVisible(chooser[0]);
         }, failure -> show(Messages.of(context, failure), true));
     }
 

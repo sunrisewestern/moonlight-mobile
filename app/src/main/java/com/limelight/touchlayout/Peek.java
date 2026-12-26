@@ -19,6 +19,7 @@ final class Peek {
 
     private final Ui ui;
     private final View panel;
+    private final boolean hides;
     private final Runnable onChanged;
     private final Runnable end = this::end;
     private final List<View> hidden = new ArrayList<>();
@@ -27,11 +28,13 @@ final class Peek {
 
     /**
      * @param panel     the outermost view that belongs to the panel
+     * @param hides     whether the panel covers the controls and has to get out of the way
      * @param onChanged is called when {@link #isActive} has changed
      */
-    Peek(Ui ui, View panel, Runnable onChanged) {
+    Peek(Ui ui, View panel, boolean hides, Runnable onChanged) {
         this.ui = ui;
         this.panel = panel;
+        this.hides = hides;
         this.onChanged = onChanged;
     }
 
@@ -56,6 +59,13 @@ final class Peek {
         }
         end();
         this.slider = slider;
+        if (hides) {
+            hidePanel();
+        }
+        onChanged.run();
+    }
+
+    private void hidePanel() {
         for (View view = slider; view != panel; view = (View) view.getParent()) {
             ViewGroup parent = (ViewGroup) view.getParent();
             for (int i = 0; i < parent.getChildCount(); i++) {
@@ -72,7 +82,6 @@ final class Peek {
             }
         }
         slider.setBackground(ui.shape(BACKGROUND, 12));
-        onChanged.run();
     }
 
     void endSoon() {
