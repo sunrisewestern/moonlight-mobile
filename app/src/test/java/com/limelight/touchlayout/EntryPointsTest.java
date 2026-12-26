@@ -20,6 +20,7 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.view.ContextMenu;
 import android.view.MenuItem;
+import android.view.View;
 import android.widget.AbsListView;
 import android.widget.AdapterView;
 
@@ -44,8 +45,10 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowActivity;
 import org.robolectric.shadows.ShadowDialog;
+import org.robolectric.shadows.ShadowToast;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -129,6 +132,28 @@ public class EntryPointsTest {
             return grid != null && grid.getAdapter() != null && grid.getAdapter().getCount() == 2;
         });
         return activity;
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "zh-rCN-w412dp-h915dp-port-420dpi")
+    public void aPhoneCanBeAGamepadForAHost() throws IOException {
+        shadowOf(context.getPackageManager()).setSystemFeature(PackageManager.FEATURE_TOUCHSCREEN, false);
+        AppView activity = openAppList();
+        assertEquals("a TV is no gamepad", View.GONE, activity.findViewById(R.id.gamepadButton).getVisibility());
+
+        shadowOf(context.getPackageManager()).setSystemFeature(PackageManager.FEATURE_TOUCHSCREEN, true);
+        AppView phone = Robolectric.buildActivity(AppView.class, activity.getIntent()).setup().get();
+        TestApp.waitUntil(() -> {
+            AbsListView grid = phone.findViewById(R.id.fragmentView);
+            return grid != null && grid.getAdapter() != null && grid.getAdapter().getCount() == 2;
+        });
+        View button = phone.findViewById(R.id.gamepadButton);
+        assertEquals(View.VISIBLE, button.getVisibility());
+        TestApp.layOut(phone.getWindow().getDecorView(), 1081, 2401);
+        ScreensTest.save(phone.getWindow().getDecorView(), "app_list");
+        button.performClick();
+        assertEquals(context.getString(R.string.pair_pc_offline), ShadowToast.getTextOfLatestToast());
     }
 
     @Test

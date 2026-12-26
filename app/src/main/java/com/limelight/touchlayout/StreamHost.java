@@ -81,6 +81,16 @@ public final class StreamHost implements TouchOverlay.Host {
     }
 
     @Override
+    public boolean hasPicture() {
+        return !game.isInputOnly;
+    }
+
+    @Override
+    public void onPictureReachable(boolean reachable) {
+        game.onPictureReachable(reachable);
+    }
+
+    @Override
     public void capturePicture(TouchOverlay.PictureCallback callback) {
         Rect frame = video.getHolder().getSurfaceFrame();
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N || !video.getHolder().getSurface().isValid()

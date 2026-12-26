@@ -45,6 +45,7 @@ import com.limelight.touchlayout.TouchLibrary;
 import com.limelight.touchlayout.TouchOverlay;
 import com.limelight.ui.ExternalControllerView;
 import com.limelight.ui.GameGestures;
+import com.limelight.ui.GamepadBackdrop;
 import com.limelight.ui.LocalizedActivity;
 import com.limelight.ui.StreamContainer;
 import com.limelight.utils.Dialog;
@@ -53,6 +54,7 @@ import com.limelight.utils.Messages;
 import com.limelight.utils.MouseModeOption;
 import com.limelight.utils.PanZoomHandler;
 import com.limelight.utils.PerformanceDataTracker;
+import com.limelight.utils.RunningGameWatcher;
 import com.limelight.utils.ServerHelper;
 import com.limelight.utils.ShortcutHelper;
 import com.limelight.utils.SpinnerDialog;
@@ -274,6 +276,8 @@ public class Game extends LocalizedActivity implements SurfaceHolder.Callback,
     public static final String EXTRA_VDISPLAY = "VirtualDisplay";
     public static final String EXTRA_SERVER_COMMANDS = "ServerCommands";
     public static final String EXTRA_DISPLAY_ID = "DisplayID";
+    /** Shows the touch controls, whatever the settings say. */
+    public static final String EXTRA_SHOW_CONTROLS = "ShowControls";
 
     public static final String CLIPBOARD_IDENTIFIER = "ArtemisStreaming";
 
@@ -301,7 +305,12 @@ public class Game extends LocalizedActivity implements SurfaceHolder.Callback,
 
     public GameMenuCallbacks gameMenuCallbacks;
 
-    public boolean isInputOnly = true;
+    /** Another device shows the game, and this one is only a gamepad and a touchpad. */
+    public boolean isInputOnly;
+    private GamepadBackdrop backdrop;
+    private RunningGameWatcher gameWatcher;
+    /** The game on the other device, or null if it is not known. */
+    private NvApp watchedGame;
     public boolean allowChangeMouseMode = true;
     private boolean onExternelDisplay = false;
     private ImageButton floatingMenuButton;
@@ -358,6 +367,11 @@ public class Game extends LocalizedActivity implements SurfaceHolder.Callback,
         // Read the stream preferences
         prefConfig = PreferenceConfiguration.readPreferences(this);
         tombstonePrefs = Game.this.getSharedPreferences("DecoderTombstone", 0);
+
+        isInputOnly = NvApp.REMOTE_INPUT_UUID.equals(getIntent().getStringExtra(EXTRA_APP_UUID));
+        if (isInputOnly) {
+            prepareInputOnly();
+        }
 
         if (prefConfig.fullScreen) {
             // Full-screen
@@ -473,6 +487,13 @@ public class Game extends LocalizedActivity implements SurfaceHolder.Callback,
         streamContainer.setCommitTextEnabled(prefConfig.enableCommitText);
 
         rootView = streamContainer.getParent();
+
+        if (isInputOnly) {
+            backdrop = new GamepadBackdrop(this);
+            FrameLayout root = (FrameLayout) rootView;
+            root.addView(backdrop, root.indexOfChild(streamContainer) + 1, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
 
         //串流画面 顶部居中显示
         if(prefConfig.alignDisplayTopCenter){
@@ -811,9 +832,8 @@ public class Game extends LocalizedActivity implements SurfaceHolder.Callback,
             trackpadContextMap[i] = new TrackpadContext(conn, i, prefConfig.trackpadSwapAxis, prefConfig.trackpadSensitivityX, prefConfig.trackpadSensitivityY);
         }
 
-        if (Objects.equals(appUUID, NvApp.REMOTE_INPUT_UUID)) {
+        if (isInputOnly) {
             // Force trackpad mode since we won't see anything on the screen
-            isInputOnly = true;
             allowChangeMouseMode = false;
             applyMouseMode(2);
         } else {
@@ -836,6 +856,11 @@ public class Game extends LocalizedActivity implements SurfaceHolder.Callback,
             } else {
                 initVirtualController();
             }
+        }
+
+        if (isInputOnly && httpConn != null) {
+            gameWatcher = new RunningGameWatcher(httpConn, this::onGameRunning);
+            gameWatcher.start();
         }
 
         //特殊按键屏幕布局
@@ -926,6 +951,42 @@ public class Game extends LocalizedActivity implements SurfaceHolder.Callback,
                 }
             }
         } catch (Throwable ignored) {}
+    }
+
+    /** The settings for the picture do not matter if another device shows it. */
+    private void prepareInputOnly() {
+        prefConfig.enableFullExDisplay = false;
+        prefConfig.enableHdr = false;
+        prefConfig.renderMode = 0;
+        prefConfig.enablePip = false;
+        prefConfig.enablePerfOverlay = false;
+        prefConfig.showOverlayZoomToggleButton = false;
+        prefConfig.rememberZoomPan = false;
+        if (getIntent().getBooleanExtra(EXTRA_SHOW_CONTROLS, false)) {
+            prefConfig.onscreenController = true;
+            prefConfig.hideOSCWhenHasGamepad = false;
+        }
+    }
+
+    /** The host is running this game for another device. */
+    public void onGameRunning(NvApp game) {
+        watchedGame = game;
+        backdrop.setGame(game.getAppName());
+        useLayoutOfWatchedGame();
+    }
+
+    private void useLayoutOfWatchedGame() {
+        if (touchOverlay != null && watchedGame != null) {
+            touchOverlay.setApp(TouchLibrary.appKey(getIntent().getStringExtra(EXTRA_PC_UUID),
+                    watchedGame.getAppUUID(), watchedGame.getAppId()), watchedGame.getAppName());
+        }
+    }
+
+    /** Whether touches between the controls reach the picture. */
+    public void onPictureReachable(boolean reachable) {
+        if (backdrop != null) {
+            backdrop.setTouchpad(reachable);
+        }
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -1106,6 +1167,7 @@ public class Game extends LocalizedActivity implements SurfaceHolder.Callback,
         touchOverlay = new TouchOverlay((FrameLayout)rootView,
                 new StreamHost(this, controllerHandler, streamContainer.getSurfaceView()),
                 TouchLibrary.appKey(getIntent().getStringExtra(EXTRA_PC_UUID), appUUID, appId), appName);
+        useLayoutOfWatchedGame();
         updateTouchBlocking();
         touchOverlay.show();
     }
@@ -1744,6 +1806,9 @@ public class Game extends LocalizedActivity implements SurfaceHolder.Callback,
 
         instance = null;
         timerHandler.removeCallbacksAndMessages(null);
+        if (gameWatcher != null) {
+            gameWatcher.stop();
+        }
 
         if (prefConfig.enableFullExDisplay) handleDisplayRemoved();
 
@@ -4274,10 +4339,10 @@ public class Game extends LocalizedActivity implements SurfaceHolder.Callback,
         overrideMouseMode(selectedMouseMode);
     }
 
-    /** Touches have to reach the picture while it is being moved or if it serves as a trackpad. */
+    /** Touches have to reach the picture while it is being moved. */
     private void updateTouchBlocking() {
         if (touchOverlay != null) {
-            touchOverlay.setBlockingSuspended(isPanZoomMode || !allowChangeMouseMode);
+            touchOverlay.setBlockingSuspended(isPanZoomMode);
         }
     }
 

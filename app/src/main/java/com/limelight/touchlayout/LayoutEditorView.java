@@ -41,6 +41,9 @@ import java.util.Set;
  */
 final class LayoutEditorView extends FrameLayout {
     interface Host {
+        /** Whether there can be a picture of the game. */
+        boolean canCapture();
+
         /** Provides a picture of the game, or null if there is none. */
         void captureScreen(Ui.OnValue<Bitmap> onCaptured);
 
@@ -327,7 +330,7 @@ final class LayoutEditorView extends FrameLayout {
         AssistantDialog.show(getContext(), layout, new AssistantDialog.Host() {
             @Override
             public boolean canCapture() {
-                return true;
+                return host.canCapture();
             }
 
             @Override
@@ -1137,7 +1140,7 @@ final class LayoutEditorView extends FrameLayout {
     }
 
     private void openIconPicker(TouchElement e) {
-        openPicker(new IconPicker(ui, store, SkillCatalog.get(getContext()), e, host.canImport(), new IconPicker.Listener() {
+        openPicker(new IconPicker(ui, store, SkillCatalog.get(getContext()), e, host.canCapture(), host.canImport(), new IconPicker.Listener() {
             @Override
             public void onIcon(String icon) {
                 closePicker();

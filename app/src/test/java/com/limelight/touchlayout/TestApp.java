@@ -73,6 +73,21 @@ final class TestApp {
         return null;
     }
 
+    /** Whether this text is somewhere in the view. */
+    static boolean shows(View view, String text) {
+        if (view instanceof TextView && ((TextView) view).getText().toString().contains(text)) {
+            return true;
+        }
+        if (view instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) {
+                if (shows(((ViewGroup) view).getChildAt(i), text)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /** The slider with this description, or null. */
     static SeekBar findSlider(View view, String description) {
         if (view instanceof SeekBar && description.contentEquals(String.valueOf(view.getContentDescription()))) {
