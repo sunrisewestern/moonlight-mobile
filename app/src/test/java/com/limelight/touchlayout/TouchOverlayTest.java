@@ -51,6 +51,8 @@ public class TouchOverlayTest {
         final List<Integer> buttonHistory = new ArrayList<>();
         final List<String> log = new ArrayList<>();
         TouchLayout.MenuTouch pictureTouch = TouchLayout.MenuTouch.keep;
+        boolean hasPicture = true;
+        boolean pictureReachable;
 
         @Override
         public void sendGamepad(int buttons, short leftX, short leftY, short rightX, short rightY,
@@ -93,6 +95,16 @@ public class TouchOverlayTest {
         @Override
         public void showGameMenu() {
             log.add("game menu");
+        }
+
+        @Override
+        public boolean hasPicture() {
+            return hasPicture;
+        }
+
+        @Override
+        public void onPictureReachable(boolean reachable) {
+            pictureReachable = reachable;
         }
 
         @Override
@@ -214,6 +226,62 @@ public class TouchOverlayTest {
         assertTrue(host.isAtRest());
     }
 
+    /** The phone is only a gamepad then, and nobody looks at it. */
+    @Test
+    public void withoutAPictureEveryLayoutIgnoresStrayTouches() {
+        host.hasPicture = false;
+        start("Desktop");
+        assertFalse("while streaming, the picture could be touched", layout.blockTouch);
+        assertFalse(host.pictureReachable);
+        fingers.tap(1200, 500);
+        assertEquals("[]", picture.toString());
+        press(0, "pad:a");
+        assertEquals(ControllerPacket.A_FLAG, host.buttons);
+        fingers.up(0);
+        TestApp.runMainThread(100);
+
+        overlay.openPanel();
+        layOut();
+        TestApp.find(root, context.getString(R.string.touch_page_menu)).performClick();
+        layOut();
+        assertTrue(host.pictureReachable);
+        fingers.tap(1200, 500);
+        assertEquals("the menu page is a touchpad", "[DOWN 1200,500, UP 1200,500]", picture.toString());
+
+        overlay.hide();
+        assertTrue("without controls as well", host.pictureReachable);
+    }
+
+    @Test
+    public void theLayoutChangesWithTheGameOnTheOtherScreen() {
+        host.hasPicture = false;
+        start("Remote Input");
+        TouchLayout standard = layout;
+        press(0, "pad:a");
+        assertEquals(ControllerPacket.A_FLAG, host.buttons);
+
+        overlay.setApp("pc/poe2", "Path of Exile 2");
+        assertTrue("nothing stays pressed", host.isAtRest());
+        fingers.up(0);
+        layOut();
+        layout = store.layoutFor("pc/poe2", "Path of Exile 2");
+        assertFalse(standard == layout);
+        press(0, "pad:lt", "pad:x");
+        fingers.up(0);
+        TestApp.runMainThread(35);
+        assertEquals("the second set only exists there", 255, host.leftTrigger);
+        TestApp.runMainThread(300);
+        assertTrue(host.isAtRest());
+
+        TouchLayout second = LayoutStore.duplicate(layout, "Witch");
+        store.library().gameOf(layout.id).layouts.add(second);
+        overlay.openPanel();
+        layOut();
+        TestApp.find(root, "Witch").performClick();
+        assertTrue("remembered for the game", second == store.layoutFor("pc/poe2", "Path of Exile 2"));
+        assertTrue(standard == store.layoutFor("pc/Remote Input", "Remote Input"));
+    }
+
     @Test
     public void aMouseStillReachesThePicture() {
         start("Path of Exile 2");
@@ -329,6 +397,74 @@ public class TouchOverlayTest {
         fingers.up(1);
         fingers.up(0);
         assertTrue(host.isAtRest());
+    }
+
+    /** Adds the button that hides the controls and returns its centre. */
+    private float[] addPeekButton() {
+        TouchElement peek = new TouchElement();
+        peek.setOutputs(Output.parse(Output.APP_PEEK));
+        new LayoutGeometry(WIDTH, HEIGHT).place(peek, 1200, 300);
+        layout.elements.add(peek);
+        overlay.hide();
+        overlay.show();
+        layOut();
+        host.buttonHistory.clear();
+        return centerOf(peek);
+    }
+
+    /** The number of controls that can be seen. All of them are expected to be the same. */
+    private int visibleControls() {
+        int visible = 0;
+        for (int i = 0; i < root.getChildCount(); i++) {
+            View view = root.getChildAt(i);
+            if (view.getContentDescription() != null && view.getAlpha() > 0) {
+                visible++;
+            }
+        }
+        return visible;
+    }
+
+    @Test
+    public void thePictureCanBeSeenWithoutControlsWhilePlaying() {
+        start("Path of Exile 2");
+        float[] peek = addPeekButton();
+        int count = layout.visible(false).size();
+        assertEquals(count, visibleControls());
+
+        fingers.down(0, 400, 700);
+        fingers.move(0, 700, 700);
+        fingers.down(1, peek[0], peek[1]);
+        assertEquals("not even the button itself", 0, visibleControls());
+        TestApp.runMainThread(2000);
+        assertEquals(0, visibleControls());
+        assertEquals("the character goes on moving", 32767, host.leftX, 400);
+        fingers.move(0, 100, 700);
+        assertEquals(-32767, host.leftX, 400);
+        press(2, "pad:b");
+        assertEquals("the buttons still work", ControllerPacket.B_FLAG, host.buttons);
+        TestApp.runMainThread(100);
+        fingers.up(2);
+        assertEquals(0, visibleControls());
+
+        fingers.up(1);
+        assertEquals(count, visibleControls());
+        assertEquals(-32767, host.leftX, 400);
+        fingers.up(0);
+        assertTrue(host.isAtRest());
+        assertEquals("[]", picture.toString());
+    }
+
+    @Test
+    public void controlsDoNotStayInvisible() {
+        start("Path of Exile 2");
+        float[] peek = addPeekButton();
+        int count = layout.visible(false).size();
+        fingers.down(0, peek[0], peek[1]);
+        assertEquals(0, visibleControls());
+        TestApp.show(root, 1920, 1080); // they are replaced while the finger is down
+        assertEquals(count, visibleControls());
+        fingers.up(0);
+        assertEquals(count, visibleControls());
     }
 
     @Test

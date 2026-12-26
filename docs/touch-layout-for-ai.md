@@ -300,7 +300,7 @@ LB、↑、L3、R3、View 没有可靠的默认功能，只显示键名。回城
 | 常用键 | Esc `1b`，Tab `9`，回车 `d`，空格 `20`，退格 `8`，Shift `a0`，Ctrl `a2`，Alt `a4`，Win `5b`，Caps `14`，左上右下 `25`–`28` |
 | 其他键 | PgUp `21`，PgDn `22`，End `23`，Home `24`，PrtSc `2c`，Ins `2d`，Del `2e`，小键盘 `*` `6a`、`+` `6b`、`-` `6d`、`.` `6e`、`/` `6f` |
 | 符号键 | `;` `ba`，`=` `bb`，`,` `bc`，`-` `bd`，`.` `be`，`/` `bf`，反引号 `c0`，`[` `db`，`\` `dc`，`]` `dd`，`'` `de` |
-| 应用功能 | `app:menu_page` 切换战斗页和菜单页，`app:panel` 布局面板，`app:keyboard` 键盘，`app:game_menu` 串流菜单，`app:next_layout` 下一个布局，`app:hide` 隐藏布局 |
+| 应用功能 | `app:menu_page` 切换战斗页和菜单页，`app:panel` 布局面板，`app:keyboard` 键盘，`app:game_menu` 串流菜单，`app:next_layout` 下一个布局，`app:hide` 隐藏布局（再点一下恢复），`app:peek` 按住时隐藏所有按键（松手恢复） |
 
 ## 10. 交付
 
@@ -460,7 +460,7 @@ GLYPHS = """
 CODES = set(KEYS.values()) | set(
     "pad:guide pad:touchpad pad:share pad:p1 pad:p2 pad:p3 pad:p4 pad:ls_up pad:ls_down pad:ls_left pad:ls_right "
     "pad:rs_up pad:rs_down pad:rs_left pad:rs_right mouse:left mouse:right mouse:middle mouse:x1 mouse:x2 wheel:up "
-    "wheel:down app:menu_page app:panel app:keyboard app:game_menu app:next_layout app:hide".split()) | {
+    "wheel:down app:menu_page app:panel app:keyboard app:game_menu app:next_layout app:hide app:peek".split()) | {
     f"key:{vk:x}" for vk in (0x08, 0x09, 0x0D, 0x14, 0x1B, *range(0x20, 0x29), 0x2C, 0x2D, 0x2E, *range(0x30, 0x3A),
                              *range(0x41, 0x5C), *range(0x60, 0x6C), *range(0x6D, 0x7C), 0xA0, 0xA2, 0xA4,
                              *range(0xBA, 0xC1), *range(0xDB, 0xDF))}

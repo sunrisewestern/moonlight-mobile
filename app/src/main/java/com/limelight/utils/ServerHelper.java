@@ -93,6 +93,10 @@ public class ServerHelper {
                                            boolean withVDisplay) {
         Intent gameIntent = null;
         PreferenceConfiguration prefConfig = PreferenceConfiguration.readPreferences(parent);
+        if (app.isRemoteInput()) {
+            // There is nothing to see, and the controls belong on this screen
+            prefConfig.enableFullExDisplay = false;
+        }
         // Try to add secondary DisplayContext if supported and connected
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && prefConfig.enableFullExDisplay && getSecondaryDisplay(parent) != null) {
             Context displayContext = parent.createDisplayContext(getSecondaryDisplay(parent)); // use secondary display

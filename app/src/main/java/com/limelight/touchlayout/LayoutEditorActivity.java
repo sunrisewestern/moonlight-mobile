@@ -98,6 +98,11 @@ public class LayoutEditorActivity extends LocalizedActivity implements LayoutEdi
     }
 
     @Override
+    public boolean canCapture() {
+        return true;
+    }
+
+    @Override
     public void captureScreen(Ui.OnValue<Bitmap> onCaptured) {
         this.onCaptured = onCaptured;
         Toast.makeText(this, R.string.touch_choose_screenshot, Toast.LENGTH_LONG).show();

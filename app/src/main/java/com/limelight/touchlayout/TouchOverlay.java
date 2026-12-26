@@ -53,6 +53,12 @@ public final class TouchOverlay {
 
         void showGameMenu();
 
+        /** Whether the game is visible here. If not, this screen is only a gamepad. */
+        boolean hasPicture();
+
+        /** Whether touches between the controls reach the picture from now on. */
+        void onPictureReachable(boolean reachable);
+
         /** Provides the current picture without any controls, or null if that is not possible. */
         void capturePicture(PictureCallback callback);
     }
@@ -68,8 +74,8 @@ public final class TouchOverlay {
     private final Context context;
     private final Host host;
     private final LayoutStore store;
-    private final String appKey;
-    private final String appName;
+    private String appKey;
+    private String appName;
     private final IconLibrary icons;
     private final ElementRenderer renderer;
     private final InputMixer mixer;
@@ -152,6 +158,19 @@ public final class TouchOverlay {
         }
     }
 
+    /** Changes to the layout of another app, for example if a game was started on another device. */
+    public void setApp(String appKey, String appName) {
+        if (appKey.equals(this.appKey)) {
+            return;
+        }
+        this.appKey = appKey;
+        this.appName = appName;
+        TouchLayout selected = store.layoutFor(appKey, appName);
+        if (selected != layout) {
+            use(selected);
+        }
+    }
+
     /** Returns whether there was something to close. */
     public boolean onBackPressed() {
         if (front instanceof LayoutEditorView) {
@@ -175,6 +194,8 @@ public final class TouchOverlay {
         }
         views.clear();
         controls.clear();
+        boolean blocked = shown && blocksPicture();
+        host.onPictureReachable(!blocked);
         if (!shown || front instanceof LayoutEditorView || root.getWidth() == 0) {
             return;
         }
@@ -182,7 +203,7 @@ public final class TouchOverlay {
         List<TouchElement> elements = visibleElements();
         engine.setElements(elements, geometry);
 
-        if (layout.blockTouch && !menuPage && !collapsed && !blockingSuspended) {
+        if (blocked) {
             add(new TouchArea(true), 0, 0, geometry.width, geometry.height);
         }
         for (TouchElement element : elements) {
@@ -209,6 +230,11 @@ public final class TouchOverlay {
                 }
             }
         }
+    }
+
+    /** Without a picture, a finger that misses a button would move a mouse that nobody is thinking of. */
+    private boolean blocksPicture() {
+        return (layout.blockTouch || !host.hasPicture()) && !menuPage && !collapsed && !blockingSuspended;
     }
 
     private void add(View view, float x, float y, float width, float height) {
@@ -416,6 +442,14 @@ public final class TouchOverlay {
         public void appAction(String code) {
             root.post(() -> run(code)); // it may replace the controls, which are in use right now
         }
+
+        @Override
+        public void peek(boolean active) {
+            // Invisible views still receive touches, so whatever the other fingers do goes on
+            for (View control : controls.values()) {
+                control.setAlpha(active ? 0 : 1);
+            }
+        }
     }
 
     // Functions of the app
@@ -461,13 +495,17 @@ public final class TouchOverlay {
 
     /** Uses another layout, now and the next time this app is streamed. */
     private void select(TouchLayout selected) {
-        setMenuPage(false);
-        layout = selected;
-        collapsed = false;
         store.library().remember(appKey, selected);
         if (!store.save()) {
             Toast.makeText(context, R.string.touch_save_failed, Toast.LENGTH_LONG).show();
         }
+        use(selected);
+    }
+
+    private void use(TouchLayout selected) {
+        setMenuPage(false);
+        layout = selected;
+        collapsed = false;
         update();
     }
 
@@ -546,7 +584,7 @@ public final class TouchOverlay {
         AssistantDialog.show(context, layout, new AssistantDialog.Host() {
             @Override
             public boolean canCapture() {
-                return true;
+                return host.hasPicture();
             }
 
             @Override
@@ -577,6 +615,11 @@ public final class TouchOverlay {
             @Override
             public void captureScreen(Ui.OnValue<Bitmap> onCaptured) {
                 host.capturePicture(onCaptured::accept);
+            }
+
+            @Override
+            public boolean canCapture() {
+                return host.hasPicture();
             }
 
             @Override

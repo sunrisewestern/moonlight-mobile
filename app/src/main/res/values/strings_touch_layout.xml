@@ -71,6 +71,7 @@
     <string name="touch_function_game_menu">Stream menu</string>
     <string name="touch_function_next_layout">Next character</string>
     <string name="touch_function_hide">Hide/show buttons</string>
+    <string name="touch_function_peek">Hide buttons while held</string>
     <string name="touch_mouse_left">Left button</string>
     <string name="touch_mouse_right">Right button</string>
     <string name="touch_mouse_middle">Middle button</string>

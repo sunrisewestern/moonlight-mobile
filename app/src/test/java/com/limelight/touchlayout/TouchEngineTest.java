@@ -616,6 +616,76 @@ public class TouchEngineTest {
     }
 
     @Test
+    public void controlsAreHiddenAsLongAsTheFingerIsDown() {
+        TouchElement peek = button(500, 500, Output.APP_PEEK);
+        button(700, 500, "pad:a");
+        start();
+        for (TouchElement.Trigger trigger : TouchElement.Trigger.values()) {
+            peek.trigger = trigger;
+            engine.down(0, 500, 500);
+            expect("hidden");
+            clock.advance(3000);
+            engine.move(0, 900, 900); // the finger may wander about
+            expect();
+            engine.up(0, 900, 900);
+            expect("visible");
+            clock.advance(1000);
+            expect();
+        }
+
+        engine.down(0, 500, 500);
+        engine.cancel(0);
+        expect("hidden", "visible");
+        engine.down(0, 500, 500);
+        engine.releaseAll();
+        engine.up(0, 500, 500);
+        expect("hidden", "visible");
+    }
+
+    @Test
+    public void hidingTheControlsDoesNotDisturbOtherFingers() {
+        button(500, 500, Output.APP_PEEK).solo = true;
+        button(700, 500, "pad:a");
+        TouchElement skill = button(1500, 500, "pad:x");
+        skill.setDrag(TouchElement.Drag.aim_right);
+        start();
+        engine.down(0, 700, 500);
+        expect("A");
+        engine.down(1, 500, 500);
+        expect("hidden");
+        clock.advance(100);
+        engine.up(0, 700, 500);
+        expect("-");
+        engine.up(1, 500, 500);
+        expect("visible");
+
+        engine.down(0, 1500, 500);
+        engine.move(0, 1500, 200);
+        clock.advance(TouchEngine.AIM_SETTLE_MS);
+        expect("rs(0,100)", "X rs(0,100)");
+        clock.advance(100);
+        engine.up(0, 1500, 200);
+        expect("rs(0,100)");
+        engine.down(1, 500, 500);
+        expect("hidden"); // the skill that was just used keeps its direction
+        clock.advance(TouchEngine.AIM_LAST_MS);
+        expect("-");
+        engine.up(1, 500, 500);
+        expect("visible");
+    }
+
+    @Test
+    public void aButtonCanHideTheControlsAndDoSomethingElse() {
+        button(500, 500, "pad:lt", Output.APP_PEEK);
+        start();
+        engine.down(0, 500, 500);
+        expect("hidden", "LT");
+        clock.advance(100);
+        engine.up(0, 500, 500);
+        expect("visible", "-");
+    }
+
+    @Test
     public void releaseAllLeavesNothingBehind() {
         button(500, 500, "pad:lt", "pad:x");
         button(700, 500, "key:10", "key:a0").trigger = TouchElement.Trigger.toggle;
@@ -740,6 +810,11 @@ public class TouchEngineTest {
         @Override
         public void appAction(String code) {
             log.add(code);
+        }
+
+        @Override
+        public void peek(boolean active) {
+            log.add(active ? "hidden" : "visible");
         }
     }
 }

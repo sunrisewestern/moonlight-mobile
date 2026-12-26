@@ -1,6 +1,7 @@
 package com.limelight.touchlayout;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -32,6 +33,7 @@ import com.limelight.preferences.SeekBarPreference;
 import com.limelight.preferences.StreamSettings;
 import com.limelight.shadows.ShadowGameManager;
 import com.limelight.shadows.ShadowMoonBridge;
+import com.limelight.ui.GamepadBackdrop;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -66,6 +68,25 @@ public class ScreensTest {
     private TouchLayout layout;
 
     private static final class QuietHost implements TouchOverlay.Host {
+        /** Shown if this phone is only a gamepad. */
+        private final GamepadBackdrop backdrop;
+
+        QuietHost(GamepadBackdrop backdrop) {
+            this.backdrop = backdrop;
+        }
+
+        @Override
+        public boolean hasPicture() {
+            return backdrop == null;
+        }
+
+        @Override
+        public void onPictureReachable(boolean reachable) {
+            if (backdrop != null) {
+                backdrop.setTouchpad(reachable);
+            }
+        }
+
         @Override
         public void sendGamepad(int buttons, short leftX, short leftY, short rightX, short rightY,
                                 byte leftTrigger, byte rightTrigger) {
@@ -118,7 +139,7 @@ public class ScreensTest {
         root.addView(picture, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         fingers = new Fingers(root);
-        overlay = new TouchOverlay(root, new QuietHost(), "pc/poe2", "Path of Exile 2");
+        overlay = new TouchOverlay(root, new QuietHost(null), "pc/poe2", "Path of Exile 2");
         layout = store.layoutFor("pc/poe2", "Path of Exile 2");
         overlay.show();
         TestApp.show(root, WIDTH, HEIGHT);
@@ -158,18 +179,19 @@ public class ScreensTest {
         }
     }
 
-    private static void save(View view, String name) throws IOException {
+    static Bitmap save(View view, String name) throws IOException {
         Bitmap bitmap = Bitmap.createBitmap(view.getWidth(), view.getHeight(), Bitmap.Config.ARGB_8888);
         view.draw(new Canvas(bitmap));
         assertTrue(OUTPUT.isDirectory() || OUTPUT.mkdirs());
         try (FileOutputStream out = new FileOutputStream(new File(OUTPUT, name + ".png"))) {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
         }
+        return bitmap;
     }
 
-    private void saveStream(String name) throws IOException {
+    private Bitmap saveStream(String name) throws IOException {
         TestApp.show(root, WIDTH, HEIGHT);
-        save(root, name);
+        return save(root, name);
     }
 
     private TouchElement find(String... outputs) {
@@ -235,6 +257,56 @@ public class ScreensTest {
 
         tap(find(Output.APP_MENU_PAGE));
         saveStream("menu");
+    }
+
+    /** Nothing is left of the controls while the button that hides them is held. */
+    @Test
+    public void peek() throws IOException {
+        TouchElement peek = new TouchElement();
+        peek.setOutputs(Output.parse(Output.APP_PEEK));
+        LayoutGeometry geometry = new LayoutGeometry(WIDTH, HEIGHT);
+        geometry.place(peek, geometry.unit * 0.365f, geometry.unit * 0.085f);
+        layout.elements.add(peek);
+        dressUp();
+        saveStream("peek_before");
+        Bitmap scene = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888);
+        drawScene(new Canvas(scene));
+
+        fingers.down(0, 420, 760);
+        fingers.move(0, 540, 690);
+        fingers.down(1, geometry.centerX(peek), geometry.centerY(peek));
+        assertTrue(scene.sameAs(saveStream("peek")));
+        fingers.up(1);
+        assertFalse(scene.sameAs(saveStream("peek_after")));
+        fingers.up(0);
+    }
+
+    @Test
+    public void gamepad() throws IOException {
+        for (String game : new String[]{"Desktop", "Path of Exile 2"}) {
+            ((ViewGroup) root.getParent()).removeView(root);
+            root = new FrameLayout(context);
+            fingers = new Fingers(root);
+            GamepadBackdrop backdrop = new GamepadBackdrop(context);
+            backdrop.setGame(game);
+            root.addView(backdrop, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            overlay = new TouchOverlay(root, new QuietHost(backdrop), "pc/" + game, game);
+            layout = store.layoutFor("pc/" + game, game);
+            overlay.show();
+            saveStream(game.equals("Desktop") ? "gamepad_standard" : "gamepad_preset");
+        }
+        dressUp();
+        saveStream("gamepad");
+        tap(find(Output.APP_MENU_PAGE));
+        saveStream("gamepad_touchpad");
+        tap(find(Output.APP_MENU_PAGE));
+        overlay.openEditor();
+        saveStream("gamepad_editor");
+        tap(find("pad:a"));
+        click(R.string.touch_choose_icon);
+        click(R.string.touch_icons_mine);
+        assertNull("there is no picture", shown(R.string.touch_snip));
     }
 
     @Test

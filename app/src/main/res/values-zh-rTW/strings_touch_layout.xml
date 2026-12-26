@@ -71,6 +71,7 @@
     <string name="touch_function_game_menu">串流選單</string>
     <string name="touch_function_next_layout">下一個角色</string>
     <string name="touch_function_hide">隱藏/顯示按鍵</string>
+    <string name="touch_function_peek">按住隱藏按鍵</string>
     <string name="touch_mouse_left">左鍵</string>
     <string name="touch_mouse_right">右鍵</string>
     <string name="touch_mouse_middle">中鍵</string>

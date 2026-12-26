@@ -8,6 +8,9 @@ import java.util.Objects;
 
 
 public class ComputerDetails {
+    /** The bit of {@link #permission} for sending the input of a gamepad. */
+    public static final int PERMISSION_GAMEPAD = 0x00000100;
+
     public enum State {
         ONLINE, OFFLINE, UNKNOWN
     }
@@ -118,6 +121,12 @@ public class ComputerDetails {
         else {
             return NvHTTP.DEFAULT_HTTP_PORT;
         }
+    }
+
+    /** The web page with the settings of the host, or null if its address is not known. */
+    public String guessManagementUrl() {
+        if (activeAddress == null) return null;
+        return "https://" + activeAddress.address + ":" + (guessExternalPort() + 1);
     }
 
     public void update(ComputerDetails details) {

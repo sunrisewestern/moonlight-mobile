@@ -249,7 +249,9 @@ public class GameMenu implements Game.GameMenuCallbacks {
             options.add(new MenuOption(getString(R.string.game_menu_select_mouse_mode), true, () -> game.selectMouseMode(dialogScreenContext)));
         }
         
-        options.add(new MenuOption(getString(R.string.game_menu_toggle_hud), true, game::toggleHUD));
+        if (!game.isInputOnly) {
+            options.add(new MenuOption(getString(R.string.game_menu_toggle_hud), true, game::toggleHUD));
+        }
         options.add(new MenuOption(getString(R.string.game_menu_toggle_floating_button), true, game::toggleFloatingButtonVisibility));
         options.add(new MenuOption(getString(R.string.game_menu_toggle_keyboard_model), true, game::toggleKeyboardController));
         if (!game.isOnExternalDisplay()) {
@@ -291,7 +293,9 @@ public class GameMenu implements Game.GameMenuCallbacks {
 
         options.add(new MenuOption(getString(R.string.game_menu_disconnect), game::disconnect));
 
-        options.add(new MenuOption(getString(R.string.game_menu_quit_session), game::quit));
+        if (!game.isInputOnly) { // it would close the game that somebody watches on another screen
+            options.add(new MenuOption(getString(R.string.game_menu_quit_session), game::quit));
+        }
 
         TouchOverlay touchOverlay = game.getTouchOverlay();
         if (touchOverlay != null) {
@@ -323,8 +327,10 @@ public class GameMenu implements Game.GameMenuCallbacks {
         options.add(new MenuOption(getString(R.string.game_menu_toggle_keyboard), true,
                 game::toggleKeyboard));
 
-        options.add(new MenuOption(getString(game.isZoomModeEnabled() ? R.string.game_menu_disable_zoom_mode : R.string.game_menu_enable_zoom_mode), true,
-                game::toggleZoomMode));
+        if (!game.isInputOnly) {
+            options.add(new MenuOption(getString(game.isZoomModeEnabled() ? R.string.game_menu_disable_zoom_mode : R.string.game_menu_enable_zoom_mode), true,
+                    game::toggleZoomMode));
+        }
 
         if (dialogScreenContext == game) {
             options.add(new MenuOption(getString(R.string.game_menu_rotate_screen), true,

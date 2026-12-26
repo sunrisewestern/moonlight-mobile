@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- This phone as the gamepad for a game on another screen -->
+    <string name="gamepad_mode_start">用手机当手柄</string>
+    <string name="gamepad_mode_title">手柄</string>
+    <string name="gamepad_mode_buttons">要用鼠标，点齿轮切到“菜单”页</string>
+    <string name="gamepad_mode_touchpad">滑动移动鼠标，点一下是左键\n双指点一下是右键，双指滑动是滚轮</string>
+    <string name="gamepad_mode_missing_title">电脑还没有准备好</string>
+    <string name="gamepad_mode_missing">这个功能需要电脑使用 Apollo，并打开“启用仅输入模式”。它在 Apollo 的“配置 → Input”里，保存并应用后再试。Sunshine 没有这个模式。</string>
+    <string name="gamepad_mode_forbidden_title">电脑不接受手柄操作</string>
+    <string name="gamepad_mode_forbidden">Apollo 不接受这台手机的手柄操作。请打开 Apollo 的“PIN 码”页面，编辑这台手机，允许“手柄输入”“鼠标输入”和“键盘输入”，然后再试。</string>
+</resources>

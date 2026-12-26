@@ -18,6 +18,8 @@ It is based on [Artemis](https://github.com/ClassicOldSong/moonlight-android) 20
 - **POE2 skill icons**: search skills by their English or Chinese name and use them as button icons. You can also cut icons out of the game's picture, import pictures and ZIP icon packs, or let an AI model draw them.
 - **Mobile game controls**: the movement stick appears where your finger lands. Hold a skill and drag to aim it (right stick). How each skill reacts can be chosen separately.
 - **Combat page and menu page**: in combat, touches between the buttons are ignored. On the menu page, tapping the picture is a mouse click, which is handy for the inventory and the passive tree.
+- **A clear view**: hold a button with the function **Hide buttons while held**, and all controls are invisible until you let go. They go on working, so you can keep moving meanwhile. To get this button, tap **Add → App functions** in the layout editor.
+- **The phone as a gamepad**: play on a big screen and use the phone only for the controls, see [below](#using-the-phone-as-a-gamepad).
 - **Visual editor**: drag and pinch right on the stream, with multiple selection, alignment, undo and redo. While you change the opacity, the panel gets out of the way and the buttons look exactly as in the game. Without a stream, you can also hold the phone upright, with the landscape layout above its options. A button turns the screen.
 - **AI assistant**: tell it your skills and keys, and it builds the buttons, the icons and the whole layout. It also changes existing layouts and answers questions about the settings or changes them. You see a preview and decide whether to apply it.
 - **Settings sorted by topic, with a search** that knows English, Chinese and everyday terms.
@@ -86,6 +88,25 @@ The names and icons of the skills belong to Grinding Gear Games and are **not pa
 Besides the English names, the search and the AI assistant know the traditional Chinese names, most names of the edition for mainland China, and common nicknames.
 
 This project is not affiliated with Grinding Gear Games.
+
+## Using the phone as a gamepad
+
+A TV, tablet or another computer shows the game, and the phone only sends the input. It uses the same layouts, icons and aiming as a stream on the phone.
+
+![The phone as a gamepad](docs/images/en/gamepad.png)
+
+This needs [Apollo](https://github.com/ClassicOldSong/Apollo) on the PC. Sunshine does not have such a mode.
+
+1. In the web page of Apollo, turn on **Configuration → Input → Enable Input Only Mode**, then save and apply.
+2. Apollo only gives the first paired device all permissions. If this phone is not the first one, open the **PIN** page of Apollo and allow **Controller Input**, **Mouse Input** and **Keyboard Input** for it.
+3. Start the game on the big screen, with this app or any other Moonlight client. If it is this app, turn off the touch controls there.
+4. On the phone, open the PC and tap **Use phone as gamepad**, or long-press the PC in the list and choose it there.
+
+The phone finds out which game is running and opens its layout, also if you start another game later. If the game is not in the list of Apollo, for example because you started it from the desktop, choose the layout in the panel behind the cog.
+
+On the combat page, touches between the buttons do nothing. The menu page is a touchpad: drag to move the mouse, tap to click, tap with two fingers for a right click, and drag with two fingers to scroll. Layouts without a button for this page have the choice in the panel behind the cog.
+
+Leaving this mode only disconnects the phone. The game keeps running on the big screen.
 
 ## AI assistant
 
