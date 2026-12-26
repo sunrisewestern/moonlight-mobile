@@ -269,6 +269,130 @@ public class AiClientTest {
         assertTrue(client.isCancelled());
     }
 
+    // Pictures
+
+    private static final byte[] PICTURE = {9, 8, 7};
+    private static final String ENCODED = "CQgH";
+
+    private String painted(AiClient client) throws IOException {
+        return Arrays.toString(client.paint("a hammer"));
+    }
+
+    private LocalizedException notPainted(AiClient client) throws IOException {
+        try {
+            client.paint("a hammer");
+        } catch (LocalizedException e) {
+            return e;
+        }
+        throw new AssertionError("No failure");
+    }
+
+    @Test
+    public void openAiPaints() throws Exception {
+        AiClient client = client(provider(Provider.Protocol.openai, "/v1/images/generations", "gpt-image-2.6-flare"), "secret");
+        server.enqueue(new MockResponse().setBody("{\"created\":1,\"data\":[{\"b64_json\":\"" + ENCODED + "\"}]}"));
+        assertEquals(Arrays.toString(PICTURE), painted(client));
+        RecordedRequest request = server.takeRequest();
+        assertEquals("/v1/images/generations", request.getPath());
+        assertEquals("Bearer secret", request.getHeader("Authorization"));
+        assertEquals("{\"model\":\"gpt-image-2.6-flare\",\"prompt\":\"a hammer\",\"size\":\"1024x1024\",\"quality\":\"low\",\"output_format\":\"jpeg\"}",
+                body(request).toString());
+
+        // Another service does not know the options and only says where the picture is
+        client = client(provider(Provider.Protocol.openai, "/v1", "some-image"), "secret");
+        server.enqueue(new MockResponse().setResponseCode(400).setBody("{\"error\":{\"message\":\"unknown size\"}}"));
+        server.enqueue(new MockResponse().setBody("{\"images\":[{\"url\":\"" + server.url("/files/1.png") + "\"}]}"));
+        server.enqueue(new MockResponse().setBody(new Buffer().write(PICTURE)));
+        assertEquals(Arrays.toString(PICTURE), painted(client));
+        assertEquals("1024x1024", body(server.takeRequest()).get("size").getAsString());
+        assertEquals("{\"model\":\"some-image\",\"prompt\":\"a hammer\"}", body(server.takeRequest()).toString());
+        RecordedRequest file = server.takeRequest();
+        assertEquals("/files/1.png", file.getPath());
+        assertNull("The key is not for others", file.getHeader("Authorization"));
+
+        server.enqueue(new MockResponse().setBody("{\"data\":[{\"url\":\"data:image/png;base64," + ENCODED + "\"}]}"));
+        assertEquals(Arrays.toString(PICTURE), painted(client));
+        server.takeRequest();
+
+        server.enqueue(new MockResponse().setBody("{\"data\":[]}"));
+        assertTrue(notPainted(client).is(R.string.ai_error_no_picture));
+        server.enqueue(new MockResponse().setResponseCode(401).setBody("{\"error\":{\"message\":\"Invalid key\"}}"));
+        assertTrue(notPainted(client).is(R.string.ai_error_key));
+        server.enqueue(new MockResponse().setResponseCode(422).setBody("{}"));
+        server.enqueue(new MockResponse().setResponseCode(400).setBody("{\"error\":{\"message\":\"moderation\"}}"));
+        LocalizedException failure = notPainted(client);
+        assertTrue(failure.is(R.string.ai_error_other));
+        assertTrue(failure.getText(ApplicationProvider.getApplicationContext()).contains("moderation"));
+    }
+
+    @Test
+    public void everyServiceGetsItsOwnOptions() throws Exception {
+        Provider provider = new Provider();
+        provider.model = "some-image";
+        String[][] expected = {
+                {"https://openrouter.ai/api/v1", "/api/v1/images", "{\"aspect_ratio\":\"1:1\",\"quality\":\"low\"}"},
+                {"https://api.x.ai/v1", "/v1/images/generations", "{\"aspect_ratio\":\"1:1\"}"},
+                {"https://api.siliconflow.cn/v1", "/v1/images/generations", "{\"image_size\":\"1024x1024\"}"},
+                {"https://open.bigmodel.cn/api/paas/v4", "/api/paas/v4/images/generations", "{\"size\":\"1024x1024\"}"},
+                {"https://notx.ai/v1", "/v1/images/generations", "{\"size\":\"1024x1024\"}"},
+        };
+        for (String[] service : expected) {
+            provider.url = service[0];
+            OpenAiClient client = new OpenAiClient(provider, "secret");
+            assertEquals(service[1], client.pictureRequest(new JsonObject()).url().encodedPath());
+            assertEquals(service[2], client.pictureOptions().toString());
+        }
+        provider.protocol = Provider.Protocol.anthropic;
+        assertFalse(provider.canPaint());
+        assertTrue(notPainted(client(provider, "secret")).is(R.string.ai_error_no_painting));
+    }
+
+    @Test
+    public void geminiPaints() throws Exception {
+        AiClient client = client(provider(Provider.Protocol.gemini, "", "models/gemini-3.1-flash-image"), "secret");
+        server.enqueue(new MockResponse().setResponseCode(400).setBody("{\"error\":{\"message\":\"modalities\"}}"));
+        server.enqueue(new MockResponse().setBody("{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"Here it is\"},"
+                + "{\"inlineData\":{\"mimeType\":\"image/png\",\"data\":\"AAAA\"},\"thought\":true},"
+                + "{\"inlineData\":{\"mimeType\":\"image/png\",\"data\":\"" + ENCODED + "\"}}]},\"finishReason\":\"STOP\"}]}"));
+        assertEquals(Arrays.toString(PICTURE), painted(client));
+        RecordedRequest request = server.takeRequest();
+        assertEquals("/v1beta/models/gemini-3.1-flash-image:generateContent", request.getPath());
+        assertEquals("secret", request.getHeader("x-goog-api-key"));
+        assertEquals("{\"contents\":[{\"parts\":[{\"text\":\"a hammer\"}]}],\"generationConfig\":{\"responseModalities\":[\"IMAGE\"],"
+                + "\"imageConfig\":{\"aspectRatio\":\"1:1\"}}}", body(request).toString());
+        assertEquals("{\"responseModalities\":[\"TEXT\",\"IMAGE\"]}", body(server.takeRequest()).get("generationConfig").toString());
+
+        server.enqueue(new MockResponse().setBody("{\"candidates\":[{\"finishReason\":\"IMAGE_SAFETY\"}]}"));
+        assertTrue(notPainted(client).is(R.string.ai_error_refused));
+        server.enqueue(new MockResponse().setBody("{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"No\"}]},\"finishReason\":\"STOP\"}]}"));
+        assertTrue(notPainted(client).is(R.string.ai_error_no_picture));
+    }
+
+    @Test
+    public void chatGptAccountPaints() throws Exception {
+        String access = token("{\"exp\":" + (System.currentTimeMillis() / 1000 + 3600) + "}");
+        AiClient client = client(provider(Provider.Protocol.chatgpt, "/codex", "gpt-image-2"),
+                "{\"access_token\":\"" + access + "\",\"account_id\":\"account\"}");
+        assertEquals(Collections.singletonList("gpt-image-2"), client.pictureModels());
+        server.enqueue(new MockResponse().setBody("{\"created\":1,\"data\":[{\"b64_json\":\"" + ENCODED + "\"}]}"));
+        assertEquals(Arrays.toString(PICTURE), painted(client));
+        RecordedRequest request = server.takeRequest();
+        assertEquals("/codex/images/generations", request.getPath());
+        assertEquals("Bearer " + access, request.getHeader("Authorization"));
+        assertEquals("account", request.getHeader("chatgpt-account-id"));
+        assertEquals("gpt-image-2", body(request).get("model").getAsString());
+    }
+
+    @Test
+    public void findsModelsThatPaint() throws Exception {
+        AiClient client = client(provider(Provider.Protocol.openai, "/v1", ""), "secret");
+        server.enqueue(new MockResponse().setBody("{\"data\":[{\"id\":\"gpt-5.5\"},{\"id\":\"gpt-image-2.6-flare\"},{\"id\":\"Qwen/Qwen-Image\"},"
+                + "{\"id\":\"Qwen/Qwen-Image-Edit\"},{\"id\":\"Kwai-Kolors/Kolors\"},{\"id\":\"grok-imagine-video\"},{\"id\":\"gemini-nano-banana-3\"}]}"));
+        assertEquals(Arrays.asList("Kwai-Kolors/Kolors", "Qwen/Qwen-Image", "gemini-nano-banana-3", "gpt-image-2.6-flare"), client.pictureModels());
+        server.enqueue(new MockResponse().setBody("{\"data\":[{\"id\":\"b\"},{\"id\":\"a\"}]}"));
+        assertEquals("The names do not always say it", Arrays.asList("a", "b"), client.pictureModels());
+    }
+
     // ChatGPT account
 
     private static String token(String claims) {

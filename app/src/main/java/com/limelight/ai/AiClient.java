@@ -14,10 +14,13 @@ import com.limelight.utils.LocalizedException;
 
 import java.io.IOException;
 import java.io.InterruptedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.TreeSet;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 
 import okhttp3.Call;
 import okhttp3.HttpUrl;
@@ -61,6 +64,11 @@ abstract class AiClient {
 
     private static final int RETRIES = 2;
     private static final long RETRY_AFTER_MS = 1500;
+    private static final long MAX_PICTURE_BYTES = 40 << 20;
+    private static final Pattern PICTURE_MODEL = Pattern.compile("image|banana|seedream|flux|cogview|kolors|dall-?e|diffusion|sdxl|wanx|t2i"
+            + "|recraft|ideogram", Pattern.CASE_INSENSITIVE);
+    /** Models that need a picture to begin with or that make something else. */
+    private static final Pattern OTHER_MODEL = Pattern.compile("edit|i2i|video|embed", Pattern.CASE_INSENSITIVE);
     private static final MediaType JSON = MediaType.get("application/json");
     static final OkHttpClient HTTP = new OkHttpClient.Builder()
             .connectTimeout(30, TimeUnit.SECONDS)
@@ -97,6 +105,22 @@ abstract class AiClient {
 
     /** The names of the models that the service offers. */
     abstract List<String> models() throws IOException;
+
+    /** Generates a picture, which can cost money, and returns it as a file. */
+    byte[] paint(String prompt) throws IOException {
+        throw new LocalizedException(R.string.ai_error_no_painting);
+    }
+
+    /** The models that generate pictures, or all of them if none has a name that says so. */
+    List<String> pictureModels() throws IOException {
+        List<String> all = models(), found = new ArrayList<>();
+        for (String name : all) {
+            if (PICTURE_MODEL.matcher(name).find() && !OTHER_MODEL.matcher(name).find()) {
+                found.add(name);
+            }
+        }
+        return found.isEmpty() ? all : found;
+    }
 
     /** Ends the running request, which then fails. */
     final void cancel() {
@@ -188,6 +212,79 @@ abstract class AiClient {
         int text = code == 401 || code == 403 ? R.string.ai_error_key : code == 404 ? R.string.ai_error_not_found
                 : code == 429 ? R.string.ai_error_limit : code >= 500 ? R.string.ai_error_server : R.string.ai_error_other;
         throw new LocalizedException(text, code, detail);
+    }
+
+    // Pictures
+
+    interface Sender {
+        Response send(JsonObject body) throws IOException;
+    }
+
+    /**
+     * Sends a request with options that are useful but not necessary. Services refuse options that they do not know,
+     * which costs nothing, so there is a second request without them.
+     */
+    static JsonObject sendWithOptions(JsonObject body, JsonObject options, Sender sender) throws IOException {
+        JsonObject full = body.deepCopy();
+        for (Map.Entry<String, JsonElement> option : options.entrySet()) {
+            full.add(option.getKey(), option.getValue());
+        }
+        try (Response response = sender.send(full)) {
+            if (response.code() != 400 && response.code() != 422) {
+                return answerWithPicture(response);
+            }
+        }
+        try (Response response = sender.send(body)) {
+            return answerWithPicture(response);
+        }
+    }
+
+    private static JsonObject answerWithPicture(Response response) throws IOException {
+        check(response);
+        JsonObject answer = object(parse(new String(read(response), StandardCharsets.UTF_8)));
+        if (answer == null) {
+            throw new LocalizedException(R.string.ai_error_no_api);
+        }
+        failIfError(answer);
+        return answer;
+    }
+
+    private static byte[] read(Response response) throws IOException {
+        BufferedSource source = response.body().source();
+        if (source.request(MAX_PICTURE_BYTES)) {
+            throw new LocalizedException(R.string.ai_error_no_picture);
+        }
+        return source.readByteArray();
+    }
+
+    static byte[] decodePicture(String base64) throws IOException {
+        try {
+            return Base64.decode(base64, Base64.DEFAULT);
+        } catch (IllegalArgumentException e) {
+            throw new LocalizedException(R.string.ai_error_no_picture);
+        }
+    }
+
+    /** The first picture of an answer like that of OpenAI. Some services only say where it can be loaded. */
+    final byte[] pictureIn(JsonObject answer) throws IOException {
+        for (String name : new String[]{"data", "images"}) {
+            for (JsonElement element : array(answer, name)) {
+                JsonObject picture = object(element);
+                String data = string(picture, "b64_json"), url = string(picture, "url");
+                if (data != null && !data.isEmpty()) {
+                    return decodePicture(data);
+                } else if (url != null && url.startsWith("data:")) {
+                    return decodePicture(url.substring(url.indexOf(',') + 1));
+                } else if (url != null && HttpUrl.parse(url) != null) {
+                    // Without the key, because this can be the server of somebody else
+                    try (Response response = send(new Request.Builder().url(url).build())) {
+                        check(response);
+                        return read(response);
+                    }
+                }
+            }
+        }
+        throw new LocalizedException(R.string.ai_error_no_picture);
     }
 
     // JSON. Relays often send null where there should be something else.

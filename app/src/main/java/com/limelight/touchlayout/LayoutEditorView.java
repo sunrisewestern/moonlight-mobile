@@ -251,6 +251,15 @@ final class LayoutEditorView extends FrameLayout {
             }
 
             @Override
+            public Set<String> selected() {
+                Set<String> ids = new HashSet<>();
+                for (TouchElement element : selection) {
+                    ids.add(element.id);
+                }
+                return ids;
+            }
+
+            @Override
             public void onLayout(TouchLayout changedLayout, boolean created) {
                 if (changedLayout == layout) {
                     changed();
@@ -991,7 +1000,7 @@ final class LayoutEditorView extends FrameLayout {
     }
 
     private void openIconPicker(TouchElement e) {
-        openPicker(new IconPicker(ui, store, SkillCatalog.get(getContext()), e.color, host.canImport(), new IconPicker.Listener() {
+        openPicker(new IconPicker(ui, store, SkillCatalog.get(getContext()), e, host.canImport(), new IconPicker.Listener() {
             @Override
             public void onIcon(String icon) {
                 closePicker();

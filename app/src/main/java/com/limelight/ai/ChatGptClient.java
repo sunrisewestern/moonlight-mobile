@@ -6,6 +6,7 @@ import com.limelight.R;
 import com.limelight.utils.LocalizedException;
 
 import java.io.IOException;
+import java.util.Collections;
 import java.util.List;
 
 import okhttp3.Request;
@@ -13,6 +14,9 @@ import okhttp3.Response;
 
 /** Uses the plan of a ChatGPT account, see {@link ChatGptLogin}. */
 final class ChatGptClient extends AiClient {
+    /** The one that Codex uses. */
+    private static final String PICTURES = "gpt-image-2";
+
     private final ChatGptLogin.OnTokens onNewTokens;
 
     ChatGptClient(Provider provider, String key, ChatGptLogin.OnTokens onNewTokens) {
@@ -95,6 +99,24 @@ final class ChatGptClient extends AiClient {
                 return !type.equals("response.completed");
             });
         }
+    }
+
+    /** The list of models only has those that write. */
+    @Override
+    List<String> pictureModels() {
+        return Collections.singletonList(PICTURES);
+    }
+
+    @Override
+    byte[] paint(String prompt) throws IOException {
+        JsonObject body = new JsonObject();
+        body.addProperty("model", provider.model);
+        body.addProperty("prompt", prompt);
+        JsonObject options = new JsonObject();
+        options.addProperty("size", "1024x1024");
+        options.addProperty("quality", "low");
+        options.addProperty("background", "opaque");
+        return pictureIn(sendWithOptions(body, options, json -> sendAuthorized(request("/images/generations").post(body(json)))));
     }
 
     @Override

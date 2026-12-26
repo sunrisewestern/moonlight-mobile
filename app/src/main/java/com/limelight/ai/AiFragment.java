@@ -19,6 +19,7 @@ import java.util.List;
 public class AiFragment extends PreferenceFragmentCompat {
     private AssistantDialog assistant;
     private ServiceEditor editor;
+    private PainterEditor painterEditor;
 
     @Override
     public void onCreatePreferences(@Nullable Bundle state, @Nullable String rootKey) {
@@ -57,6 +58,9 @@ public class AiFragment extends PreferenceFragmentCompat {
         if (editor != null) {
             editor.dismiss();
         }
+        if (painterEditor != null) {
+            painterEditor.dismiss();
+        }
         super.onDestroyView();
     }
 
@@ -89,6 +93,20 @@ public class AiFragment extends PreferenceFragmentCompat {
                 return true;
             });
             add(category, choose, "ai_used_service");
+        }
+        if (!providers.isEmpty()) {
+            Provider painter = Providers.painter(context);
+            Preference choose = new Preference(context);
+            choose.setTitle(R.string.ai_painter);
+            choose.setSummary(painter == null ? getString(R.string.ai_painter_follow) : Providers.describe(painter));
+            choose.setOnPreferenceClickListener(p -> {
+                painterEditor = PainterEditor.show(requireActivity(), () -> {
+                    painterEditor = null;
+                    showServices();
+                });
+                return true;
+            });
+            add(category, choose, "ai_painter");
         }
         Preference add = new Preference(context);
         add.setTitle(R.string.ai_add_service);

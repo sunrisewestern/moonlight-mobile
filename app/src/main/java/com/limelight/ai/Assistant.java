@@ -2,19 +2,23 @@ package com.limelight.ai;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Point;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.LruCache;
 import android.view.Display;
 import android.view.WindowManager;
 
 import androidx.annotation.Nullable;
 
+import com.google.gson.JsonObject;
 import com.limelight.R;
 import com.limelight.profiles.ProfilesManager;
 import com.limelight.touchlayout.LayoutChanges;
 import com.limelight.touchlayout.LayoutStore;
+import com.limelight.touchlayout.SkillCatalog;
 import com.limelight.touchlayout.TouchLayout;
 import com.limelight.utils.AppLanguage;
 import com.limelight.utils.LocalizedException;
@@ -24,6 +28,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -43,6 +48,8 @@ final class Assistant {
         @Nullable
         String failure;
         boolean running = true;
+        /** The icons that are painted after the answer and those of them that are finished. */
+        int pictures, finishedPictures;
         @Nullable
         Proposal proposal;
 
@@ -63,6 +70,7 @@ final class Assistant {
     }
 
     private static final int MAX_TURNS = 8;
+    private static final int KNOWN_PICTURES = 2 * Painter.MAX_PICTURES;
     private static final long UPDATE_MS = 60;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final ExecutorService EXECUTOR = Executors.newCachedThreadPool();
@@ -71,7 +79,11 @@ final class Assistant {
 
     private final Context app;
     private final List<Turn> turns = new ArrayList<>();
+    /** Painted icons, so that they are not paid for again if the model only corrects something else. */
+    private final LruCache<String, Bitmap> knownPictures = new LruCache<>(KNOWN_PICTURES);
     private AiClient client;
+    /** Paints the icons of the running answer, or null. */
+    private Painter painter;
     private Runnable listener;
     /** The layout that is being talked about, or null. */
     private String layoutId;
@@ -116,14 +128,26 @@ final class Assistant {
     }
 
     void clear() {
-        stop();
+        cancel();
         turns.clear();
+        knownPictures.evictAll();
         notifyListener();
     }
 
-    /** Ends the answer where it is. */
+    /** Ends the answer where it is. If only icons are missing, the changes are still proposed. */
     void stop() {
+        if (client != null && turns.get(turns.size() - 1).pictures > 0) {
+            EXECUTOR.execute(painter::cancel);
+        } else {
+            cancel();
+        }
+    }
+
+    private void cancel() {
         if (client != null) {
+            if (painter != null) {
+                EXECUTOR.execute(painter::cancel);
+            }
             AiClient running = client;
             client = null;
             EXECUTOR.execute(running::cancel); // closing a connection counts as using the network
@@ -136,12 +160,21 @@ final class Assistant {
         }
     }
 
-    /** @param context an activity, for the language and the size of the screen */
-    void ask(Context context, Provider provider, String question, @Nullable byte[] picture) {
-        stop();
+    /**
+     * @param context  an activity, for the language and the size of the screen
+     * @param picture  a JPEG file for the model, or null
+     * @param screen   the same picture in full size, which icons can be cut out of, or null
+     * @param selected the elements of the layout that the user has selected
+     */
+    void ask(Context context, Provider provider, String question, @Nullable byte[] picture, @Nullable Bitmap screen, Set<String> selected) {
+        cancel();
         String layout = layoutId;
         LayoutChanges changes = changes(context);
-        String system = instructions(context);
+        changes.setScreen(screen);
+        changes.setSelected(selected);
+        Provider painting = Providers.painter(context);
+        Painter newPainter = painting == null ? null : new Painter(context, painting, knownPictures);
+        String system = instructions(context, painting != null);
         List<AiClient.Message> messages = new ArrayList<>();
         for (Turn turn : turns.subList(Math.max(0, turns.size() - MAX_TURNS), turns.size())) {
             if (!turn.answer.trim().isEmpty()) {
@@ -153,13 +186,15 @@ final class Assistant {
 
         Turn turn = new Turn(question, picture);
         turns.add(turn);
-        AiClient newClient = AiClient.of(provider, Providers.key(app, provider), key -> Providers.saveKey(app, provider, key));
+        AiClient newClient = Providers.connect(app, provider);
         client = newClient;
+        painter = newPainter;
         notifyListener();
         EXECUTOR.execute(() -> {
             StringBuilder answer = new StringBuilder();
             boolean[] waiting = {false};
             Exception failure = null;
+            Answer parsed = null;
             try {
                 newClient.answer(system, messages, text -> {
                     synchronized (answer) {
@@ -183,10 +218,26 @@ final class Assistant {
                 if (answer.toString().trim().isEmpty()) {
                     throw new LocalizedException(R.string.ai_error_empty);
                 }
+                parsed = Answer.parse(answer.toString());
+                JsonObject changed = AiClient.object(parsed.changes, "layout"), created = AiClient.object(parsed.changes, "new_layout");
+                if (LayoutChanges.usesSkills(changed, created)) {
+                    SkillCatalog.get(app).loadNames();
+                }
+                if (newPainter != null) {
+                    newPainter.paint(LayoutChanges.pictureDescriptions(changed, created), (done, total) -> MAIN.post(() -> {
+                        if (client == newClient) {
+                            turn.answer = answer.toString();
+                            turn.finishedPictures = Math.max(done, turn.finishedPictures);
+                            turn.pictures = total;
+                            notifyListener();
+                        }
+                    }));
+                }
             } catch (IOException | RuntimeException e) {
                 failure = e;
             }
             Exception finalFailure = failure;
+            Answer finalAnswer = parsed;
             MAIN.post(() -> {
                 if (client != newClient) {
                     return; // the user has stopped it
@@ -197,10 +248,15 @@ final class Assistant {
                 if (finalFailure != null) {
                     turn.failure = Messages.of(context, finalFailure);
                 } else {
-                    Answer parsed = Answer.parse(turn.answer);
-                    if (parsed.changes != null) {
-                        turn.proposal = new Proposal(AppLanguage.wrap(app), changes, parsed.changes, layout);
-                    } else if (parsed.damaged) {
+                    if (finalAnswer.changes != null) {
+                        if (!finalAnswer.changes.toString().contains("\"crop\"")) {
+                            changes.setScreen(null); // it is large
+                        }
+                        if (newPainter != null) {
+                            changes.setPainted(newPainter.pictures(), newPainter.failures());
+                        }
+                        turn.proposal = new Proposal(AppLanguage.wrap(app), changes, finalAnswer.changes, layout);
+                    } else if (finalAnswer.damaged) {
                         turn.failure = context.getString(R.string.ai_error_damaged);
                     }
                 }
@@ -227,11 +283,11 @@ final class Assistant {
     }
 
     /** What stays the same during a conversation, so that services can keep it in a cache. */
-    private static String instructions(Context context) {
+    private static String instructions(Context context, boolean painting) {
         return Instructions.TEXT
+                .replace("{drawing}", painting ? Instructions.PAINTING : Instructions.DRAWING)
                 .replace("{outputs}", LayoutChanges.describeOutputs())
                 .replace("{icons}", LayoutChanges.describeIcons(context))
-                .replace("{skills}", LayoutChanges.hasSkills(context) ? Instructions.SKILLS : "")
                 .replace("{settings}", new SettingsCatalog(context).describe());
     }
 

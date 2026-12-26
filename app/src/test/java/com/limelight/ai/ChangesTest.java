@@ -177,7 +177,7 @@ public class ChangesTest {
         String id = skill.id.substring(0, 8);
         String before = changes.describe(layout).toString();
         int count = layout.elements.size();
-        Proposal proposal = proposal("{'layout':{'opacity':0.5,'elements':[{'id':'" + id + "','w':20,'x':75,'trigger':'aim','drag':'aim_right','icon':'sword'},"
+        Proposal proposal = proposal("{'layout':{'opacity':0.5,'elements':[{'id':'" + id + "','w':20,'x':45,'y':40,'trigger':'aim','drag':'aim_right','icon':'sword'},"
                 + "{'type':'button','x':50,'y':90,'w':10,'keys':['key:F1','pad:a'],'label':'Hi','page':'combat'},"
                 + "{'id':'nothing','w':3}],'remove':['" + layout.elements.get(0).id + "','unknown']}}");
         assertEquals(proposal.lines.toString(), 4, proposal.lines.size());
@@ -196,7 +196,7 @@ public class ChangesTest {
         }
         assertEquals(20, changed.get("w").getAsDouble(), 0.1);
         assertEquals(20, changed.get("h").getAsDouble(), 0.1); // it was round
-        assertEquals(75, changed.get("x").getAsDouble(), 0.1);
+        assertEquals(45, changed.get("x").getAsDouble(), 0.1);
         assertEquals("aim", changed.get("trigger").getAsString());
         assertEquals("[\"key:F1\",\"pad:a\"]", added.get("keys").toString());
         assertEquals(50, added.get("x").getAsDouble(), 0.1);
@@ -225,7 +225,8 @@ public class ChangesTest {
         String json = "{'new_layout':{'game':'Elden Ring','name':'Mage','elements':[{'type':'stick','x':15,'y':70,'w':40},"
                 + "{'type':'button','x':90,'y':80,'w':14,'keys':['pad:a']}]}}";
         Proposal proposal = proposal(json);
-        assertEquals(1, proposal.lines.size());
+        assertEquals(proposal.lines.toString(), 2, proposal.lines.size()); // the layout and what is in it
+        assertTrue(proposal.lines.get(0), proposal.lines.get(0).contains("Elden Ring") && proposal.lines.get(0).contains("Mage"));
         assertNull(store.findGame("Elden Ring"));
         apply(proposal);
         TouchGame game = store.findGame("Elden Ring");

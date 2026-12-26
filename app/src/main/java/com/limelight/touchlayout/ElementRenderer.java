@@ -11,6 +11,9 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 
+import java.util.Collections;
+import java.util.Map;
+
 /** Draws controls. The stream, the editor and the previews all use it, so they look the same. */
 final class ElementRenderer {
     /** A knob reaches this far beyond the ring of its stick, in radii. */
@@ -19,6 +22,8 @@ final class ElementRenderer {
     private static final int UPPER_EDGE = -1, LOWER_EDGE = 1;
 
     private final IconLibrary icons;
+    /** Pictures that are not in the library yet. */
+    private final Map<String, Bitmap> newPictures;
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -28,10 +33,20 @@ final class ElementRenderer {
     private final RectF box = new RectF();
 
     ElementRenderer(IconLibrary icons) {
+        this(icons, Collections.emptyMap());
+    }
+
+    ElementRenderer(IconLibrary icons, Map<String, Bitmap> newPictures) {
         this.icons = icons;
+        this.newPictures = newPictures;
         line.setStyle(Paint.Style.STROKE);
         text.setTextAlign(Paint.Align.CENTER);
         text.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+    }
+
+    private Bitmap picture(String icon) {
+        Bitmap bitmap = newPictures.get(icon);
+        return bitmap != null ? bitmap : icons.picture(icon);
     }
 
     /** Draws a whole page, for example as a preview. */
@@ -70,7 +85,7 @@ final class ElementRenderer {
         float size = Math.min(w, h);
 
         String icon = IconLibrary.iconOf(e);
-        Bitmap bitmap = icons.picture(icon);
+        Bitmap bitmap = picture(icon);
         Path glyph = icons.glyph(icon);
 
         box.set(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2);
@@ -268,7 +283,7 @@ final class ElementRenderer {
         canvas.drawCircle(kx, ky, knob, fill);
         color(line, e.color, 0.9f * alpha);
         canvas.drawCircle(kx, ky, knob, line);
-        Bitmap bitmap = icons.picture(e.icon);
+        Bitmap bitmap = picture(e.icon);
         Path glyph = icons.glyph(e.icon);
         String label = layout.showLabels && !e.label.isEmpty() ? e.label : layout.showKeys ? e.keyNames() : "";
         if (bitmap != null) {

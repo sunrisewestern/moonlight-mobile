@@ -2,13 +2,13 @@
 <resources>
     <!-- AI assistant -->
     <string name="page_ai">AI assistant</string>
-    <string name="page_ai_summary">Describe what you want, and it changes settings and buttons</string>
+    <string name="page_ai_summary">Describe what you want, and it changes settings and builds touch layouts</string>
     <string name="ai_assistant">AI assistant</string>
     <string name="ai_short">AI</string>
     <string name="ai_open">Ask the assistant</string>
     <string name="ai_open_summary">Explains settings and proposes changes to settings and touch layouts. Nothing changes until you apply it.</string>
     <string name="ai_services">AI services</string>
-    <string name="ai_privacy">With every question, the app sends to the AI service: the question, the settings, the names of your games and layouts, the selected layout, the size of the screen, and a picture if you attach one. Keys, passwords and computers are not sent.</string>
+    <string name="ai_privacy">With every question, the app sends to the AI service: the question, the settings, the names of your games and layouts, the selected layout, the size of the screen, and a picture if you attach one. Keys, passwords and computers are not sent. If you choose a separate drawing model, its service gets the descriptions of the icons.</string>
     <!-- AI services -->
     <string name="ai_in_use">%1$s · in use</string>
     <string name="ai_used_service">Service in use</string>
@@ -16,6 +16,22 @@
     <string name="ai_add_service_summary">Claude, OpenAI, Gemini, DeepSeek, Qwen, Kimi, GLM and others, or a program in your own network</string>
     <string name="ai_edit_service">AI service</string>
     <string name="ai_custom_service">Another service…</string>
+    <string name="ai_painter">Drawing model</string>
+    <string name="ai_painter_follow">Same as the chat (simple shapes)</string>
+    <string name="ai_painter_simple">%1$s (simple shapes)</string>
+    <string name="ai_painter_note">Draws your own icons, in the chat and when you choose an icon in the editor. The model of the chat can only draw simple shapes. A model that generates pictures paints real icons, but takes longer, and the service charges for every picture.</string>
+    <string name="ai_painter_no_service">None of your services can generate pictures. First add another one under “AI services” in the settings of the app, for example OpenAI, Gemini, SiliconFlow or OpenRouter.</string>
+    <string name="ai_painter_other_service">To use another service here, first add it under “AI services” in the settings of the app.</string>
+    <string name="ai_painter_try">Paint a sample</string>
+    <string name="ai_painter_in_use">Drawn by: %1$s</string>
+    <string name="ai_painter_hint">Finished icons are also kept under “My pictures” once you use them.</string>
+    <string name="ai_draw_icon">AI drawing</string>
+    <string name="ai_draw_subject">What should it show?</string>
+    <string name="ai_draw_hint">For example: a burning hammer hits the ground</string>
+    <string name="ai_draw">Draw</string>
+    <string name="ai_draw_again">Draw again</string>
+    <string name="ai_use_icon">Use</string>
+    <string name="ai_drawing">Drawing… This can take a minute.</string>
     <string name="ai_chatgpt_account">ChatGPT account (unofficial)</string>
     <string name="ai_service_name">Name</string>
     <string name="ai_protocol_openai">OpenAI compatible (most services)</string>
@@ -63,18 +79,24 @@
     <string name="ai_attached">The picture will be sent with your question</string>
     <string name="ai_about_layout">Layout: %1$s</string>
     <string name="ai_choose_layout">Layout to talk about</string>
-    <string name="ai_introduction">Say in your own words what bothers you or what you would like to have. You see all changes before you apply them, and you can undo them.</string>
+    <string name="ai_introduction">Say in your own words what bothers you or what you would like to have. Or tell it your skills and keys, and it builds the buttons, icons and the whole layout. You see all changes before you apply them, and you can undo them.</string>
     <string name="ai_no_service">First add an AI service in the settings of the app under “AI assistant”.</string>
     <string name="ai_no_model">No model chosen</string>
     <string name="ai_question_latency">How do I get less delay?</string>
     <string name="ai_question_quality">The picture stutters or is blurry</string>
     <string name="ai_question_heat">The phone gets hot, save power</string>
-    <string name="ai_question_new">Make a layout for a new game</string>
     <string name="ai_question_bigger">Make the skill buttons a bit bigger</string>
     <string name="ai_question_arrange">Buttons are too close, arrange them better</string>
     <string name="ai_question_aim">Skills should go where I drag</string>
+    <string name="ai_question_build">Build a layout from my skills and keys</string>
+    <string name="ai_build_example">For example: Boneshatter RT, Leap Slam Y, basic attack X, life flask ←, mana flask →, town portal LB+↑, the rest as usual</string>
+    <string name="ai_draft_layout">Create a new layout for “%1$s” with these skills and keys:\n</string>
+    <string name="ai_build">Build with AI</string>
+    <string name="ai_build_long">Let the AI build it from my skills and keys</string>
     <string name="ai_thinking">Thinking…</string>
     <string name="ai_preparing">Writing down the changes…</string>
+    <string name="ai_painting">Painting icon %1$d of %2$d…</string>
+    <string name="ai_painting_limit">Only %1$d icons are painted at once. Ask for the rest.</string>
     <string name="ai_stopped">Stopped</string>
     <!-- Proposed changes -->
     <string name="ai_changes">Proposed changes</string>
@@ -83,6 +105,9 @@
     <string name="ai_applied">Applied</string>
     <string name="ai_undone">Undone</string>
     <string name="ai_undo_question">You have changed the layout since then. Undoing takes these changes back as well.</string>
+    <string name="ai_open_layout">Open layout</string>
+    <string name="ai_fix">Correct it</string>
+    <string name="ai_fix_question">Please correct what was skipped.</string>
     <string name="ai_next_stream">Changed settings take effect the next time you start a game.</string>
     <string name="ai_skipped">Skipped: %1$s</string>
     <string name="ai_on">on</string>
@@ -94,13 +119,18 @@
     <string name="ai_change_separator">,\u0020</string>
     <string name="ai_change_position">Position</string>
     <string name="ai_change_new_layout">New layout: %1$s / %2$s (%3$d buttons)</string>
+    <string name="ai_change_rest">Other keys as usual: %1$s</string>
     <string name="ai_problem_setting">There is no setting %1$s</string>
     <string name="ai_problem_value">%1$s cannot be %2$s</string>
     <string name="ai_problem_element">There is no button %1$s</string>
     <string name="ai_problem_key">Unknown key %1$s</string>
     <string name="ai_problem_icon">Unknown icon %1$s</string>
     <string name="ai_problem_skill">Unknown skill %1$s</string>
-    <string name="ai_problem_no_skills">The icon of %1$s: first import the skill icons where you choose icons</string>
+    <string name="ai_problem_no_skills">%1$s: the names of the skills cannot be loaded. Please check the network and try again.</string>
+    <string name="ai_problem_similar">similar: %1$s</string>
+    <string name="ai_problem_picture">The icon “%1$s” cannot be made</string>
+    <string name="ai_problem_overlap">There is no free place for %1$s. It lies on another button.</string>
+    <string name="ai_problem_unpainted">Not painted, so simple icons are used: %1$s. %2$s</string>
     <string name="ai_problem_empty">The new layout has no buttons</string>
     <string name="ai_problem_no_layout">No layout is selected</string>
     <!-- Failures -->
@@ -112,6 +142,8 @@
     <string name="ai_error_other">The service refuses the request (%1$d). %2$s</string>
     <string name="ai_error_message">The service reports: %1$s</string>
     <string name="ai_error_no_api">This address does not answer like an AI service.</string>
+    <string name="ai_error_no_painting">This service cannot generate pictures.</string>
+    <string name="ai_error_no_picture">The model has not sent a usable picture. Check whether it can generate pictures.</string>
     <string name="ai_error_no_models">The service does not list any models. Enter the name yourself.</string>
     <string name="ai_error_empty">The service has sent an empty answer.</string>
     <string name="ai_error_refused">The model has refused to answer this.</string>

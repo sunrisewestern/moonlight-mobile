@@ -28,6 +28,8 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
@@ -145,7 +147,7 @@ public class SkillCatalogTest {
     }
 
     private static List<String> sorted(List<String> list) {
-        java.util.Collections.sort(list);
+        Collections.sort(list);
         return list;
     }
 
@@ -171,6 +173,63 @@ public class SkillCatalogTest {
         assertEquals("[风暴长矛]", find("lance", null, Locale.SIMPLIFIED_CHINESE).toString());
         assertEquals("a name that is not translated", "[Without Picture]", find("without", null, Locale.CHINA).toString());
         assertEquals("[]", find("nothing", null, Locale.ENGLISH).toString());
+    }
+
+    @Test
+    public void otherNamesAreKnownAndKept() throws IOException {
+        try (SkillServer names = new SkillServer(folder.newFolder())) {
+            File directory = new File(folder.getRoot(), "names");
+            catalog = new SkillCatalog(directory, SkillCatalog.readTable(ApplicationProvider.getApplicationContext()),
+                    new String[]{names.server.url()}, names.server.url(), names.server.url());
+            assertNull(catalog.find(Arrays.asList("碎骨")));
+            catalog.loadNames();
+            catalog.loadNames();
+            assertEquals("Only the names, and only once", 4, names.server.requests.size());
+            for (int run = 0; run < 2; run++) {
+                assertEquals("Boneshatter", english("碎骨"));
+                assertEquals("Boneshatter", english("七傷破"));
+                assertEquals("The first one is not known", "Leap Slam", english("飛躍", "leap slam"));
+                assertEquals("What players say", "Hammer of the Gods", english("大锤"));
+                assertNull("It can mean two skills", catalog.find(Arrays.asList("冰")));
+                assertEquals("Another name decides between two skills", "Ice Fragments", english("寒冰碎片", "Ice Fragments"));
+                assertEquals("Ice Shards", english("寒冰碎片"));
+                assertNull(catalog.find(Arrays.asList("", "!")));
+                assertEquals("[碎骨]", catalog.similar("碎骨头", 1, Locale.SIMPLIFIED_CHINESE).toString());
+                assertEquals("[Boneshatter]", catalog.similar("Bonebreaker", 1, Locale.ENGLISH).toString());
+                assertEquals("The search knows them as well", "[碎骨]", find("七伤", null, Locale.CHINA).toString());
+                assertTrue(catalog.find(Arrays.asList("Leap Slam")).hasDirection());
+                assertFalse(catalog.find(Arrays.asList("Intimidate")).hasDirection());
+                assertEquals("[Mace]", catalog.groups().toString());
+                // The same after the app was started again, without a network
+                names.server.errorStatus = 503;
+                catalog = new SkillCatalog(directory, SkillCatalog.readTable(ApplicationProvider.getApplicationContext()),
+                        new String[]{names.server.url()}, names.server.url(), names.server.url());
+                catalog.loadNames();
+            }
+            assertEquals(4, names.server.requests.size());
+        }
+    }
+
+    private String english(String... names) {
+        return catalog.find(Arrays.asList(names)).english;
+    }
+
+    @Test
+    public void skillsAreThereEvenIfTheOtherNamesAreNot() throws IOException {
+        catalog = new SkillCatalog(new File(folder.getRoot(), "skills"),
+                SkillCatalog.readTable(ApplicationProvider.getApplicationContext()), new String[]{server.url()}, extraServer.url(), extraServer.url());
+        catalog.loadNames();
+        assertEquals("Storm Lance", english("风暴长矛"));
+        catalog.loadNames();
+        assertEquals("Not tried again and again", 1, Collections.frequency(server.requests, "skill_gems.json"));
+        // An index that an earlier version has saved gets the other names later
+        extraServer.files.put("zh_localization.json.gz", "{\"entity_aliases\":[[\"skill\",\"Storm Lance\",\"zh-CN\",\"雷矛\"]]}".getBytes(StandardCharsets.UTF_8));
+        extraServer.files.put("zh_community_aliases.json", "{}".getBytes(StandardCharsets.UTF_8));
+        catalog = new SkillCatalog(new File(folder.getRoot(), "skills"),
+                SkillCatalog.readTable(ApplicationProvider.getApplicationContext()), new String[]{server.url()}, extraServer.url(), extraServer.url());
+        assertEquals(4, catalog.skills().size());
+        catalog.loadNames();
+        assertEquals("Storm Lance", english("雷矛"));
     }
 
     @Test
@@ -224,7 +283,7 @@ public class SkillCatalogTest {
         catalog.startImport(new Recorder("second"));
         TestApp.waitUntil(() -> !catalog.isImporting());
         assertEquals("second names 4\nsecond icons 4\nsecond finished true\n", log);
-        assertEquals("there was only one import", 1, java.util.Collections.frequency(server.requests, "skill_gems.json"));
+        assertEquals("there was only one import", 1, Collections.frequency(server.requests, "skill_gems.json"));
         assertFalse(catalog.isImporting());
     }
 

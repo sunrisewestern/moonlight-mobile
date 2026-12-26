@@ -49,7 +49,7 @@ public class LayoutEditorActivity extends LocalizedActivity implements LayoutEdi
                 }
             });
 
-    static Intent intent(Context context, TouchLayout layout) {
+    public static Intent intent(Context context, TouchLayout layout) {
         return new Intent(context, LayoutEditorActivity.class).putExtra(EXTRA_LAYOUT, layout.id);
     }
 

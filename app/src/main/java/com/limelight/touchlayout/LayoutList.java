@@ -1,12 +1,7 @@
 package com.limelight.touchlayout;
 
 import android.annotation.SuppressLint;
-import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.LinearGradient;
-import android.graphics.Paint;
-import android.graphics.RectF;
-import android.graphics.Shader;
 import android.text.TextUtils;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
@@ -214,7 +209,7 @@ final class LayoutList extends RecyclerView {
         LinearLayout card = ui.column();
         card.setBackground(ui.shape(Ui.CARD, 14));
         card.setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6));
-        card.addView(new Preview(getContext(), layout), new LinearLayout.LayoutParams(
+        card.addView(new LayoutPreview(ui, renderer, layout, PREVIEW_ASPECT, false), new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout footer = ui.row();
         footer.setPadding(0, ui.dp(4), 0, 0);
@@ -229,37 +224,6 @@ final class LayoutList extends RecyclerView {
         card.setOnClickListener(v -> listener.onOpen(layout));
         card.setOnLongClickListener(v -> drag(holder));
         return card;
-    }
-
-    /** Shows how a layout looks during the game. */
-    private final class Preview extends View {
-        private final TouchLayout layout;
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final RectF box = new RectF();
-
-        Preview(Context context, TouchLayout layout) {
-            super(context);
-            this.layout = layout;
-            setContentDescription(layout.name);
-        }
-
-        @Override
-        protected void onMeasure(int widthSpec, int heightSpec) {
-            int width = MeasureSpec.getSize(widthSpec);
-            setMeasuredDimension(width, Math.round(width / PREVIEW_ASPECT));
-        }
-
-        @Override
-        protected void onSizeChanged(int w, int h, int oldW, int oldH) {
-            box.set(0, 0, w, h);
-            paint.setShader(new LinearGradient(0, 0, w, h, 0xFF39424F, 0xFF161A20, Shader.TileMode.CLAMP));
-        }
-
-        @Override
-        protected void onDraw(@NonNull Canvas canvas) {
-            canvas.drawRoundRect(box, ui.dp(10), ui.dp(10), paint);
-            renderer.drawPage(canvas, layout, new LayoutGeometry(getWidth(), getHeight()), false);
-        }
     }
 
     // Sorting

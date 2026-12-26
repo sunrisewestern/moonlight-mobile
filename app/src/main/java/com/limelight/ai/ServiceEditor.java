@@ -12,10 +12,7 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.ArrayAdapter;
 import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.ListView;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -23,26 +20,15 @@ import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 
 import com.limelight.R;
+import com.limelight.touchlayout.Ui;
 import com.limelight.utils.Messages;
 
-import java.io.IOException;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /** The dialog for setting up an AI service. */
 final class ServiceEditor {
-    private interface Work<T> {
-        T run(AiClient client) throws IOException;
-    }
-
-    private interface OnResult<T> {
-        void accept(T result);
-    }
-
-    private static final ExecutorService EXECUTOR = Executors.newCachedThreadPool();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private final Context context;
@@ -53,7 +39,7 @@ final class ServiceEditor {
     private final TextView effort, result;
     /** The tokens of a ChatGPT account. */
     private String login = "";
-    private AiClient client;
+    private final Work work = new Work();
     private AlertDialog codeDialog;
 
     /** @param provider is changed when the user saves */
@@ -125,7 +111,7 @@ final class ServiceEditor {
         dialog = builder.create();
         dialog.setCanceledOnTouchOutside(false);
         dialog.setOnDismissListener(d -> {
-            cancel();
+            work.cancel();
             onClosed.run();
         });
         dialog.show();
@@ -224,44 +210,21 @@ final class ServiceEditor {
 
     // Network
 
-    private void cancel() {
-        if (client != null) {
-            AiClient running = client;
-            client = null;
-            EXECUTOR.execute(running::cancel);
-        }
+    private <T> void work(Work.Job<T> job, Ui.OnValue<T> onResult) {
+        work.start(AiClient.of(entered(), enteredKey(), tokens -> MAIN.post(() -> login = tokens)), job, result -> {
+            closeCode();
+            onResult.accept(result);
+        }, failure -> {
+            closeCode();
+            show(Messages.of(context, failure), true);
+        });
     }
 
-    private <T> void work(Work<T> work, OnResult<T> onResult) {
-        cancel();
-        AiClient newClient = AiClient.of(entered(), enteredKey(), tokens -> MAIN.post(() -> login = tokens));
-        client = newClient;
-        EXECUTOR.execute(() -> {
-            T value = null;
-            Exception failure = null;
-            try {
-                value = work.run(newClient);
-            } catch (IOException | RuntimeException e) {
-                failure = e;
-            }
-            T finalValue = value;
-            Exception finalFailure = failure;
-            MAIN.post(() -> {
-                if (client != newClient) {
-                    return; // closed, or something else was started
-                }
-                client = null;
-                if (codeDialog != null) {
-                    codeDialog.dismiss();
-                    codeDialog = null;
-                }
-                if (finalFailure != null) {
-                    show(Messages.of(context, finalFailure), true);
-                } else {
-                    onResult.accept(finalValue);
-                }
-            });
-        });
+    private void closeCode() {
+        if (codeDialog != null) {
+            codeDialog.dismiss();
+            codeDialog = null;
+        }
     }
 
     private void test() {
@@ -287,54 +250,12 @@ final class ServiceEditor {
         });
     }
 
-    /** Some services have hundreds of models. */
     private void showModels(List<String> models) {
-        LinearLayout column = new LinearLayout(context);
-        column.setOrientation(LinearLayout.VERTICAL);
-        int padding = Math.round(20 * context.getResources().getDisplayMetrics().density);
-        column.setPadding(padding, padding / 3, padding, 0);
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(context, android.R.layout.simple_list_item_1, models);
-        if (models.size() > 10) {
-            EditText search = new EditText(context);
-            search.setId(R.id.ai_choose_model);
-            search.setHint(R.string.ai_search_model);
-            search.setSingleLine();
-            search.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-            search.addTextChangedListener(new TextWatcher() {
-                @Override
-                public void beforeTextChanged(CharSequence text, int start, int count, int after) {
-                }
-
-                @Override
-                public void onTextChanged(CharSequence text, int start, int before, int count) {
-                    String wanted = text.toString().trim().toLowerCase(Locale.ROOT);
-                    adapter.setNotifyOnChange(false);
-                    adapter.clear();
-                    for (String name : names) {
-                        if (name.toLowerCase(Locale.ROOT).contains(wanted)) {
-                            adapter.add(name);
-                        }
-                    }
-                    adapter.notifyDataSetChanged();
-                }
-
-                @Override
-                public void afterTextChanged(Editable text) {
-                }
-
-                private final String[] names = models.toArray(new String[0]); // the adapter changes the list
-            });
-            column.addView(search);
-        }
-        ListView list = new ListView(context);
-        list.setAdapter(adapter);
-        column.addView(list);
-        AlertDialog chooser = new AlertDialog.Builder(context).setTitle(R.string.ai_model).setView(column)
-                .setNegativeButton(android.R.string.cancel, null).show();
-        list.setOnItemClickListener((parent, item, position, id) -> {
-            model.setText(adapter.getItem(position));
-            chooser.dismiss();
-        });
+        AlertDialog[] chooser = new AlertDialog[1];
+        chooser[0] = new AlertDialog.Builder(context).setTitle(R.string.ai_model).setView(ModelList.create(context, models, name -> {
+            model.setText(name);
+            chooser[0].dismiss();
+        })).setNegativeButton(android.R.string.cancel, null).show();
     }
 
     // ChatGPT account
@@ -348,11 +269,7 @@ final class ServiceEditor {
         work(connection -> {
             ChatGptLogin session = new ChatGptLogin(connection);
             ChatGptLogin.Code code = session.start();
-            MAIN.post(() -> {
-                if (client == connection) {
-                    showCode(code);
-                }
-            });
+            work.report(connection, () -> showCode(code));
             return session.await(code);
         }, tokens -> {
             login = tokens;
@@ -369,7 +286,7 @@ final class ServiceEditor {
                 .setMessage(context.getString(R.string.ai_login_code, ChatGptLogin.Code.page(), code.text))
                 .setPositiveButton(R.string.ai_login_open, null)
                 .setNegativeButton(android.R.string.cancel, (d, which) -> {
-                    cancel();
+                    work.cancel();
                     result.setVisibility(View.GONE);
                 }).setCancelable(false).show();
         codeDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> openPage(code.text));

@@ -3,6 +3,7 @@ package com.limelight.touchlayout;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.text.TextUtils;
+import android.view.View;
 
 import androidx.annotation.Nullable;
 
@@ -14,11 +15,16 @@ import com.limelight.R;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Changes to a layout that somebody else has written down, such as the AI assistant. Positions are percentages of
@@ -36,6 +42,16 @@ public final class LayoutChanges {
         private String after;
         /** Skills whose icons still have to be loaded, by the IDs of their buttons. */
         private final Map<String, SkillCatalog.Skill> skills = new LinkedHashMap<>();
+        /** New icons, by the IDs of their buttons. */
+        private final Map<String, Bitmap> pictures = new LinkedHashMap<>();
+        private final Map<String, String> pictureNames = new HashMap<>();
+        /** Icons that could not be painted, by the reason. */
+        private final Map<String, List<String>> unpainted = new LinkedHashMap<>();
+        /** What the described controls are for, as far as that is known. */
+        private final Map<TouchElement, LayoutArranger.Role> roles = new LinkedHashMap<>();
+        /** Controls that need a place, those of them that keep their size, and those that have got a certain place. */
+        private final Set<TouchElement> toPlace = new LinkedHashSet<>(), sized = new HashSet<>(), positioned = new LinkedHashSet<>();
+        private final List<TouchElement> described = new ArrayList<>();
         /** For a new layout. */
         private TouchLayout created;
         private String gameName;
@@ -59,12 +75,40 @@ public final class LayoutChanges {
     private final Context context;
     private final LayoutStore store;
     private final LayoutGeometry geometry;
+    /** The picture that icons can be cut out of. */
+    @Nullable
+    private Bitmap screen;
+    /** Icons that were painted, by their descriptions, and why others are missing. */
+    private Map<String, Bitmap> painted = Collections.emptyMap();
+    private Map<String, String> unpainted = Collections.emptyMap();
+    private Set<String> selected = Collections.emptySet();
 
     /** @param width, height the size of the screen while a game is streamed */
     public LayoutChanges(Context context, int width, int height) {
         this.context = context;
         this.store = LayoutStore.get(context);
         this.geometry = new LayoutGeometry(Math.max(width, height), Math.min(width, height));
+    }
+
+    /** Makes it possible to cut icons out of a picture of the game. */
+    public void setScreen(@Nullable Bitmap screen) {
+        this.screen = screen;
+    }
+
+    /**
+     * Provides the icons that {@link #pictureDescriptions} has asked for.
+     *
+     * @param pictures by their descriptions
+     * @param failures why others are missing, by their descriptions
+     */
+    public void setPainted(Map<String, Bitmap> pictures, Map<String, String> failures) {
+        painted = pictures;
+        unpainted = failures;
+    }
+
+    /** @param ids the elements that the user has selected in the editor, which are marked in the description */
+    public void setSelected(Set<String> ids) {
+        selected = ids;
     }
 
     // Description
@@ -82,8 +126,57 @@ public final class LayoutChanges {
         return TextUtils.join(" ", IconLibrary.get(context).glyphNames());
     }
 
-    public static boolean hasSkills(Context context) {
-        return !SkillCatalog.get(context).skills().isEmpty();
+    /** Whether the names of skills are needed to understand these changes, see {@link SkillCatalog#loadNames}. */
+    public static boolean usesSkills(JsonObject... changes) {
+        for (JsonObject layout : changes) {
+            for (JsonElement item : layout == null ? new JsonArray() : array(layout.get("elements"))) {
+                if (item.isJsonObject() && !skillNames(item.getAsJsonObject()).isEmpty()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** The descriptions of icons that a model should paint, see {@link #setPainted}. */
+    public static List<String> pictureDescriptions(JsonObject... changes) {
+        Set<String> descriptions = new LinkedHashSet<>();
+        for (JsonObject layout : changes) {
+            for (JsonElement item : layout == null ? new JsonArray() : array(layout.get("elements"))) {
+                JsonElement icon = item.isJsonObject() ? item.getAsJsonObject().get("icon") : null;
+                if (icon != null && icon.isJsonObject()) {
+                    descriptions.add(pictureDescription(icon.getAsJsonObject()));
+                }
+            }
+        }
+        descriptions.remove("");
+        return new ArrayList<>(descriptions);
+    }
+
+    private static String pictureDescription(JsonObject icon) {
+        return string(icon, "prompt", "").trim();
+    }
+
+    /** The names under which an element's skill can be found. The first one is what the user has written. */
+    private static List<String> skillNames(JsonObject element) {
+        List<String> names = new ArrayList<>();
+        JsonElement skill = element.get("skill");
+        for (JsonElement name : skill != null && skill.isJsonPrimitive() ? list(skill) : array(skill)) {
+            if (name.isJsonPrimitive() && !name.getAsString().trim().isEmpty()) {
+                names.add(name.getAsString().trim());
+            }
+        }
+        String icon = string(element, "icon", "").trim();
+        if (names.isEmpty() && icon.startsWith(SKILL)) {
+            names.add(icon.substring(SKILL.length()).trim());
+        }
+        return names;
+    }
+
+    private static JsonArray list(JsonElement element) {
+        JsonArray result = new JsonArray();
+        result.add(element);
+        return result;
     }
 
     /** All games and their layouts, one per line. */
@@ -160,6 +253,7 @@ public final class LayoutChanges {
         TouchElement usual = new TouchElement();
         JsonObject json = new JsonObject();
         json.addProperty("id", shortId(e));
+        if (selected.contains(e.id)) json.addProperty("selected", true);
         json.addProperty("type", e.type.name());
         json.addProperty("page", e.page.name());
         json.addProperty("x", round(100 * geometry.centerX(e) / geometry.width));
@@ -203,7 +297,7 @@ public final class LayoutChanges {
         Plan plan = new Plan();
         plan.before = LayoutStore.snapshot(layout);
         TouchLayout changed = LayoutStore.parse(plan.before);
-        fill(plan, changed, changes);
+        fill(plan, changed, changes, aims(changed));
         for (JsonElement id : array(changes.get("remove"))) {
             TouchElement element = id.isJsonPrimitive() ? find(changed, id.getAsString()) : null;
             if (element == null) {
@@ -212,6 +306,7 @@ public final class LayoutChanges {
                 changed.elements.remove(element);
             }
         }
+        arrange(plan, changed, null, layout);
         changed.sanitize();
         plan.after = LayoutStore.snapshot(changed);
         compare(plan, layout, changed);
@@ -222,14 +317,21 @@ public final class LayoutChanges {
     public Plan planNew(JsonObject description) {
         Plan plan = new Plan();
         TouchLayout layout = store.createLayout(LayoutPresets.Template.empty, "");
-        TouchElement panel = layout.elements.get(0);
-        fill(plan, layout, description);
-        for (TouchElement element : layout.elements) {
-            if (element != panel && element.outputs.contains(Output.APP_PANEL)) {
-                layout.elements.remove(panel); // there is another one
-                break;
+        LayoutArranger.Fill fill = option(plan, description, "fill", LayoutArranger.Fill.class, null);
+        if (fill != null) {
+            store.addMenuPage(layout);
+        }
+        List<TouchElement> basics = new ArrayList<>(layout.elements);
+        fill(plan, layout, description, fill == LayoutArranger.Fill.path_of_exile_2);
+        for (TouchElement basic : basics) {
+            for (TouchElement element : plan.described) {
+                if (element.outputs.equals(basic.outputs) && (element.page != TouchElement.Page.menu || element.page == basic.page
+                        || basic.outputs.contains(Output.APP_PANEL))) {
+                    layout.elements.remove(basic); // there is another one
+                }
             }
         }
+        List<TouchElement> added = arrange(plan, layout, fill, null);
         layout.sanitize();
         plan.gameName = string(description, "game", context.getString(R.string.touch_game_other)).trim();
         TouchGame existing = store.findGame(plan.gameName);
@@ -245,6 +347,20 @@ public final class LayoutChanges {
         } else {
             plan.created = layout;
             plan.lines.add(context.getString(R.string.ai_change_new_layout, plan.gameName, layout.name, layout.elements.size()));
+            List<String> others = new ArrayList<>();
+            for (TouchElement element : plan.described) {
+                (plan.skills.containsKey(element.id) ? plan.lines : others).add(nameWithSkill(plan, element));
+            }
+            if (!others.isEmpty()) {
+                plan.lines.add(TextUtils.join(context.getString(R.string.ai_change_separator), others));
+            }
+            if (!added.isEmpty()) {
+                List<String> keys = new ArrayList<>();
+                for (TouchElement element : added) {
+                    keys.add(element.keyNames());
+                }
+                plan.lines.add(context.getString(R.string.ai_change_rest, TextUtils.join("  ", keys)));
+            }
         }
         return plan;
     }
@@ -258,7 +374,18 @@ public final class LayoutChanges {
         return null;
     }
 
-    private void fill(Plan plan, TouchLayout layout, JsonObject changes) {
+    /** Whether dragging the skills of a layout chooses their direction. */
+    private static boolean aims(TouchLayout layout) {
+        for (TouchElement element : layout.elements) {
+            if (element.aims()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** @param aiming whether new skills should be aimed by dragging */
+    private void fill(Plan plan, TouchLayout layout, JsonObject changes, boolean aiming) {
         layout.opacity = number(changes, "opacity", layout.opacity);
         layout.haptics = bool(changes, "haptics", layout.haptics);
         layout.blockTouch = bool(changes, "blockTouch", layout.blockTouch);
@@ -272,16 +399,106 @@ public final class LayoutChanges {
             JsonObject json = item.getAsJsonObject();
             String id = string(json, "id", "");
             TouchElement element = id.isEmpty() ? null : find(layout, id);
-            if (element == null) {
-                if (!json.has("x") || !json.has("y") || layout.elements.size() >= MAX_ELEMENTS) {
+            LayoutArranger.Role role = option(plan, json, "role", LayoutArranger.Role.class, null);
+            boolean hasPlace = json.has("x") && json.has("y");
+            List<String> skill = skillNames(json);
+            boolean isNew = element == null;
+            if (isNew) {
+                TouchElement.Type type = option(plan, json, "type", TouchElement.Type.class, TouchElement.Type.button);
+                if (!(hasPlace || json.has("keys") || role != null || type == TouchElement.Type.stick)
+                        || layout.elements.size() >= MAX_ELEMENTS) {
                     plan.problems.add(context.getString(R.string.ai_problem_element, id));
                     continue;
                 }
                 element = new TouchElement();
-                element.type = option(plan, json, "type", TouchElement.Type.class, element.type);
+                element.type = type;
+                element.rightStick = bool(json, "rightStick", false);
+                element.outputs = json.has("keys") ? codes(plan, json.get("keys")) : element.outputs;
+                if (role != null || !skill.isEmpty() || !hasPlace) {
+                    if (role == null) {
+                        String drag = string(json, "trigger", "") + string(json, "drag", "");
+                        role = !skill.isEmpty() || drag.contains("aim") ? LayoutArranger.Role.skill : LayoutArranger.guess(element);
+                    }
+                    LayoutArranger.prepare(element, role, aiming || !skill.isEmpty());
+                }
                 layout.elements.add(element);
             }
+            if (role != null) {
+                plan.roles.put(element, role);
+            }
+            if (isNew ? !hasPlace : role != null && !json.has("x") && !json.has("y")) {
+                plan.toPlace.add(element);
+            } else if (isNew || json.has("x") || json.has("y") || json.has("w") || json.has("h") || json.has("page")) {
+                plan.positioned.add(element);
+            }
+            if (json.has("w") || json.has("h")) {
+                plan.sized.add(element);
+            }
+            plan.described.add(element);
+            if (!skill.isEmpty()) {
+                fillSkill(plan, element, json, skill);
+            }
             fill(plan, element, json);
+        }
+        for (Map.Entry<String, List<String>> entry : plan.unpainted.entrySet()) {
+            plan.problems.add(context.getString(R.string.ai_problem_unpainted,
+                    TextUtils.join(context.getString(R.string.ai_change_separator), entry.getValue()), entry.getKey()));
+        }
+    }
+
+    /**
+     * Puts everything that was described without a certain place at a suitable one, adds the keys that are
+     * missing and moves away what lies on something else.
+     *
+     * @return the added keys
+     */
+    private List<TouchElement> arrange(Plan plan, TouchLayout layout, @Nullable LayoutArranger.Fill fill, @Nullable TouchLayout before) {
+        LayoutArranger arranger = new LayoutArranger(geometry);
+        if (fill != null) {
+            arranger.addSticks(layout, fill);
+        }
+        plan.toPlace.retainAll(layout.elements); // some of them may be deleted again
+        plan.positioned.retainAll(layout.elements);
+        List<TouchElement> placed = new ArrayList<>(layout.elements);
+        placed.removeAll(plan.toPlace);
+        for (boolean skills : new boolean[]{true, false}) { // the thumb reaches the first places best
+            for (TouchElement element : plan.toPlace) {
+                LayoutArranger.Role role = plan.roles.get(element);
+                if (role.isSkill() == skills) {
+                    arranger.place(element, role, plan.sized.contains(element), placed);
+                    placed.add(element);
+                }
+            }
+        }
+        List<TouchElement> added = fill == null ? new ArrayList<>() : arranger.addKeys(layout, fill, plan.roles.values());
+        for (TouchElement element : arranger.separate(layout, plan.positioned, before)) {
+            plan.problems.add(context.getString(R.string.ai_problem_overlap, nameOf(element)));
+        }
+        return added;
+    }
+
+    private void fillSkill(Plan plan, TouchElement e, JsonObject json, List<String> names) {
+        SkillCatalog catalog = SkillCatalog.get(context);
+        Locale locale = context.getResources().getConfiguration().locale;
+        SkillCatalog.Skill skill = catalog.find(names);
+        if (skill == null) {
+            List<String> similar = catalog.similar(names.get(0), 3, locale);
+            String problem = catalog.skills().isEmpty() ? context.getString(R.string.ai_problem_no_skills, names.get(0))
+                    : context.getString(R.string.ai_problem_skill, names.get(0));
+            plan.problems.add(similar.isEmpty() ? problem : problem + context.getString(R.string.ai_change_separator) + context.getString(R.string.ai_problem_similar,
+                    TextUtils.join(context.getString(R.string.ai_change_separator), similar)));
+            e.label = names.get(0);
+            return;
+        }
+        plan.skills.put(e.id, skill);
+        e.label = catalog.labelOf(skill, names.get(0), locale);
+        boolean usual = e.trigger == TouchElement.Trigger.aim || (e.trigger == TouchElement.Trigger.hold && e.drag == TouchElement.Drag.none);
+        if (usual && !json.has("trigger") && !json.has("drag")) { // otherwise somebody has chosen it
+            if (!skill.hasDirection()) {
+                e.setDrag(TouchElement.Drag.none);
+            } else if (!e.aims()) {
+                e.setDrag(TouchElement.Drag.aim_right);
+            }
         }
     }
 
@@ -316,27 +533,46 @@ public final class LayoutChanges {
         e.deadzone = number(json, "deadzone", e.deadzone);
         e.sensitivity = number(json, "sensitivity", e.sensitivity);
         e.travel = number(json, "travel", e.travel * 100) / 100;
-        if (json.has("icon")) {
-            fillIcon(plan, e, string(json, "icon", "").trim(), json.has("label"));
+        JsonElement icon = json.get("icon");
+        if (icon != null && icon.isJsonObject()) {
+            fillPicture(plan, e, icon.getAsJsonObject());
+        } else if (icon != null) {
+            fillIcon(plan, e, string(json, "icon", "").trim());
         }
     }
 
-    private void fillIcon(Plan plan, TouchElement e, String icon, boolean hasLabel) {
+    /** An icon that is painted, drawn or cut out of the picture of the game. */
+    private void fillPicture(Plan plan, TouchElement e, JsonObject icon) {
+        String description = pictureDescription(icon);
+        Bitmap picture = painted.get(description);
+        if (picture == null) {
+            picture = !icon.has("crop") ? IconDrawing.draw(icon)
+                    : screen == null ? null : IconDrawing.crop(screen, array(icon.get("crop")));
+        }
+        String name = string(icon, "name", e.label);
+        String shownName = name.isEmpty() ? nameOf(e) : name;
+        String reason = unpainted.get(description);
+        if (reason != null) {
+            List<String> names = plan.unpainted.get(reason);
+            if (names == null) {
+                names = new ArrayList<>();
+                plan.unpainted.put(reason, names);
+            }
+            names.add(shownName);
+        } else if (picture == null) {
+            plan.problems.add(context.getString(R.string.ai_problem_picture, shownName));
+        }
+        if (picture != null) {
+            plan.pictures.put(e.id, picture);
+            plan.pictureNames.put(e.id, name);
+        }
+    }
+
+    private void fillIcon(Plan plan, TouchElement e, String icon) {
         if (icon.isEmpty() || icon.equals("none")) {
             e.icon = null;
         } else if (icon.startsWith(SKILL)) {
-            SkillCatalog catalog = SkillCatalog.get(context);
-            SkillCatalog.Skill skill = catalog.find(icon.substring(SKILL.length()));
-            Locale locale = context.getResources().getConfiguration().locale;
-            if (skill == null) {
-                plan.problems.add(context.getString(catalog.skills().isEmpty() ? R.string.ai_problem_no_skills
-                        : R.string.ai_problem_skill, icon.substring(SKILL.length())));
-            } else {
-                plan.skills.put(e.id, skill);
-                if (!hasLabel) {
-                    e.label = catalog.nameOf(skill, locale);
-                }
-            }
+            return; // see fillSkill
         } else if (IconLibrary.get(context).glyph(icon) != null || store.pictureFile(icon) != null) {
             e.icon = icon;
         } else if (IconLibrary.get(context).glyph(IconLibrary.GLYPH_PREFIX + icon) != null) {
@@ -425,6 +661,12 @@ public final class LayoutChanges {
                 : keys.isEmpty() ? e.label : e.label + " (" + keys + ")";
     }
 
+    /** Also tells which skill was found, because names can be similar. */
+    private String nameWithSkill(Plan plan, TouchElement e) {
+        SkillCatalog.Skill skill = plan.skills.get(e.id);
+        return skill == null || skill.english.equals(e.label) ? nameOf(e) : nameOf(e) + " · " + skill.english;
+    }
+
     private void compare(Plan plan, TouchLayout before, TouchLayout after) {
         List<String> general = new ArrayList<>();
         addIf(general, before.opacity != after.opacity, R.string.touch_opacity_all, percent(after.opacity));
@@ -438,9 +680,9 @@ public final class LayoutChanges {
         for (TouchElement e : after.elements) {
             TouchElement old = before.find(e.id);
             if (old == null) {
-                plan.lines.add(context.getString(R.string.ai_change_added, nameOf(e)));
+                plan.lines.add(context.getString(R.string.ai_change_added, nameWithSkill(plan, e)));
             } else {
-                List<String> differences = differences(old, e, plan.skills.containsKey(e.id));
+                List<String> differences = differences(old, e, plan.pictures.containsKey(e.id), plan.skills.get(e.id));
                 if (!differences.isEmpty()) {
                     plan.lines.add(context.getString(R.string.ai_change_element, nameOf(old),
                             TextUtils.join(context.getString(R.string.ai_change_separator), differences)));
@@ -454,7 +696,7 @@ public final class LayoutChanges {
         }
     }
 
-    private List<String> differences(TouchElement a, TouchElement b, boolean newSkill) {
+    private List<String> differences(TouchElement a, TouchElement b, boolean newPicture, @Nullable SkillCatalog.Skill skill) {
         List<String> result = new ArrayList<>();
         addIf(result, Math.abs(geometry.centerX(a) - geometry.centerX(b)) > 1 || Math.abs(geometry.centerY(a) - geometry.centerY(b)) > 1,
                 R.string.ai_change_position, null);
@@ -466,7 +708,8 @@ public final class LayoutChanges {
         addIf(result, a.drag != b.drag, R.string.touch_drag, context.getString(new int[]{R.string.touch_drag_none,
                 R.string.touch_drag_aim_right, R.string.touch_drag_aim_left, R.string.touch_drag_slide}[b.drag.ordinal()]));
         addIf(result, !a.label.equals(b.label), R.string.touch_label, b.label.isEmpty() ? context.getString(R.string.touch_nothing) : b.label);
-        addIf(result, newSkill || !Objects.equals(a.icon, b.icon), R.string.touch_icon, null);
+        addIf(result, skill != null || newPicture || !Objects.equals(a.icon, b.icon), R.string.touch_icon,
+                skill == null ? null : skill.english);
         addIf(result, a.color != b.color, R.string.touch_color, null);
         addIf(result, a.shape != b.shape, R.string.touch_shape, null);
         addIf(result, a.opacity != b.opacity, R.string.touch_opacity, percent(b.opacity));
@@ -510,7 +753,9 @@ public final class LayoutChanges {
             return add(plan, onIcons);
         }
         LayoutStore.restore(Objects.requireNonNull(layout), plan.after);
+        addPictures(plan, layout);
         store.save();
+        plan.after = LayoutStore.snapshot(layout);
         loadIcons(plan, layout, onIcons);
         String id = layout.id;
         return new Undo() {
@@ -548,6 +793,7 @@ public final class LayoutChanges {
         }
         TouchLayout created = plan.created;
         created.name = LayoutStore.uniqueName(game, created.name);
+        addPictures(plan, created);
         game.layouts.add(created);
         store.save();
         plan.after = LayoutStore.snapshot(created);
@@ -571,9 +817,58 @@ public final class LayoutChanges {
         };
     }
 
+    /** Puts the new icons into the user's collection. */
+    private void addPictures(Plan plan, TouchLayout layout) {
+        for (Map.Entry<String, Bitmap> entry : plan.pictures.entrySet()) {
+            TouchElement element = layout.find(entry.getKey());
+            try {
+                if (element != null) {
+                    element.icon = IconLibrary.get(context).addPicture(entry.getValue(), plan.pictureNames.get(entry.getKey()));
+                }
+            } catch (IOException e) {
+                LimeLog.warning("Unable to save an icon: " + e);
+            }
+        }
+    }
+
+    /** Shows the layout as it will be. The icons of skills appear when they are loaded. */
+    public View preview(Ui ui, Plan plan) {
+        TouchLayout layout = LayoutStore.parse(plan.created == null ? plan.after : LayoutStore.snapshot(plan.created));
+        boolean menuPage = !plan.described.isEmpty();
+        for (TouchElement element : plan.described) {
+            menuPage &= element.page == TouchElement.Page.menu;
+        }
+        Map<String, Bitmap> pictures = new HashMap<>();
+        LayoutPreview view = new LayoutPreview(ui, new ElementRenderer(ui.icons, pictures), layout,
+                (float) geometry.width / geometry.height, menuPage);
+        for (Map.Entry<String, Bitmap> entry : plan.pictures.entrySet()) {
+            showPicture(layout, entry.getKey(), entry.getValue(), pictures);
+        }
+        for (Map.Entry<String, SkillCatalog.Skill> entry : plan.skills.entrySet()) {
+            if (!plan.pictures.containsKey(entry.getKey())) {
+                SkillCatalog.get(context).loadIcon(entry.getValue(), bitmap -> {
+                    showPicture(layout, entry.getKey(), bitmap, pictures);
+                    view.invalidate();
+                });
+            }
+        }
+        return view;
+    }
+
+    private static void showPicture(TouchLayout layout, String elementId, @Nullable Bitmap bitmap, Map<String, Bitmap> pictures) {
+        TouchElement element = layout.find(elementId);
+        if (element != null && bitmap != null) {
+            element.icon = "new:" + elementId;
+            pictures.put(element.icon, bitmap);
+        }
+    }
+
     private void loadIcons(Plan plan, TouchLayout layout, Runnable onIcons) {
         SkillCatalog catalog = SkillCatalog.get(context);
         for (Map.Entry<String, SkillCatalog.Skill> entry : plan.skills.entrySet()) {
+            if (plan.pictures.containsKey(entry.getKey())) {
+                continue; // it was given another icon
+            }
             catalog.loadIcon(entry.getValue(), (Bitmap bitmap) -> {
                 TouchElement element = layout.find(entry.getKey());
                 if (bitmap == null || element == null) {
