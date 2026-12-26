@@ -27,6 +27,9 @@ public final class InputMixer {
         void wheel(int direction);
 
         void appAction(String code);
+
+        /** Shows the picture without the controls, or with them again. */
+        void peek(boolean active);
     }
 
     private final Sink sink;
@@ -104,7 +107,11 @@ public final class InputMixer {
                 if (down) sink.wheel(output.value);
                 break;
             case APP:
-                if (down) sink.appAction(output.code);
+                if (output.code.equals(Output.APP_PEEK)) {
+                    sink.peek(down);
+                } else if (down) {
+                    sink.appAction(output.code);
+                }
                 break;
             default:
                 break; // sent by commit()

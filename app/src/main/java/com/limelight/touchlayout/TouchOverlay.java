@@ -416,6 +416,14 @@ public final class TouchOverlay {
         public void appAction(String code) {
             root.post(() -> run(code)); // it may replace the controls, which are in use right now
         }
+
+        @Override
+        public void peek(boolean active) {
+            // Invisible views still receive touches, so whatever the other fingers do goes on
+            for (View control : controls.values()) {
+                control.setAlpha(active ? 0 : 1);
+            }
+        }
     }
 
     // Functions of the app

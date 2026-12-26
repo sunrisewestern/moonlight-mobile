@@ -331,6 +331,74 @@ public class TouchOverlayTest {
         assertTrue(host.isAtRest());
     }
 
+    /** Adds the button that hides the controls and returns its centre. */
+    private float[] addPeekButton() {
+        TouchElement peek = new TouchElement();
+        peek.setOutputs(Output.parse(Output.APP_PEEK));
+        new LayoutGeometry(WIDTH, HEIGHT).place(peek, 1200, 300);
+        layout.elements.add(peek);
+        overlay.hide();
+        overlay.show();
+        layOut();
+        host.buttonHistory.clear();
+        return centerOf(peek);
+    }
+
+    /** The number of controls that can be seen. All of them are expected to be the same. */
+    private int visibleControls() {
+        int visible = 0;
+        for (int i = 0; i < root.getChildCount(); i++) {
+            View view = root.getChildAt(i);
+            if (view.getContentDescription() != null && view.getAlpha() > 0) {
+                visible++;
+            }
+        }
+        return visible;
+    }
+
+    @Test
+    public void thePictureCanBeSeenWithoutControlsWhilePlaying() {
+        start("Path of Exile 2");
+        float[] peek = addPeekButton();
+        int count = layout.visible(false).size();
+        assertEquals(count, visibleControls());
+
+        fingers.down(0, 400, 700);
+        fingers.move(0, 700, 700);
+        fingers.down(1, peek[0], peek[1]);
+        assertEquals("not even the button itself", 0, visibleControls());
+        TestApp.runMainThread(2000);
+        assertEquals(0, visibleControls());
+        assertEquals("the character goes on moving", 32767, host.leftX, 400);
+        fingers.move(0, 100, 700);
+        assertEquals(-32767, host.leftX, 400);
+        press(2, "pad:b");
+        assertEquals("the buttons still work", ControllerPacket.B_FLAG, host.buttons);
+        TestApp.runMainThread(100);
+        fingers.up(2);
+        assertEquals(0, visibleControls());
+
+        fingers.up(1);
+        assertEquals(count, visibleControls());
+        assertEquals(-32767, host.leftX, 400);
+        fingers.up(0);
+        assertTrue(host.isAtRest());
+        assertEquals("[]", picture.toString());
+    }
+
+    @Test
+    public void controlsDoNotStayInvisible() {
+        start("Path of Exile 2");
+        float[] peek = addPeekButton();
+        int count = layout.visible(false).size();
+        fingers.down(0, peek[0], peek[1]);
+        assertEquals(0, visibleControls());
+        TestApp.show(root, 1920, 1080); // they are replaced while the finger is down
+        assertEquals(count, visibleControls());
+        fingers.up(0);
+        assertEquals(count, visibleControls());
+    }
+
     @Test
     public void theBackKeyClosesWhatIsOpen() {
         start("Path of Exile 2");

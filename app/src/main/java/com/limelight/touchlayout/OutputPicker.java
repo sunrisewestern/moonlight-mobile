@@ -193,6 +193,7 @@ final class OutputPicker extends LinearLayout {
             case Output.APP_GAME_MENU: return context.getString(R.string.touch_function_game_menu);
             case Output.APP_NEXT_LAYOUT: return context.getString(R.string.touch_function_next_layout);
             case Output.APP_HIDE: return context.getString(R.string.touch_function_hide);
+            case Output.APP_PEEK: return context.getString(R.string.touch_function_peek);
             case "mouse:left": return context.getString(R.string.touch_mouse_left);
             case "mouse:right": return context.getString(R.string.touch_mouse_right);
             case "mouse:middle": return context.getString(R.string.touch_mouse_middle);

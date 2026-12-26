@@ -54,6 +54,7 @@ public final class TouchEngine {
      */
     static final int AIM_LAST_MS = 250;
     private static final int TAP_MS = 250;
+    private static final Output PEEK = Output.parse(Output.APP_PEEK);
 
     private final InputMixer mixer;
     private final Clock clock;
@@ -281,6 +282,8 @@ public final class TouchEngine {
 
     private final class ButtonFinger extends Finger {
         private final List<Output> chord;
+        /** Whether the controls are hidden as long as the finger is down, whatever else the button does. */
+        private final boolean peeks;
         private final boolean appFunction;
         private final float startX, startY;
         private ChordPlayer player;
@@ -296,6 +299,7 @@ public final class TouchEngine {
         ButtonFinger(TouchElement element, float x, float y) {
             super(element);
             this.chord = element.chord();
+            this.peeks = chord.remove(PEEK);
             this.use = () -> {
                 player = play(element, chord);
                 state.waiting = false;
@@ -303,8 +307,11 @@ public final class TouchEngine {
             };
             this.startX = x;
             this.startY = y;
-            this.appFunction = !chord.isEmpty() && chord.get(chord.size() - 1).kind == Output.Kind.APP;
+            this.appFunction = chord.isEmpty() ? peeks : chord.get(chord.size() - 1).kind == Output.Kind.APP;
             listener.onPressed(element);
+            if (peeks) {
+                mixer.press(PEEK);
+            }
             if (appFunction || element.trigger == TouchElement.Trigger.release) {
                 state.pressed = true;
                 state.waiting = !appFunction;
@@ -411,10 +418,13 @@ public final class TouchEngine {
         @Override
         void lift(float x, float y, boolean cancelled) {
             clock.cancel(use);
+            if (peeks) {
+                mixer.release(PEEK);
+            }
             boolean waited = element.trigger == TouchElement.Trigger.release || element.trigger == TouchElement.Trigger.aim;
             if (appFunction) {
                 // Works like any other button on the phone: moving away cancels it
-                if (!cancelled && geometry.contains(element, x, y, 2 * SLOP * geometry.unit)) {
+                if (!cancelled && !chord.isEmpty() && geometry.contains(element, x, y, 2 * SLOP * geometry.unit)) {
                     player = play(element, chord);
                 }
             } else if (!cancelled && waited && player == null) {

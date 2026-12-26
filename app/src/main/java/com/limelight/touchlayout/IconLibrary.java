@@ -200,6 +200,7 @@ public final class IconLibrary {
             case Output.APP_GAME_MENU: return GLYPH_PREFIX + "menu";
             case Output.APP_NEXT_LAYOUT: return GLYPH_PREFIX + "swap-horizontal-bold";
             case Output.APP_HIDE: return GLYPH_PREFIX + "eye-off";
+            case Output.APP_PEEK: return GLYPH_PREFIX + "eye";
             case "mouse:left": return GLYPH_PREFIX + "mouse-left-click";
             case "mouse:right": return GLYPH_PREFIX + "mouse-right-click";
             case "wheel:up": return GLYPH_PREFIX + "mouse-move-up";

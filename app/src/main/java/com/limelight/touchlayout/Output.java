@@ -23,7 +23,10 @@ public final class Output {
     public static final String APP_KEYBOARD = "app:keyboard";
     public static final String APP_GAME_MENU = "app:game_menu";
     public static final String APP_NEXT_LAYOUT = "app:next_layout";
+    /** Hides the other buttons until the next tap. */
     public static final String APP_HIDE = "app:hide";
+    /** Makes all controls invisible as long as the finger is down. They go on working. */
+    public static final String APP_PEEK = "app:peek";
 
     private static final Map<String, Output> ALL = new LinkedHashMap<>();
 
@@ -165,6 +168,7 @@ public final class Output {
         add(APP_GAME_MENU, Kind.APP, "", 0);
         add(APP_NEXT_LAYOUT, Kind.APP, "", 0);
         add(APP_HIDE, Kind.APP, "", 0);
+        add(APP_PEEK, Kind.APP, "", 0);
     }
 
     /** Returns the output for a code, or null if this version does not know it. */
