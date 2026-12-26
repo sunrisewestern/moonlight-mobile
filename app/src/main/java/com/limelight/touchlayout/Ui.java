@@ -281,6 +281,12 @@ public final class Ui {
     /** A labelled value with a slider and buttons for small steps. */
     View slider(int label, float min, float max, float step, float value, Format format,
                 OnValue<Float> onChange, Runnable onDone) {
+        return slider(label, min, max, step, value, format, onChange, onDone, null);
+    }
+
+    /** @param peek shows what is below the panel while the value changes, or null */
+    View slider(int label, float min, float max, float step, float value, Format format,
+                OnValue<Float> onChange, Runnable onDone, Peek peek) {
         LinearLayout column = column();
         LinearLayout header = row();
         addToRow(header, label(label), 1);
@@ -297,20 +303,34 @@ public final class Ui {
         bar.setPadding(dp(12), dp(8), dp(12), dp(8));
         bar.setContentDescription(context.getString(label));
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            private boolean dragging;
+
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 float changed = min + progress * step;
                 number.setText(format.format(changed));
                 onChange.accept(changed);
+                if (peek != null && !dragging) { // one of the buttons or keys
+                    peek.start(column);
+                    peek.endSoon();
+                }
             }
 
             @Override
             public void onStartTrackingTouch(SeekBar seekBar) {
+                dragging = true;
+                if (peek != null) {
+                    peek.start(column);
+                }
             }
 
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {
+                dragging = false;
                 onDone.run();
+                if (peek != null) {
+                    peek.endSoon();
+                }
             }
         });
         LinearLayout controls = row();

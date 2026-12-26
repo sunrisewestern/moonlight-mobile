@@ -522,8 +522,10 @@ public final class TouchOverlay {
             }
 
             @Override
-            public void onChanged() {
-                update();
+            public void onOpacity() {
+                for (View control : controls.values()) {
+                    control.invalidate();
+                }
             }
 
             @Override
@@ -534,7 +536,11 @@ public final class TouchOverlay {
         }));
     }
 
-    private void openAssistant() {
+    public void openAssistant() {
+        if (front instanceof LayoutEditorView) {
+            ((LayoutEditorView) front).openAssistant();
+            return;
+        }
         TouchLayout before = layout;
         AssistantDialog.show(context, layout, new AssistantDialog.Host() {
             @Override

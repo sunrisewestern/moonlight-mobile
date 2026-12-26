@@ -24,8 +24,8 @@ final class QuickPanel extends FrameLayout {
         /** One of the app functions that buttons can have as well. */
         void onAction(String code);
 
-        /** The current layout looks different now. */
-        void onChanged();
+        /** The controls are more or less opaque now. */
+        void onOpacity();
 
         void onClose();
     }
@@ -71,11 +71,13 @@ final class QuickPanel extends FrameLayout {
         ui.add(content, change, 16);
         ui.add(content, ui.choice(R.string.touch_page, new int[]{R.string.touch_page_combat, R.string.touch_page_menu},
                 menuPage ? 1 : 0, index -> listener.onMenuPage(index == 1)), 14);
-        ui.add(content, ui.slider(R.string.touch_opacity_all, 0.05f, 1, 0.05f, current.opacity,
+        Peek peek = new Peek(ui, this, () -> {
+        });
+        peek.add(content, ui.slider(R.string.touch_opacity_all, 0.05f, 1, 0.05f, current.opacity,
                 value -> String.format(Locale.ROOT, "%.0f%%", value * 100), value -> {
                     current.opacity = value;
-                    listener.onChanged();
-                }, store::save), 12);
+                    listener.onOpacity();
+                }, store::save, peek), 12);
         FlowLayout actions = ui.flow();
         actions.addView(ui.button(R.string.touch_function_keyboard, false, () -> listener.onAction(Output.APP_KEYBOARD)));
         actions.addView(ui.button(R.string.touch_function_hide, false, () -> listener.onAction(Output.APP_HIDE)));

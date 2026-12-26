@@ -8,6 +8,7 @@ import android.app.Activity;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 import org.robolectric.Robolectric;
@@ -70,6 +71,20 @@ final class TestApp {
             }
         }
         return null;
+    }
+
+    /** The slider with this description, or null. */
+    static SeekBar findSlider(View view, String description) {
+        if (view instanceof SeekBar && description.contentEquals(String.valueOf(view.getContentDescription()))) {
+            return (SeekBar) view;
+        }
+        SeekBar found = null;
+        if (view instanceof ViewGroup) {
+            for (int i = 0; found == null && i < ((ViewGroup) view).getChildCount(); i++) {
+                found = findSlider(((ViewGroup) view).getChildAt(i), description);
+            }
+        }
+        return found;
     }
 
     /** The first view of this kind, or null. */

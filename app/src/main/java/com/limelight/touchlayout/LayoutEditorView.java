@@ -72,6 +72,8 @@ final class LayoutEditorView extends FrameLayout {
     private ImageView undoButton, redoButton, severalButton;
     private View panel;
     private ScrollView panelScroll;
+    /** Shows the controls as they will look in the game while a slider for the opacity is in use. */
+    private Peek peek;
     /** The controls that the panel is about. */
     private List<String> panelSubject;
     private boolean panelOnRight = true;
@@ -233,7 +235,7 @@ final class LayoutEditorView extends FrameLayout {
         return scroll;
     }
 
-    private void openAssistant() {
+    void openAssistant() {
         AssistantDialog.show(getContext(), layout, new AssistantDialog.Host() {
             @Override
             public boolean canCapture() {
@@ -325,6 +327,16 @@ final class LayoutEditorView extends FrameLayout {
         }
     }
 
+    private boolean isPeeking() {
+        return peek != null && peek.isActive();
+    }
+
+    private void endPeek() {
+        if (peek != null) {
+            peek.end();
+        }
+    }
+
     // Side panel
 
     private void showPanel() {
@@ -335,6 +347,7 @@ final class LayoutEditorView extends FrameLayout {
         // It is built again after most changes and must not jump to the top then
         int scrollY = panel != null && subject.equals(panelSubject) ? panelScroll.getScrollY() : 0;
         panelSubject = subject;
+        endPeek();
         if (panel != null) {
             removeView(panel);
             panel = null;
@@ -347,6 +360,10 @@ final class LayoutEditorView extends FrameLayout {
         LinearLayout column = ui.column();
         column.setBackground(ui.shape(Ui.PANEL, 16));
         column.setClickable(true);
+        peek = new Peek(ui, column, () -> {
+            toolbar.setVisibility(isPeeking() ? INVISIBLE : VISIBLE);
+            board.invalidate();
+        });
         LinearLayout header = ui.row();
         header.setPadding(ui.dp(14), ui.dp(10), ui.dp(10), ui.dp(8));
         LinearLayout content = ui.column();
@@ -624,10 +641,10 @@ final class LayoutEditorView extends FrameLayout {
             changed();
             ui.showIcon(preview, IconLibrary.iconOf(e), color);
         }), 14);
-        ui.add(content, ui.slider(R.string.touch_opacity, 0, 1, 0.05f, e.opacity, LayoutEditorView::percent, value -> {
+        peek.add(content, ui.slider(R.string.touch_opacity, 0, 1, 0.05f, e.opacity, LayoutEditorView::percent, value -> {
             e.opacity = value;
             board.invalidate();
-        }, this::changed), 12);
+        }, this::changed, peek), 12);
     }
 
     /** Whether width and height are always the same. */
@@ -723,12 +740,12 @@ final class LayoutEditorView extends FrameLayout {
             }
             changed();
         }), 14);
-        ui.add(content, ui.slider(R.string.touch_opacity, 0, 1, 0.05f, first.opacity, LayoutEditorView::percent, value -> {
+        peek.add(content, ui.slider(R.string.touch_opacity, 0, 1, 0.05f, first.opacity, LayoutEditorView::percent, value -> {
             for (TouchElement e : group) {
                 e.opacity = value;
             }
             board.invalidate();
-        }, this::changed), 12);
+        }, this::changed, peek), 12);
         List<TouchElement> buttons = new ArrayList<>();
         for (TouchElement e : group) {
             if (!e.isStick()) {
@@ -774,10 +791,10 @@ final class LayoutEditorView extends FrameLayout {
                     }
                 })), 0);
         ui.add(content, name, 0);
-        ui.add(content, ui.slider(R.string.touch_opacity_all, 0.05f, 1, 0.05f, layout.opacity, LayoutEditorView::percent, value -> {
+        peek.add(content, ui.slider(R.string.touch_opacity_all, 0.05f, 1, 0.05f, layout.opacity, LayoutEditorView::percent, value -> {
             layout.opacity = value;
             board.invalidate();
-        }, this::changed), 14);
+        }, this::changed, peek), 14);
         ui.add(content, ui.toggle(R.string.touch_show_labels, 0, layout.showLabels, value -> {
             layout.showLabels = value;
             changed();
@@ -1074,19 +1091,25 @@ final class LayoutEditorView extends FrameLayout {
 
         @Override
         protected void onDraw(Canvas canvas) {
-            canvas.drawColor(0x66000000);
+            boolean peeking = isPeeking();
+            if (!peeking) {
+                canvas.drawColor(0x66000000);
+            }
             List<TouchElement> elements = layout.visible(menuPage);
             for (int pass = 0; pass < 2; pass++) {
                 for (TouchElement e : elements) {
                     if (e.isStick() == (pass == 0)) {
                         // Nearly invisible controls still have to be found here
-                        float alpha = Math.max(0.35f, layout.opacity * e.opacity);
-                        if (e.isStick() && e.floating) {
+                        float alpha = Math.max(peeking ? 0 : 0.35f, layout.opacity * e.opacity);
+                        if (e.isStick() && e.floating && !peeking) {
                             drawArea(canvas, e);
                         }
                         renderer.draw(canvas, layout, e, geometry, null, alpha);
                     }
                 }
+            }
+            if (peeking) {
+                return;
             }
             for (TouchElement e : selection) {
                 drawSelection(canvas, e);
@@ -1193,6 +1216,7 @@ final class LayoutEditorView extends FrameLayout {
         }
 
         private void down(float x, float y) {
+            endPeek();
             downX = x;
             downY = y;
             mode = Mode.TAP;

@@ -96,6 +96,11 @@ public class SeekBarPreference extends Preference
                 LinearLayout.LayoutParams.WRAP_CONTENT);
         layout.addView(valueText, params);
 
+        OpacityPreview preview = OpacityPreview.of(context, getKey());
+        if (preview != null) {
+            layout.addView(preview);
+        }
+
         seekBar = new SeekBar(context);
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
@@ -113,6 +118,9 @@ public class SeekBarPreference extends Preference
                 }
 
                 valueText.setText(format(roundedValue));
+                if (preview != null) {
+                    preview.setPercent(roundedValue);
+                }
             }
 
             @Override
