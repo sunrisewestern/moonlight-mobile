@@ -68,6 +68,8 @@
     <string name="details_permission_view">觀看串流</string>
     <string name="details_permission_launch">啟動應用程式</string>
     <string name="details_none">無</string>
+    <string name="details_yes">是</string>
+    <string name="details_no">否</string>
     <string name="details_hdr">支援 HDR</string>
     <string name="title_settings_screen">設定</string>
     <string name="service_discovery">在網路中尋找電腦</string>

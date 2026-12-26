@@ -33,6 +33,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowDisplayManager;
+import org.robolectric.shadows.ShadowToast;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -47,6 +48,7 @@ public class GamepadModeTest {
     private static final NvApp INPUT = new NvApp("Remote Input", NvApp.REMOTE_INPUT_UUID, 7, false);
     private static final NvApp POE = new NvApp("Path of Exile 2", "6D1B2E0C-0000-4000-8000-000000000002", 2, false);
     private static final int VIEW_AND_LIST = 0x03000000;
+    private static final int ALL_ACTIONS = 0x07000000;
     private static final int ALL_INPUTS = 0x00001F00;
 
     private Activity activity;
@@ -68,22 +70,45 @@ public class GamepadModeTest {
     }
 
     private Intent start(int permission, NvApp... apps) {
-        GamepadMode.start(activity, computer, binder, permission, Arrays.asList(apps));
+        return start(permission, null, apps);
+    }
+
+    private Intent start(int permission, String running, NvApp... apps) {
+        ShadowDialog.reset();
+        ComputerDetails host = new ComputerDetails();
+        host.permission = permission;
+        host.runningGameUUID = running;
+        GamepadMode.start(activity, computer, binder, host, Arrays.asList(apps));
         return shadowOf(activity).getNextStartedActivity();
     }
 
-    private void assertExplained(int message) {
+    /** The dialog that is shown instead of the gamepad. */
+    private static AlertDialog dialog() {
         AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
         assertTrue(dialog.isShowing());
-        assertEquals(activity.getString(message), ((TextView) dialog.findViewById(android.R.id.message)).getText().toString());
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        return dialog;
+    }
+
+    private static String message() {
+        return ((TextView) dialog().findViewById(android.R.id.message)).getText().toString();
+    }
+
+    private static void press(int button) {
+        dialog().getButton(button).performClick();
         shadowOf(Looper.getMainLooper()).idle();
-        assertEquals("https://192.168.1.2:47990", shadowOf(activity).getNextStartedActivity().getDataString());
+    }
+
+    private String forbidden(int... names) {
+        List<String> texts = new ArrayList<>();
+        for (int name : names) {
+            texts.add("• " + activity.getString(name));
+        }
+        return activity.getString(R.string.gamepad_mode_forbidden, String.join("\n", texts));
     }
 
     @Test
     public void onlyTheInputIsStarted() {
-        Intent intent = start(VIEW_AND_LIST | ALL_INPUTS, POE, INPUT);
+        Intent intent = start(ALL_ACTIONS | ALL_INPUTS, POE, INPUT);
         assertEquals(Game.class.getName(), intent.getComponent().getClassName());
         assertEquals(NvApp.REMOTE_INPUT_UUID, intent.getStringExtra(Game.EXTRA_APP_UUID));
         assertEquals(7, intent.getIntExtra(Game.EXTRA_APP_ID, 0));
@@ -92,21 +117,98 @@ public class GamepadModeTest {
         assertNull(ShadowDialog.getLatestDialog());
     }
 
+    /** This fork of Apollo has its own UUIDs. */
+    @Test
+    public void vibepolloWorksToo() {
+        NvApp input = new NvApp("\u200B\u200C   Remote Input", NvApp.VIBEPOLLO_REMOTE_INPUT_UUID, 2147483516, false);
+        NvApp monitor = new NvApp("Remote Monitor", "9a1c5a25-58fe-40e0-b9aa-7d3f00000005", 2147483515, false);
+        Intent intent = start(ALL_ACTIONS | ALL_INPUTS, POE, monitor, input);
+        assertEquals(Game.class.getName(), intent.getComponent().getClassName());
+        assertEquals(NvApp.VIBEPOLLO_REMOTE_INPUT_UUID, intent.getStringExtra(Game.EXTRA_APP_UUID));
+        assertEquals(2147483516, intent.getIntExtra(Game.EXTRA_APP_ID, 0));
+        assertTrue(NvApp.isRemoteInput(intent.getStringExtra(Game.EXTRA_APP_UUID)));
+        assertFalse(NvApp.isRemoteInput(monitor.getAppUUID()));
+        assertFalse(NvApp.isRemoteInput(null));
+    }
+
     @Test
     public void otherHostsDoNotTellThePermissions() {
         assertEquals(Game.class.getName(), start(-1, INPUT).getComponent().getClassName());
     }
 
     @Test
-    public void theUserLearnsWhatIsMissing() {
-        assertNull(start(VIEW_AND_LIST | ALL_INPUTS, POE));
-        assertExplained(R.string.gamepad_mode_missing);
+    public void theUserLearnsWhichSettingIsMissing() {
+        assertNull(start(ALL_ACTIONS | ALL_INPUTS, POE));
+        assertEquals(activity.getString(R.string.gamepad_mode_missing), message());
+        press(AlertDialog.BUTTON_NEUTRAL);
+        assertEquals("https://192.168.1.2:47990", shadowOf(activity).getNextStartedActivity().getDataString());
+    }
+
+    /** What Apollo allows every device but the first one that was paired. */
+    @Test
+    public void everythingThatIsMissingIsListedAtOnce() {
+        assertNull(start(VIEW_AND_LIST, POE));
+        String permissions = forbidden(R.string.gamepad_mode_permission_launch, R.string.gamepad_mode_permission_gamepad,
+                R.string.gamepad_mode_permission_mouse, R.string.gamepad_mode_permission_keyboard);
+        assertEquals("1. " + activity.getString(R.string.gamepad_mode_missing) + "\n\n2. " + permissions, message());
+
+        assertNull(start(VIEW_AND_LIST, POE, INPUT));
+        assertEquals("the setting is done", permissions, message());
     }
 
     @Test
-    public void theUserLearnsThatInputIsNotAllowed() {
-        assertNull(start(VIEW_AND_LIST, POE, INPUT));
-        assertExplained(R.string.gamepad_mode_forbidden);
+    public void withoutAListNobodyKnowsTheSetting() {
+        assertNull(start(ALL_INPUTS, new NvApp("Permission Denied", "", 114514, false)));
+        assertEquals(forbidden(R.string.gamepad_mode_permission_list, R.string.gamepad_mode_permission_launch), message());
+    }
+
+    @Test
+    public void otherHostsDoNotHaveThisMode() {
+        assertNull(start(-1, POE));
+        assertEquals(activity.getString(R.string.gamepad_mode_other_host), message());
+    }
+
+    @Test
+    public void aDeviceThatMayOnlyWatchCanJoinARunningGame() {
+        assertNull(start(VIEW_AND_LIST | ALL_INPUTS, POE, INPUT));
+        assertEquals(forbidden(R.string.gamepad_mode_permission_launch), message());
+        assertEquals(Game.class.getName(),
+                start(VIEW_AND_LIST | ALL_INPUTS, POE.getAppUUID(), POE, INPUT).getComponent().getClassName());
+        assertNull(ShadowDialog.getLatestDialog());
+    }
+
+    @Test
+    public void aGamepadWithoutATouchpadIsPossible() {
+        assertNull(start(ALL_ACTIONS | ComputerDetails.PERMISSION_GAMEPAD, POE, INPUT));
+        assertEquals(forbidden(R.string.gamepad_mode_permission_mouse, R.string.gamepad_mode_permission_keyboard), message());
+        press(AlertDialog.BUTTON_POSITIVE);
+        Intent intent = shadowOf(activity).getNextStartedActivity();
+        assertEquals(NvApp.REMOTE_INPUT_UUID, intent.getStringExtra(Game.EXTRA_APP_UUID));
+        assertTrue(intent.getBooleanExtra(Game.EXTRA_SHOW_CONTROLS, false));
+    }
+
+    @Test
+    public void theHostIsAskedAgain() {
+        assertNull(start(VIEW_AND_LIST, POE));
+        computer.state = ComputerDetails.State.OFFLINE;
+        press(AlertDialog.BUTTON_POSITIVE);
+        assertEquals(activity.getString(R.string.pair_pc_offline), ShadowToast.getTextOfLatestToast());
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN")
+    public void theDetailsShowTheRealPermissions() {
+        computer.permission = VIEW_AND_LIST;
+        String details = Messages.describe(activity, computer);
+        assertTrue(details, details.contains("手柄输入: 否"));
+        assertTrue(details, details.contains("查看应用列表: 是"));
+        assertTrue(details, details.contains("观看串流: 是"));
+        assertTrue(details, details.contains("启动应用: 否"));
+        computer.permission = ComputerDetails.PERMISSION_LAUNCH;
+        details = Messages.describe(activity, computer);
+        assertTrue(details, details.contains("查看应用列表: 否"));
+        assertTrue("included in launching", details.contains("观看串流: 是"));
+        assertTrue(details, details.contains("启动应用: 是"));
     }
 
     @Test
@@ -136,6 +238,31 @@ public class GamepadModeTest {
         }
         shadowOf(Looper.getMainLooper()).idle();
         assertEquals("[Path of Exile 2]", games.toString());
+        watcher.stop();
+    }
+
+    /** Vibepollo does not tell other devices the UUID of the game, but lists the game twice. */
+    @Test
+    public void theRunningGameIsFoundInTheListOfVibepollo() throws Exception {
+        NvApp input = new NvApp("\u200C\u200C   Remote Input", NvApp.VIBEPOLLO_REMOTE_INPUT_UUID, 2147483516, false);
+        NvApp desktop = new NvApp("\u200B\u200CDesktop", "6F78D420-F0D7-F005-608F-CA5E81764410", 3, false);
+        NvApp poe = new NvApp("\u200C\u200BPath of Exile 2", POE.getAppUUID(), 2, false);
+        NvHTTP http = mock(NvHTTP.class);
+        when(http.getServerInfo(true)).thenReturn("info");
+        when(http.getCurrentGameUUID("info")).thenReturn("");
+        List<NvApp> games = new ArrayList<>();
+        RunningGameWatcher watcher = new RunningGameWatcher(http, games::add);
+
+        when(http.getAppList()).thenReturn(new LinkedList<>(Arrays.asList(desktop, poe, input)));
+        watcher.check();
+        for (String running : new String[] {"Path of Exile 2", "Path of Exile 2", "Desktop", "Deleted"}) {
+            NvApp copy = new NvApp("\u200B\u200B     " + running, NvApp.VIBEPOLLO_RUNNING_GAME_UUID, 1073741826, false);
+            when(http.getAppList()).thenReturn(new LinkedList<>(Arrays.asList(copy, desktop, poe, input)));
+            watcher.check();
+        }
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("with the UUID that the layout belongs to", Arrays.asList(poe, desktop), games);
+        assertEquals("Path of Exile 2", games.get(0).getPlainName());
         watcher.stop();
     }
 

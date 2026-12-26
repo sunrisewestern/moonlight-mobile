@@ -6,7 +6,14 @@
     <string name="gamepad_mode_buttons">For the mouse, tap the cog and choose the page “Menu”</string>
     <string name="gamepad_mode_touchpad">Drag to move the mouse\nTap to click\nTwo fingers: tap for a right click, drag to scroll</string>
     <string name="gamepad_mode_missing_title">The PC is not ready for this</string>
-    <string name="gamepad_mode_missing">This needs Apollo on the PC, with “Enable Input Only Mode” turned on. You find it in Apollo under Configuration → Input. Save and apply the change, then try again. Sunshine does not have this mode.</string>
-    <string name="gamepad_mode_forbidden_title">Gamepad input is not allowed</string>
-    <string name="gamepad_mode_forbidden">Apollo does not accept gamepad input from this phone. Open the PIN page of Apollo, edit this phone there and allow Controller Input, Mouse Input and Keyboard Input. Then try again.</string>
+    <string name="gamepad_mode_other_host">The PC did not answer as Apollo. This needs Apollo, and Sunshine does not have such a mode. If the PC has both, quit Sunshine, start Apollo and pair this phone with it.</string>
+    <string name="gamepad_mode_missing">Turn on “Enable Input Only Mode”: you find it in the web page of Apollo under Configuration → Input. Save it, then tap “Restart Apollo” under Troubleshooting. Apollo only reads this setting when it starts. Restarting it also closes the running game.</string>
+    <string name="gamepad_mode_forbidden_title">The touchpad or keyboard will not work</string>
+    <string name="gamepad_mode_forbidden">Give this phone more permissions: open the PIN page of Apollo, edit this phone, allow the following and save.\n%s</string>
+    <!-- As in the web page of Apollo -->
+    <string name="gamepad_mode_permission_list">List Apps</string>
+    <string name="gamepad_mode_permission_launch">Launch Apps</string>
+    <string name="gamepad_mode_permission_gamepad">Controller Input</string>
+    <string name="gamepad_mode_permission_mouse">Mouse Input</string>
+    <string name="gamepad_mode_permission_keyboard">Keyboard Input</string>
 </resources>

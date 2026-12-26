@@ -368,7 +368,7 @@ public class Game extends LocalizedActivity implements SurfaceHolder.Callback,
         prefConfig = PreferenceConfiguration.readPreferences(this);
         tombstonePrefs = Game.this.getSharedPreferences("DecoderTombstone", 0);
 
-        isInputOnly = NvApp.REMOTE_INPUT_UUID.equals(getIntent().getStringExtra(EXTRA_APP_UUID));
+        isInputOnly = NvApp.isRemoteInput(getIntent().getStringExtra(EXTRA_APP_UUID));
         if (isInputOnly) {
             prepareInputOnly();
         }
@@ -971,14 +971,14 @@ public class Game extends LocalizedActivity implements SurfaceHolder.Callback,
     /** The host is running this game for another device. */
     public void onGameRunning(NvApp game) {
         watchedGame = game;
-        backdrop.setGame(game.getAppName());
+        backdrop.setGame(game.getPlainName());
         useLayoutOfWatchedGame();
     }
 
     private void useLayoutOfWatchedGame() {
         if (touchOverlay != null && watchedGame != null) {
             touchOverlay.setApp(TouchLibrary.appKey(getIntent().getStringExtra(EXTRA_PC_UUID),
-                    watchedGame.getAppUUID(), watchedGame.getAppId()), watchedGame.getAppName());
+                    watchedGame.getAppUUID(), watchedGame.getAppId()), watchedGame.getPlainName());
         }
     }
 

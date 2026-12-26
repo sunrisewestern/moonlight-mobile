@@ -8,8 +8,14 @@ import java.util.Objects;
 
 
 public class ComputerDetails {
-    /** The bit of {@link #permission} for sending the input of a gamepad. */
+    /** Some bits of {@link #permission}. All of them are listed in {@link #toString()}. */
     public static final int PERMISSION_GAMEPAD = 0x00000100;
+    public static final int PERMISSION_MOUSE = 0x00000800;
+    public static final int PERMISSION_KEYBOARD = 0x00001000;
+    public static final int PERMISSION_LIST = 0x01000000;
+    public static final int PERMISSION_VIEW = 0x02000000;
+    /** Includes viewing. */
+    public static final int PERMISSION_LAUNCH = 0x04000000;
 
     public enum State {
         ONLINE, OFFLINE, UNKNOWN

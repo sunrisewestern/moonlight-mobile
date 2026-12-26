@@ -3,7 +3,12 @@ package com.limelight.nvstream.http;
 import com.limelight.LimeLog;
 
 public class NvApp {
+    /** Only accepts input for the game that is running. Apollo lists it if its input only mode is on. */
     public static final String REMOTE_INPUT_UUID = "8CB5C136-DA67-4F99-B4A1-F9CD35005CF4";
+    /** The same of Vibepollo, a fork of Apollo. It is always in the list and does not depend on that mode. */
+    public static final String VIBEPOLLO_REMOTE_INPUT_UUID = "9a1c5a25-58fe-40e0-b9aa-7d3f00000006";
+    /** Vibepollo lists the game that another device has started a second time, with this UUID. */
+    public static final String VIBEPOLLO_RUNNING_GAME_UUID = "9a1c5a25-58fe-40e0-b9aa-7d3f00000007";
     private String appName = "";
     private String appUUID = "";
     private int appId;
@@ -86,7 +91,21 @@ public class NvApp {
     
     /** Whether this is not a game, but only accepts input for the one that another device shows. */
     public boolean isRemoteInput() {
-        return REMOTE_INPUT_UUID.equals(appUUID);
+        return isRemoteInput(appUUID);
+    }
+
+    public static boolean isRemoteInput(String appUUID) {
+        return REMOTE_INPUT_UUID.equalsIgnoreCase(appUUID) || VIBEPOLLO_REMOTE_INPUT_UUID.equalsIgnoreCase(appUUID);
+    }
+
+    /** Whether this only stands for the running game, which is in the list with its own UUID as well. */
+    public boolean isRunningGame() {
+        return VIBEPOLLO_RUNNING_GAME_UUID.equalsIgnoreCase(appUUID);
+    }
+
+    /** The name without the spaces and invisible characters that some hosts add to sort their list. */
+    public String getPlainName() {
+        return appName.replaceAll("^[\\s\u200B\u200C]+", "");
     }
 
     public boolean isInitialized() {

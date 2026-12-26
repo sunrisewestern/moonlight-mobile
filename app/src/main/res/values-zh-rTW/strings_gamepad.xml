@@ -6,7 +6,14 @@
     <string name="gamepad_mode_buttons">要用滑鼠，點齒輪切到「選單」頁</string>
     <string name="gamepad_mode_touchpad">滑動移動滑鼠，點一下是左鍵\n雙指點一下是右鍵，雙指滑動是滾輪</string>
     <string name="gamepad_mode_missing_title">電腦還沒有準備好</string>
-    <string name="gamepad_mode_missing">這個功能需要電腦使用 Apollo，並開啟「Enable Input Only Mode」。它在 Apollo 的「組態 → Input」裡，儲存並套用後再試。Sunshine 沒有這個模式。</string>
-    <string name="gamepad_mode_forbidden_title">電腦不接受手把操作</string>
-    <string name="gamepad_mode_forbidden">Apollo 不接受這台手機的手把操作。請開啟 Apollo 的「Pin 碼」頁面，編輯這台手機，允許 Controller Input、Mouse Input 和 Keyboard Input，然後再試。</string>
+    <string name="gamepad_mode_other_host">電腦上回應的不是 Apollo。這個功能需要 Apollo，Sunshine 沒有這個模式。如果兩個都裝了，請結束 Sunshine，啟動 Apollo，再用這台手機配對。</string>
+    <string name="gamepad_mode_missing">開啟「Enable Input Only Mode」：它在 Apollo 網頁的「組態 → Input」裡。儲存後，到「疑難排解」重新啟動 Apollo。Apollo 只在啟動時讀取這個設定，重新啟動也會關閉正在執行的遊戲。</string>
+    <string name="gamepad_mode_forbidden_title">觸控板或鍵盤將無法使用</string>
+    <string name="gamepad_mode_forbidden">給這台手機更多權限：開啟 Apollo 的「Pin 碼」頁面，編輯這台手機，允許以下各項並儲存。\n%s</string>
+    <!-- As in the web page of Apollo -->
+    <string name="gamepad_mode_permission_list">列出應用程式（List Apps）</string>
+    <string name="gamepad_mode_permission_launch">啟動應用程式（Launch Apps）</string>
+    <string name="gamepad_mode_permission_gamepad">手把輸入（Controller Input）</string>
+    <string name="gamepad_mode_permission_mouse">滑鼠輸入（Mouse Input）</string>
+    <string name="gamepad_mode_permission_keyboard">鍵盤輸入（Keyboard Input）</string>
 </resources>

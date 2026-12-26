@@ -80,7 +80,7 @@ public final class Messages {
                 .add(R.string.details_name, app.getAppName())
                 .add("UUID", app.getAppUUID())
                 .add("ID", app.getAppId())
-                .add(R.string.details_hdr, context.getString(app.isHdrSupported() ? R.string.yes
+                .add(R.string.details_hdr, context.getString(app.isHdrSupported() ? R.string.details_yes
                         : R.string.details_state_unknown))
                 .toString();
     }
@@ -115,10 +115,10 @@ public final class Messages {
                     .add(R.string.details_permission_mouse, (permission & 0x00000800) != 0)
                     .add(R.string.details_permission_keyboard, (permission & 0x00001000) != 0)
                     .add(R.string.details_permission_command, (permission & 0x00100000) != 0)
-                    .add(R.string.details_permission_list, (permission & 0x01000000) != 0)
-                    .add(R.string.details_permission_view, (permission & (0x02000000 | 0x01000000)) != 0)
-                    .add(R.string.details_permission_launch,
-                            (permission & (0x04000000 | 0x02000000 | 0x01000000)) != 0);
+                    .add(R.string.details_permission_list, (permission & ComputerDetails.PERMISSION_LIST) != 0)
+                    .add(R.string.details_permission_view,
+                            (permission & (ComputerDetails.PERMISSION_VIEW | ComputerDetails.PERMISSION_LAUNCH)) != 0)
+                    .add(R.string.details_permission_launch, (permission & ComputerDetails.PERMISSION_LAUNCH) != 0);
         }
         return details.toString();
     }
@@ -136,7 +136,7 @@ public final class Messages {
         }
 
         Details add(int name, boolean value) {
-            return add(context.getString(name), context.getString(value ? R.string.yes : R.string.no));
+            return add(context.getString(name), context.getString(value ? R.string.details_yes : R.string.details_no));
         }
 
         Details add(String name, Object value) {

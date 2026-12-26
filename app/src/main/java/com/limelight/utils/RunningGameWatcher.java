@@ -10,6 +10,7 @@ import com.limelight.nvstream.http.NvHTTP;
 import org.xmlpull.v1.XmlPullParserException;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -47,26 +48,51 @@ public final class RunningGameWatcher {
     void check() {
         try {
             String running = http.getCurrentGameUUID(http.getServerInfo(true));
-            if (running == null || running.isEmpty() || running.equals(lastGame)) {
+            if (running != null && !running.isEmpty() && running.equals(lastGame)) {
                 return;
             }
-            for (NvApp app : http.getAppList()) {
-                if (running.equals(app.getAppUUID())) {
-                    lastGame = running;
-                    if (!app.isRemoteInput()) { // it counts as running if there is no game
-                        mainThread.post(() -> {
-                            if (!stopped) {
-                                listener.onGame(app);
-                            }
-                        });
+            NvApp game = findGame(http.getAppList(), running);
+            if (game == null || game.getAppUUID().equals(lastGame)) {
+                return;
+            }
+            lastGame = game.getAppUUID();
+            if (!game.isRemoteInput()) { // it counts as running if there is no game
+                mainThread.post(() -> {
+                    if (!stopped) {
+                        listener.onGame(game);
                     }
-                    return;
-                }
+                });
             }
         } catch (IOException | XmlPullParserException e) {
             if (!stopped) {
                 LimeLog.warning("Unable to find out which game is running: " + e);
             }
         }
+    }
+
+    private static NvApp findGame(List<NvApp> apps, String running) {
+        if (running == null || running.isEmpty()) {
+            return findCopiedGame(apps);
+        }
+        for (NvApp app : apps) {
+            if (running.equals(app.getAppUUID())) {
+                return app;
+            }
+        }
+        return null;
+    }
+
+    /** Vibepollo only tells the device that started the game about it. The others get a copy of it in their list. */
+    private static NvApp findCopiedGame(List<NvApp> apps) {
+        for (NvApp copy : apps) {
+            if (copy.isRunningGame()) {
+                for (NvApp app : apps) {
+                    if (app != copy && app.getPlainName().equals(copy.getPlainName())) {
+                        return app;
+                    }
+                }
+            }
+        }
+        return null;
     }
 }

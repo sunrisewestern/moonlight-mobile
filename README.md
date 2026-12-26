@@ -95,12 +95,12 @@ A TV, tablet or another computer shows the game, and the phone only sends the in
 
 ![The phone as a gamepad](docs/images/en/gamepad.png)
 
-This needs [Apollo](https://github.com/ClassicOldSong/Apollo) on the PC. Sunshine does not have such a mode.
+This needs [Apollo](https://github.com/ClassicOldSong/Apollo) or its fork [Vibepollo](https://github.com/Nonary/Vibepollo) on the PC. Sunshine does not have such a mode.
 
-1. In the web page of Apollo, turn on **Configuration → Input → Enable Input Only Mode**, then save and apply.
-2. Apollo only gives the first paired device all permissions. If this phone is not the first one, open the **PIN** page of Apollo and allow **Controller Input**, **Mouse Input** and **Keyboard Input** for it.
+1. In the web page of Apollo, turn on **Configuration → Input → Enable Input Only Mode** and save. Then tap **Restart Apollo** under **Troubleshooting**, because Apollo only reads this setting when it starts. Skip this step with Vibepollo and leave the setting off: Vibepollo always offers this mode, and the setting only hides your other games while one is running.
+2. Apollo only gives the first paired device all permissions. If this phone is not the first one, open the **PIN** page of Apollo and allow **Launch Apps**, **Controller Input**, **Mouse Input** and **Keyboard Input** for it.
 3. Start the game on the big screen, with this app or any other Moonlight client. If it is this app, turn off the touch controls there.
-4. On the phone, open the PC and tap **Use phone as gamepad**, or long-press the PC in the list and choose it there.
+4. On the phone, open the PC and tap **Use phone as gamepad**, or long-press the PC in the list and choose it there. If something is missing on the PC, the app lists what to change.
 
 The phone finds out which game is running and opens its layout, also if you start another game later. If the game is not in the list of Apollo, for example because you started it from the desktop, choose the layout in the panel behind the cog.
 

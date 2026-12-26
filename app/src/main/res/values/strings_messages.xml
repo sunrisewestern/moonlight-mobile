@@ -73,6 +73,8 @@
     <string name="details_permission_view">View streams</string>
     <string name="details_permission_launch">Launch apps</string>
     <string name="details_none">None</string>
+    <string name="details_yes">Yes</string>
+    <string name="details_no">No</string>
     <string name="details_hdr">HDR support</string>
     <!-- Names of screens -->
     <string name="title_settings_screen">Settings</string>
