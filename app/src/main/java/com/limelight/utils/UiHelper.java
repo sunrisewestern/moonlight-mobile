@@ -107,6 +107,12 @@ public class UiHelper {
     }
 
     public static void applyStatusBarPadding(View view) {
+        applyStatusBarPadding(view, 0);
+    }
+
+    /** Also keeps some space below the content of the view. */
+    public static void applyStatusBarPadding(View view, int space) {
+        view.setPadding(view.getPaddingLeft(), view.getPaddingTop(), view.getPaddingRight(), view.getPaddingBottom() + space);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             // This applies the padding that we omitted in notifyNewRootView() on Q
             view.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
@@ -115,7 +121,7 @@ public class UiHelper {
                     view.setPadding(view.getPaddingLeft(),
                             view.getPaddingTop(),
                             view.getPaddingRight(),
-                            windowInsets.getTappableElementInsets().bottom);
+                            windowInsets.getTappableElementInsets().bottom + space);
                     return windowInsets;
                 }
             });

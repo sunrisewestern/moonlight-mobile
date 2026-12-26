@@ -51,6 +51,11 @@ public class LayoutEditorViewTest {
         layout = store.library().games.get(1).layouts.get(0); // the standard gamepad
         editor = new LayoutEditorView(context, store, layout, false, new LayoutEditorView.Host() {
             @Override
+            public boolean canCapture() {
+                return true;
+            }
+
+            @Override
             public void captureScreen(Ui.OnValue<Bitmap> onCaptured) {
                 onCaptured.accept(null);
             }

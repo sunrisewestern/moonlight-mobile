@@ -84,6 +84,11 @@ public class NvApp {
         return this.hdrSupported;
     }
     
+    /** Whether this is not a game, but only accepts input for the one that another device shows. */
+    public boolean isRemoteInput() {
+        return REMOTE_INPUT_UUID.equals(appUUID);
+    }
+
     public boolean isInitialized() {
         return this.initialized;
     }

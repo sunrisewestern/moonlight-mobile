@@ -163,6 +163,15 @@ public class AssistantEntryTest {
             }
 
             @Override
+            public boolean hasPicture() {
+                return true;
+            }
+
+            @Override
+            public void onPictureReachable(boolean reachable) {
+            }
+
+            @Override
             public void capturePicture(TouchOverlay.PictureCallback callback) {
                 callback.onPicture(Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888));
             }

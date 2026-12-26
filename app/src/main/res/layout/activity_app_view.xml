@@ -44,4 +44,19 @@
         android:layout_margin="16dp"
         app:icon="@drawable/ic_profiles" />
 
+    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+        android:id="@+id/gamepadButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:layout_alignParentStart="true"
+        android:layout_alignParentLeft="true"
+        android:layout_margin="16dp"
+        android:layout_marginStart="24dp"
+        android:layout_marginLeft="24dp"
+        android:layout_marginBottom="24dp"
+        android:contentDescription="@string/gamepad_mode_start"
+        android:text="@string/gamepad_mode_start"
+        app:icon="@drawable/ic_page_gamepad" />
+
 </RelativeLayout>

@@ -24,6 +24,7 @@ import com.limelight.ui.AdapterFragment;
 import com.limelight.ui.AdapterFragmentCallbacks;
 import com.limelight.ui.LocalizedActivity;
 import com.limelight.utils.Dialog;
+import com.limelight.utils.GamepadMode;
 import com.limelight.utils.HelpLauncher;
 import com.limelight.utils.Messages;
 import com.limelight.utils.ServerHelper;
@@ -133,6 +134,7 @@ public class PcView extends LocalizedActivity implements AdapterFragmentCallback
     private final static int FULL_APP_LIST_ID = 9;
     private final static int TEST_NETWORK_ID = 10;
     private final static int GAMESTREAM_EOL_ID = 11;
+    private final static int GAMEPAD_MODE_ID = 12;
     private final static int OPEN_MANAGEMENT_PAGE_ID = 20;
     private final static int PAIR_ID_OTP = 21;
 
@@ -445,6 +447,9 @@ public class PcView extends LocalizedActivity implements AdapterFragmentCallback
             if (computer.details.nvidiaServer) {
                 menu.add(Menu.NONE, GAMESTREAM_EOL_ID, 3, getResources().getString(R.string.pcview_menu_eol));
             } else {
+                if (GamepadMode.isAvailable(this)) {
+                    menu.add(Menu.NONE, GAMEPAD_MODE_ID, 2, getResources().getString(R.string.gamepad_mode_start));
+                }
                 menu.add(Menu.NONE, OPEN_MANAGEMENT_PAGE_ID, 3, getResources().getString(R.string.pcview_menu_open_management_page));
             }
 
@@ -785,6 +790,10 @@ public class PcView extends LocalizedActivity implements AdapterFragmentCallback
                 }, null);
                 return true;
 
+            case GAMEPAD_MODE_ID:
+                GamepadMode.start(this, computer.details, managerBinder);
+                return true;
+
             case VIEW_DETAILS_ID:
                 Dialog.displayDialog(PcView.this, getResources().getString(R.string.title_details), Messages.describe(this, computer.details), false);
                 return true;
@@ -915,8 +924,7 @@ public class PcView extends LocalizedActivity implements AdapterFragmentCallback
             return details.name;
         }
         public String guessManagementUrl() {
-            if (details.activeAddress == null) return null;
-            return "https://" + details.activeAddress.address + ":" + (details.guessExternalPort() + 1);
+            return details.guessManagementUrl();
         }
     }
 }

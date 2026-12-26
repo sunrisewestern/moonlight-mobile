@@ -22,6 +22,7 @@ import com.limelight.ui.AdapterFragmentCallbacks;
 import com.limelight.ui.LocalizedActivity;
 import com.limelight.utils.CacheHelper;
 import com.limelight.utils.Dialog;
+import com.limelight.utils.GamepadMode;
 import com.limelight.utils.Messages;
 import com.limelight.utils.ServerHelper;
 import com.limelight.utils.ShortcutHelper;
@@ -320,6 +321,14 @@ public class AppView extends LocalizedActivity implements AdapterFragmentCallbac
         findViewById(R.id.profilesButton)
             .setOnClickListener(v -> startActivity(new Intent(this, ProfilesActivity.class)));
 
+        View gamepadButton = findViewById(R.id.gamepadButton);
+        gamepadButton.setVisibility(GamepadMode.isAvailable(this) ? View.VISIBLE : View.GONE);
+        gamepadButton.setOnClickListener(v -> {
+            if (computer != null) { // it is loaded in the background
+                GamepadMode.start(this, computer, managerBinder);
+            }
+        });
+
         showHiddenApps = getIntent().getBooleanExtra(SHOW_HIDDEN_APPS_EXTRA, false);
         uuidString = getIntent().getStringExtra(UUID_EXTRA);
 
@@ -408,11 +417,16 @@ public class AppView extends LocalizedActivity implements AdapterFragmentCallbac
             return;
         }
         String activeProfileName = ProfilesManager.getInstance().getActiveName();
+        ExtendedFloatingActionButton gamepadButton = findViewById(R.id.gamepadButton);
         if (activeProfileName.isEmpty()) {
             profilesButton.shrink();
+            gamepadButton.extend();
         } else {
             profilesButton.setText(activeProfileName);
             profilesButton.extend();
+            if (getResources().getConfiguration().screenWidthDp < 600) { // there is no room for both texts
+                gamepadButton.shrink();
+            }
         }
     }
 
@@ -782,7 +796,8 @@ public class AppView extends LocalizedActivity implements AdapterFragmentCallbac
                 }
             }
         });
-        UiHelper.applyStatusBarPadding(listView);
+        // The last apps must not stay below the buttons
+        UiHelper.applyStatusBarPadding(listView, GamepadMode.isAvailable(this) ? (int) UiHelper.dpToPx(this, 88) : 0);
         registerForContextMenu(listView);
         listView.requestFocus();
     }

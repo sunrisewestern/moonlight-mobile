@@ -51,6 +51,7 @@ final class IconPicker extends LinearLayout {
     private final Ui ui;
     private final LayoutStore store;
     private final SkillCatalog catalog;
+    private final boolean canSnip;
     private final boolean canImport;
     private final Listener listener;
     private final int color;
@@ -64,13 +65,15 @@ final class IconPicker extends LinearLayout {
     /** Null for all skills, empty for those without a group. */
     private String group;
 
-    IconPicker(Ui ui, LayoutStore store, SkillCatalog catalog, TouchElement element, boolean canImport, Listener listener) {
+    IconPicker(Ui ui, LayoutStore store, SkillCatalog catalog, TouchElement element, boolean canSnip,
+               boolean canImport, Listener listener) {
         super(ui.context);
         this.ui = ui;
         this.store = store;
         this.catalog = catalog;
         this.color = element.color;
         this.painter = IconPainter.of(element.id, element.label);
+        this.canSnip = canSnip;
         this.canImport = canImport;
         this.listener = listener;
         this.locale = ui.context.getResources().getConfiguration().locale;
@@ -228,7 +231,9 @@ final class IconPicker extends LinearLayout {
     private void showPictures() {
         LinearLayout column = ui.column();
         LinearLayout actions = ui.row();
-        ui.addToRow(actions, ui.button(R.string.touch_snip, true, listener::onSnip), 0);
+        if (canSnip) {
+            ui.addToRow(actions, ui.button(R.string.touch_snip, true, listener::onSnip), 0);
+        }
         if (canImport) {
             ui.addToRow(actions, ui.button(R.string.touch_import_pictures, false, listener::onImport), 0);
         }

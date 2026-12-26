@@ -51,6 +51,8 @@ public class TouchOverlayTest {
         final List<Integer> buttonHistory = new ArrayList<>();
         final List<String> log = new ArrayList<>();
         TouchLayout.MenuTouch pictureTouch = TouchLayout.MenuTouch.keep;
+        boolean hasPicture = true;
+        boolean pictureReachable;
 
         @Override
         public void sendGamepad(int buttons, short leftX, short leftY, short rightX, short rightY,
@@ -93,6 +95,16 @@ public class TouchOverlayTest {
         @Override
         public void showGameMenu() {
             log.add("game menu");
+        }
+
+        @Override
+        public boolean hasPicture() {
+            return hasPicture;
+        }
+
+        @Override
+        public void onPictureReachable(boolean reachable) {
+            pictureReachable = reachable;
         }
 
         @Override
@@ -212,6 +224,62 @@ public class TouchOverlayTest {
         TestApp.runMainThread(200);
         assertEquals("[]", picture.toString());
         assertTrue(host.isAtRest());
+    }
+
+    /** The phone is only a gamepad then, and nobody looks at it. */
+    @Test
+    public void withoutAPictureEveryLayoutIgnoresStrayTouches() {
+        host.hasPicture = false;
+        start("Desktop");
+        assertFalse("while streaming, the picture could be touched", layout.blockTouch);
+        assertFalse(host.pictureReachable);
+        fingers.tap(1200, 500);
+        assertEquals("[]", picture.toString());
+        press(0, "pad:a");
+        assertEquals(ControllerPacket.A_FLAG, host.buttons);
+        fingers.up(0);
+        TestApp.runMainThread(100);
+
+        overlay.openPanel();
+        layOut();
+        TestApp.find(root, context.getString(R.string.touch_page_menu)).performClick();
+        layOut();
+        assertTrue(host.pictureReachable);
+        fingers.tap(1200, 500);
+        assertEquals("the menu page is a touchpad", "[DOWN 1200,500, UP 1200,500]", picture.toString());
+
+        overlay.hide();
+        assertTrue("without controls as well", host.pictureReachable);
+    }
+
+    @Test
+    public void theLayoutChangesWithTheGameOnTheOtherScreen() {
+        host.hasPicture = false;
+        start("Remote Input");
+        TouchLayout standard = layout;
+        press(0, "pad:a");
+        assertEquals(ControllerPacket.A_FLAG, host.buttons);
+
+        overlay.setApp("pc/poe2", "Path of Exile 2");
+        assertTrue("nothing stays pressed", host.isAtRest());
+        fingers.up(0);
+        layOut();
+        layout = store.layoutFor("pc/poe2", "Path of Exile 2");
+        assertFalse(standard == layout);
+        press(0, "pad:lt", "pad:x");
+        fingers.up(0);
+        TestApp.runMainThread(35);
+        assertEquals("the second set only exists there", 255, host.leftTrigger);
+        TestApp.runMainThread(300);
+        assertTrue(host.isAtRest());
+
+        TouchLayout second = LayoutStore.duplicate(layout, "Witch");
+        store.library().gameOf(layout.id).layouts.add(second);
+        overlay.openPanel();
+        layOut();
+        TestApp.find(root, "Witch").performClick();
+        assertTrue("remembered for the game", second == store.layoutFor("pc/poe2", "Path of Exile 2"));
+        assertTrue(standard == store.layoutFor("pc/Remote Input", "Remote Input"));
     }
 
     @Test
