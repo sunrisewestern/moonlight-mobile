@@ -90,6 +90,7 @@ This project is not affiliated with Grinding Gear Games.
 1. Add an AI service in **Settings → AI assistant**: Claude, OpenAI, Gemini, DeepSeek, Qwen, Kimi, GLM and others. Enter your own API key and choose a model. Ollama or LM Studio on your own PC work as well, and so does any service that is compatible with the API of OpenAI or Anthropic.
 2. Ask in the settings, in the layout editor (**AI** button) or during a stream (**AI assistant** in the layout panel), for example “My phone gets hot, I want to save power” or “Make the skill buttons larger”.
 3. Its changes are listed one by one, with a preview for layouts. They take effect when you tap **Apply**, and can be undone. Settings, keys and skills that do not exist are skipped with a reason, and **Correct it** makes the AI try again.
+4. You can leave the app or turn the screen off while the AI is answering. A notification shows that it is still working and can stop it, and another one tells you when the answer is there. Android asks for the permission to show them the first time. The conversation is kept until the app is closed for good, for example by Android when it needs memory.
 
 ### Buttons, icons and layouts by AI
 

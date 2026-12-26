@@ -1,14 +1,19 @@
 package com.limelight.ai;
 
+import android.Manifest;
 import android.app.Activity;
+import android.app.Application;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
+import android.os.Build;
+import android.os.Bundle;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.text.SpannableStringBuilder;
@@ -28,7 +33,10 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 
 import com.limelight.R;
 import com.limelight.touchlayout.FlowLayout;
@@ -88,7 +96,10 @@ public final class AssistantDialog {
     private static final int LOW_SCREEN_DP = 480;
     private static final Pattern MARKS = Pattern.compile("\\*\\*(.+?)\\*\\*|(?m)^#{1,6} +(.+)$|`([^`\n]+)`|(?m)^(\\s*)[-*] +");
 
-    private final Context context;
+    /** Once is enough until the app is started again. */
+    private static boolean askedForNotifications;
+
+    private final Activity context;
     private final Host host;
     private final Ui ui;
     private final Assistant assistant;
@@ -140,6 +151,7 @@ public final class AssistantDialog {
         dialog = new Dialog(activity, android.R.style.Theme_Material_NoActionBar);
         View view = createView();
         dialog.setContentView(view);
+        Presence presence = new Presence();
         view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View v) {
@@ -147,9 +159,11 @@ public final class AssistantDialog {
 
             @Override
             public void onViewDetachedFromWindow(View v) { // also if the activity is gone
+                activity.getApplication().unregisterActivityLifecycleCallbacks(presence);
                 assistant.setListener(null);
             }
         });
+        activity.getApplication().registerActivityLifecycleCallbacks(presence);
         dialog.setOnDismissListener(d -> host.onClosed());
         Window window = dialog.getWindow();
         window.setBackgroundDrawable(new ColorDrawable(0x99000000));
@@ -166,6 +180,43 @@ public final class AssistantDialog {
 
     public void dismiss() {
         dialog.dismiss();
+    }
+
+    /** Notices when the user leaves the app or comes back while the window is open. */
+    private final class Presence implements Application.ActivityLifecycleCallbacks {
+        @Override
+        public void onActivityStarted(@NonNull Activity activity) {
+            if (activity == context) {
+                assistant.setVisible(true);
+            }
+        }
+
+        @Override
+        public void onActivityStopped(@NonNull Activity activity) {
+            if (activity == context) {
+                assistant.setVisible(false);
+            }
+        }
+
+        @Override
+        public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle state) {
+        }
+
+        @Override
+        public void onActivityResumed(@NonNull Activity activity) {
+        }
+
+        @Override
+        public void onActivityPaused(@NonNull Activity activity) {
+        }
+
+        @Override
+        public void onActivitySaveInstanceState(@NonNull Activity activity, @NonNull Bundle state) {
+        }
+
+        @Override
+        public void onActivityDestroyed(@NonNull Activity activity) {
+        }
     }
 
     // Window
@@ -319,6 +370,17 @@ public final class AssistantDialog {
         input.setText("");
         assistant.ask(context, provider, question, sent, full, host.selected());
         scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
+        askForNotifications();
+    }
+
+    /** They tell the user about an answer that comes after leaving the app. A question from Android would disturb a stream. */
+    private void askForNotifications() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !askedForNotifications && !host.isStreaming()
+                && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                && !context.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) { // already refused
+            askedForNotifications = true;
+            ActivityCompat.requestPermissions(context, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 0);
+        }
     }
 
     private void togglePicture() {
@@ -445,11 +507,8 @@ public final class AssistantDialog {
             answer.setTextIsSelectable(!turn.running);
             ui.add(view, answer, 12);
         }
-        if (turn.running && turn.pictures > 0) {
-            int next = Math.min(turn.pictures, turn.finishedPictures + 1);
-            ui.add(view, paragraph(context.getString(R.string.ai_painting, next, turn.pictures), Ui.MUTED), 12);
-        } else if (turn.running && (text.isEmpty() || turn.isPreparing())) {
-            ui.add(view, paragraph(context.getString(turn.isPreparing() ? R.string.ai_preparing : R.string.ai_thinking), Ui.MUTED), 12);
+        if (turn.running && (turn.pictures > 0 || text.isEmpty() || turn.isPreparing())) {
+            ui.add(view, paragraph(turn.status(context), Ui.MUTED), 12);
         }
         if (turn.proposal != null) {
             ui.add(view, card(turn.proposal, last), 12);

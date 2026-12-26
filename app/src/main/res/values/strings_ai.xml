@@ -98,6 +98,10 @@
     <string name="ai_painting">Painting icon %1$d of %2$d…</string>
     <string name="ai_painting_limit">Only %1$d icons are painted at once. Ask for the rest.</string>
     <string name="ai_stopped">Stopped</string>
+    <string name="ai_channel_running">AI at work</string>
+    <string name="ai_channel_answers">Answers of the AI</string>
+    <string name="ai_answered">The AI has answered</string>
+    <string name="ai_not_answered">The AI could not answer</string>
     <!-- Proposed changes -->
     <string name="ai_changes">Proposed changes</string>
     <string name="ai_no_changes">Nothing to change</string>

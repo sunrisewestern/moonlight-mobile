@@ -95,6 +95,10 @@
     <string name="ai_painting">正在画图标 %1$d/%2$d…</string>
     <string name="ai_painting_limit">一次最多画 %1$d 个图标，其余的请再让它画。</string>
     <string name="ai_stopped">已停止</string>
+    <string name="ai_channel_running">AI 正在处理</string>
+    <string name="ai_channel_answers">AI 的回答</string>
+    <string name="ai_answered">AI 已回答</string>
+    <string name="ai_not_answered">AI 没能完成回答</string>
     <string name="ai_changes">建议的改动</string>
     <string name="ai_no_changes">没有需要改动的内容</string>
     <string name="ai_apply">应用</string>
