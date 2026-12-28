@@ -40,6 +40,7 @@ import okhttp3.ResponseBody;
  * their own inside the configured address, which is created when it is needed.
  */
 final class WebDav {
+    /** Like the names of the backups, from before the app was called Thumblight. Existing backups stay in use. */
     static final String FOLDER = "MoonlightMobile";
     static final String PREFS = "webdav";
     private static final String DAV = "DAV:";

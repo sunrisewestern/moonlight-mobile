@@ -211,7 +211,7 @@
     <string name="title_legacy_controls">使用舊版虛擬手把</string>
     <string name="summary_legacy_controls">用 Moonlight/Artemis 原來的虛擬手把代替觸控佈局，下面的選項只對它有效</string>
     <string name="game_menu_touch_layouts">觸控佈局</string>
-    <string name="summary_project_page">在 GitHub 上查看 Moonlight Mobile（基於 Artemis 和 Moonlight）</string>
+    <string name="summary_project_page">在 GitHub 上查看 Thumblight（基於 Artemis 和 Moonlight）</string>
     <string name="touch_drag_to_sort">拖曳排序</string>
     <string name="touch_move_to_game">移動到其他遊戲</string>
     <string name="touch_merge_into">合併到其他遊戲</string>

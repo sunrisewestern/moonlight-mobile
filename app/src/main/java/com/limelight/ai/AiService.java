@@ -146,7 +146,7 @@ public final class AiService extends Service {
                 return;
             }
             // The answer would have to wait if the phone went to sleep
-            wakeLock = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MoonlightMobile:ai");
+            wakeLock = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Thumblight:ai");
             wakeLock.setReferenceCounted(false);
             wakeLock.acquire(MAX_WAKE_MS);
         }

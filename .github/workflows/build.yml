@@ -65,7 +65,7 @@ jobs:
           version=$(sed -n 's/.*versionName "\(.*\)"/\1/p' app/build.gradle)
           mkdir apks
           for abi in arm64-v8a armeabi-v7a x86_64; do
-            cp app/build/outputs/apk/nonRoot_game/release/*-$abi-release.apk "apks/MoonlightMobile-$version-$abi.apk"
+            cp app/build/outputs/apk/nonRoot_game/release/*-$abi-release.apk "apks/Thumblight-$version-$abi.apk"
           done
           if [ -n "$KEYSTORE_BASE64" ]; then
             # With another key, Android would refuse to update the published versions

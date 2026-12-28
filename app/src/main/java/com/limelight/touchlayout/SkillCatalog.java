@@ -729,7 +729,7 @@ public final class SkillCatalog {
         HttpURLConnection connection = (HttpURLConnection) new URL(source + Uri.encode(path, "/")).openConnection();
         connection.setConnectTimeout(6000);
         connection.setReadTimeout(15000);
-        connection.setRequestProperty("User-Agent", "MoonlightMobile (Android)");
+        connection.setRequestProperty("User-Agent", "Thumblight (Android)");
         try {
             int status = connection.getResponseCode();
             if (status == HttpURLConnection.HTTP_NOT_FOUND) {

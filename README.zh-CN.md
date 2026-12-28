@@ -1,4 +1,4 @@
-# Moonlight Mobile
+# Thumblight
 
 [English](README.md) | **简体中文**
 
@@ -37,7 +37,7 @@
 
 在[最新版本](https://github.com/sunrisewestern/moonlight-mobile/releases/latest)里下载 `arm64-v8a` 的 APK。近几年的手机都用这个版本。支持 Android 5.0 以上，从画面截取图标需要 Android 7.0 以上。
 
-本应用使用独立的应用 ID，可以和 Moonlight、Artemis 同时安装。
+本应用使用独立的应用 ID，可以和 Moonlight、Artemis 同时安装。1.0.0 及之前的版本名为 Moonlight Mobile，新版本可以直接覆盖安装，设置和布局都会保留，备份文件名仍以 `MoonlightMobile` 开头。
 
 1.0.0 正式发布之前的构建使用另一把签名密钥，Android 不允许正式版直接覆盖安装。请先[备份](#备份)到文件或 WebDAV，卸载旧版，再安装正式版并恢复备份。电脑需要重新配对。
 

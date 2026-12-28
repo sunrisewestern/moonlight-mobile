@@ -211,7 +211,7 @@
     <string name="title_legacy_controls">Use the old virtual controller</string>
     <string name="summary_legacy_controls">Shows the controls of Moonlight and Artemis instead of the touch layouts. The options below only apply to them.</string>
     <string name="game_menu_touch_layouts">Touch layouts</string>
-    <string name="summary_project_page">Moonlight Mobile on GitHub, based on Artemis and Moonlight</string>
+    <string name="summary_project_page">Thumblight on GitHub, based on Artemis and Moonlight</string>
     <string name="touch_drag_to_sort">Drag to sort</string>
     <string name="touch_move_to_game">Move to another game</string>
     <string name="touch_merge_into">Merge into another game</string>

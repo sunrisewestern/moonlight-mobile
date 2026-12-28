@@ -49,6 +49,7 @@ android {
                 }
             }
 
+            // The ID from before the app was called Thumblight. With another one, it could not update itself.
             applicationId "io.github.sunrisewestern.moonlightmobile"
             dimension "root"
             buildConfigField "boolean", "ROOT_BUILD", "false"
@@ -113,18 +114,18 @@ android {
         debug {
             applicationIdSuffix ".debug"
             signingConfig signingConfigs.shared
-            resValue "string", "app_label", "Moonlight Mobile (Debug)"
-            resValue "string", "app_label_root", "Moonlight Mobile (Root, Debug)"
-            resValue "string", "app_label_game", "Moonlight Mobile (Debug)"
+            resValue "string", "app_label", "Thumblight (Debug)"
+            resValue "string", "app_label_root", "Thumblight (Root, Debug)"
+            resValue "string", "app_label_game", "Thumblight (Debug)"
 
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
         release {
             signingConfig releaseKey ? signingConfigs.release : signingConfigs.shared
-            resValue "string", "app_label", "Moonlight Mobile"
-            resValue "string", "app_label_root", "Moonlight Mobile (Root)"
-            resValue "string", "app_label_game", "Moonlight Mobile"
+            resValue "string", "app_label", "Thumblight"
+            resValue "string", "app_label_root", "Thumblight (Root)"
+            resValue "string", "app_label_game", "Thumblight"
 
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
