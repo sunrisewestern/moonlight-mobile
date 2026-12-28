@@ -1108,30 +1108,6 @@
                     android:title="@string/title_checkbox_enable_perf_overlay_bottom"
                     app:iconSpaceReserved="false" />
             </PreferenceCategory>
-
-            <PreferenceCategory
-                android:title="@string/settings_statistics"
-                app:iconSpaceReserved="false">
-                <CheckBoxPreference
-                    android:defaultValue="false"
-                    android:dependency="checkbox_enable_perf_overlay"
-                    android:key="checkbox_enable_perf_logging"
-                    android:summary="@string/summary_checkbox_enable_perf_logging"
-                    android:title="@string/title_checkbox_enable_perf_logging"
-                    app:iconSpaceReserved="false" />
-                <Preference
-                    android:key="share_performance_logs"
-                    android:summary="@string/summary_share_performance_logs"
-                    android:title="@string/title_share_performance_logs_button"
-                    android:dependency="checkbox_enable_perf_logging"
-                    app:iconSpaceReserved="false" />
-                <com.limelight.preferences.WebLauncherPreference
-                    url="https://github.com/ClassicOldSong/moonlight-android/wiki/Performance-Statistics-Collection"
-                    android:key="option_view_shared_pref_logs"
-                    android:summary="@string/summary_performance_link"
-                    android:title="@string/title_performance_link"
-                    app:iconSpaceReserved="false" />
-            </PreferenceCategory>
         </PreferenceScreen>
 
         <PreferenceScreen

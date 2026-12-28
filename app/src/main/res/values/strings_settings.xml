@@ -25,7 +25,7 @@
     <string name="page_interface">Menus and screens</string>
     <string name="page_interface_summary">Stream menu, floating button, own keys, app list</string>
     <string name="page_performance">Performance monitor</string>
-    <string name="page_performance_summary">Latency and frame rate during the stream, statistics</string>
+    <string name="page_performance_summary">Latency and frame rate during the stream</string>
     <string name="page_about">Language and about</string>
     <string name="page_about_summary">Language, device test, updates</string>
     <!-- Groups of settings on the pages -->
@@ -57,7 +57,6 @@
     <string name="settings_own_keys">Own keys in the menu</string>
     <string name="settings_app_lists">Computers and apps</string>
     <string name="settings_overlay">Overlay</string>
-    <string name="settings_statistics">Statistics</string>
     <!-- %1$s: resolution, %2$s: frame rate, %3$s: bitrate in Mbps -->
     <string name="settings_video_values">%1$s · %2$s FPS · %3$s Mbps</string>
     <string name="settings_not_set">Not set</string>

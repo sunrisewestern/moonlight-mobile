@@ -24,7 +24,7 @@
     <string name="page_interface">界面与菜单</string>
     <string name="page_interface_summary">串流菜单、悬浮按钮、自定义按键、应用列表</string>
     <string name="page_performance">性能监视</string>
-    <string name="page_performance_summary">串流时显示延迟和帧数、数据统计</string>
+    <string name="page_performance_summary">串流时显示延迟和帧数</string>
     <string name="page_about">语言与关于</string>
     <string name="page_about_summary">界面语言、设备测试、软件更新</string>
     <string name="settings_basic">基本</string>
@@ -55,7 +55,6 @@
     <string name="settings_own_keys">菜单里的自定义按键</string>
     <string name="settings_app_lists">电脑与应用列表</string>
     <string name="settings_overlay">屏幕信息</string>
-    <string name="settings_statistics">数据统计</string>
     <string name="settings_video_values">%1$s · %2$s FPS · %3$s Mbps</string>
     <string name="settings_not_set">未设置</string>
     <string name="settings_changed_pages">带 * 的项目与应用设置不同</string>

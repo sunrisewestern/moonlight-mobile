@@ -54,15 +54,11 @@ import com.limelight.binding.video.MediaCodecHelper;
 import com.limelight.touchlayout.LayoutsActivity;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.FileUriUtils;
-import com.limelight.utils.PerformanceDataTracker;
 
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -547,12 +543,6 @@ public class SettingsFragment extends PreferenceFragmentCompat
             resetBitrate(null, (String) value);
             return true;
         });
-        onChange("checkbox_enable_perf_logging", (preference, value) -> {
-            if (!(Boolean) value) {
-                new PerformanceDataTracker().clearLogs(preference.getContext());
-            }
-            return true;
-        });
         for (String page : SettingsActivity.OTHER_PAGES) {
             onClick(page, () -> host().openPage(page, null));
         }
@@ -560,7 +550,6 @@ public class SettingsFragment extends PreferenceFragmentCompat
         onClick("import_keyboard_file", () -> keyboardFile.launch(new String[]{"application/json"}));
         onClick("import_special_button_file", () -> specialKeysFile.launch(new String[]{"application/json"}));
         onClick("export_keyboard_file", this::exportKeyboard);
-        onClick("share_performance_logs", this::sharePerformanceLogs);
         onClick("pref_debug_info", () -> startActivity(new Intent(getActivity(), DebugInfoActivity.class)));
         addCustomValues();
     }
@@ -829,33 +818,5 @@ public class SettingsFragment extends PreferenceFragmentCompat
                 .putExtra(Intent.EXTRA_STREAM, FileProvider.getUriForFile(requireActivity(),
                         BuildConfig.APPLICATION_ID + ".fileprovider", file));
         startActivity(Intent.createChooser(intent, getString(R.string.pref_save_keyboard_profile)));
-    }
-
-    private void sharePerformanceLogs() {
-        Context context = requireContext();
-        String logs = new PerformanceDataTracker().getLog(context);
-        if (logs == null || logs.trim().isEmpty()) {
-            toast(R.string.toast_no_logs);
-            return;
-        }
-        try {
-            File file = new File(context.getCacheDir(), "artemistics_logs.txt");
-            try (FileOutputStream out = new FileOutputStream(file)) {
-                out.write(logs.getBytes(StandardCharsets.UTF_8));
-            }
-            Intent intent = new Intent(Intent.ACTION_SEND).setType("text/plain")
-                    .putExtra(Intent.EXTRA_EMAIL, new String[]{getString(R.string.email_recipient)})
-                    .putExtra(Intent.EXTRA_SUBJECT, getString(R.string.email_subject))
-                    .putExtra(Intent.EXTRA_TEXT, getString(R.string.email_prefix_message))
-                    .putExtra(Intent.EXTRA_STREAM, FileProvider.getUriForFile(context,
-                            context.getPackageName() + ".fileprovider", file))
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(Intent.createChooser(intent, getString(R.string.email_chooser_title)));
-        } catch (IOException e) {
-            LimeLog.warning("Unable to write the log file: " + e);
-            toast(R.string.pref_error_occurred);
-        } catch (android.content.ActivityNotFoundException e) {
-            toast(R.string.toast_no_email_clients);
-        }
     }
 }

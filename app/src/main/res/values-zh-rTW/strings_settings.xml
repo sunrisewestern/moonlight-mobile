@@ -24,7 +24,7 @@
     <string name="page_interface">介面與選單</string>
     <string name="page_interface_summary">串流選單、懸浮按鈕、自訂按鍵、應用程式清單</string>
     <string name="page_performance">效能監視</string>
-    <string name="page_performance_summary">串流時顯示延遲和影格率、數據統計</string>
+    <string name="page_performance_summary">串流時顯示延遲和影格率</string>
     <string name="page_about">語言與關於</string>
     <string name="page_about_summary">介面語言、裝置測試、軟體更新</string>
     <string name="settings_basic">基本</string>
@@ -55,7 +55,6 @@
     <string name="settings_own_keys">選單裡的自訂按鍵</string>
     <string name="settings_app_lists">電腦與應用程式清單</string>
     <string name="settings_overlay">螢幕資訊</string>
-    <string name="settings_statistics">數據統計</string>
     <string name="settings_video_values">%1$s · %2$s FPS · %3$s Mbps</string>
     <string name="settings_not_set">未設定</string>
     <string name="settings_changed_pages">帶 * 的項目與應用程式設定不同</string>
