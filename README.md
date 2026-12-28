@@ -35,7 +35,7 @@ It is based on [Artemis](https://github.com/ClassicOldSong/moonlight-android) 20
 
 ## Installation
 
-Download the `arm64-v8a` APK of the [latest release](https://github.com/sunrisewestern/moonlight-mobile/releases/latest). This is the right one for all phones of recent years. The app needs Android 5.0 or later, and Android 7.0 to cut icons out of the picture.
+Download the `arm64-v8a` APK of the [latest release](https://github.com/sunrisewestern/thumblight/releases/latest). This is the right one for all phones of recent years. The app needs Android 5.0 or later, and Android 7.0 to cut icons out of the picture.
 
 It has its own application ID, so it can be installed next to Moonlight and Artemis. Up to version 1.0.0 it was called Moonlight Mobile. Newer versions install over it and keep the settings and layouts, and the backups are still named `MoonlightMobile`.
 
@@ -165,8 +165,8 @@ Signing in with a ChatGPT account uses the method of OpenAI's open source progra
 You need JDK 17 or later, Android SDK 36 and NDK 27.0.12077973.
 
 ```sh
-git clone --recursive https://github.com/sunrisewestern/moonlight-mobile
-cd moonlight-mobile
+git clone --recursive https://github.com/sunrisewestern/thumblight
+cd thumblight
 ./gradlew :app:assembleNonRoot_gameRelease      # APKs in app/build/outputs/apk/
 ./gradlew :app:testNonRoot_gameDebugUnitTest    # tests
 ```

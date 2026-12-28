@@ -35,7 +35,7 @@
 
 ## 安装
 
-在[最新版本](https://github.com/sunrisewestern/moonlight-mobile/releases/latest)里下载 `arm64-v8a` 的 APK。近几年的手机都用这个版本。支持 Android 5.0 以上，从画面截取图标需要 Android 7.0 以上。
+在[最新版本](https://github.com/sunrisewestern/thumblight/releases/latest)里下载 `arm64-v8a` 的 APK。近几年的手机都用这个版本。支持 Android 5.0 以上，从画面截取图标需要 Android 7.0 以上。
 
 本应用使用独立的应用 ID，可以和 Moonlight、Artemis 同时安装。1.0.0 及之前的版本名为 Moonlight Mobile，新版本可以直接覆盖安装，设置和布局都会保留，备份文件名仍以 `MoonlightMobile` 开头。
 
@@ -165,8 +165,8 @@ ChatGPT 账号登录沿用 OpenAI 的开源程序 Codex 的登录方式，OpenAI
 需要 JDK 17 或更高版本、Android SDK 36 和 NDK 27.0.12077973。
 
 ```sh
-git clone --recursive https://github.com/sunrisewestern/moonlight-mobile
-cd moonlight-mobile
+git clone --recursive https://github.com/sunrisewestern/thumblight
+cd thumblight
 ./gradlew :app:assembleNonRoot_gameRelease      # APK 在 app/build/outputs/apk/
 ./gradlew :app:testNonRoot_gameDebugUnitTest    # 测试
 ```
