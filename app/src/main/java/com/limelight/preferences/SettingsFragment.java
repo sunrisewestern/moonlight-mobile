@@ -54,6 +54,8 @@ import com.limelight.binding.video.MediaCodecHelper;
 import com.limelight.touchlayout.LayoutsActivity;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.FileUriUtils;
+import com.limelight.xr.Headset;
+import com.limelight.xr.TouchBindingsActivity;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -83,7 +85,8 @@ public class SettingsFragment extends PreferenceFragmentCompat
     /** These belong to the app or cannot be different in each profile. */
     private static final String[] NOT_IN_PROFILES = {"option_touch_layouts", "option_reset_osc_preference",
             "option_reset_osc", "import_keyboard_file", "export_keyboard_file", "import_special_button_file",
-            "option_help_custom_keys", "page_about", "page_ai", "page_backup"};
+            "option_help_custom_keys", "page_about", "page_ai", "page_backup", Headset.IMMERSIVE_PREFERENCE,
+            "option_headset_buttons"};
 
     // HACK for Android 9
     static DisplayCutout displayCutoutP;
@@ -233,6 +236,9 @@ public class SettingsFragment extends PreferenceFragmentCompat
         PackageManager features = requireContext().getPackageManager();
         if (!features.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)) {
             remove("page_touch");
+        }
+        if (!Headset.isHeadset(requireContext())) {
+            remove(Headset.IMMERSIVE_PREFERENCE, "option_headset_buttons");
         }
         // Remote desktop mouse mode needs pointer capture. NVIDIA SHIELD devices support raw mouse input with it.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || features.hasSystemFeature("com.nvidia.feature.shield")) {
@@ -547,6 +553,7 @@ public class SettingsFragment extends PreferenceFragmentCompat
             onClick(page, () -> host().openPage(page, null));
         }
         onClick("option_touch_layouts", () -> startActivity(new Intent(getActivity(), LayoutsActivity.class)));
+        onClick("option_headset_buttons", () -> startActivity(new Intent(getActivity(), TouchBindingsActivity.class)));
         onClick("import_keyboard_file", () -> keyboardFile.launch(new String[]{"application/json"}));
         onClick("import_special_button_file", () -> specialKeysFile.launch(new String[]{"application/json"}));
         onClick("export_keyboard_file", this::exportKeyboard);

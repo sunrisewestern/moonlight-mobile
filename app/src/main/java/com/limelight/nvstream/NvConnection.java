@@ -52,6 +52,8 @@ public class NvConnection {
     private static Semaphore connectionAllowed = new Semaphore(1);
     private final boolean isMonkey;
     private final Context appContext;
+    private volatile boolean cancelled;
+    private boolean established;
 
     public NvConnection(Context appContext, ComputerDetails.AddressTuple host, int httpsPort, String uniqueId, StreamConfiguration config, LimelightCryptoProvider cryptoProvider, X509Certificate serverCert)
     {
@@ -102,6 +104,24 @@ public class NvConnection {
         }
 
         // Now a pending connection can be processed
+        connectionAllowed.release();
+    }
+
+    /**
+     * Ends the connection in whatever state it is. Unlike {@link #stop()}, this also works before it has
+     * been established or after it has failed. Then it will not be established any more.
+     */
+    public void cancel() {
+        cancelled = true;
+        MoonBridge.interruptConnection();
+        synchronized (MoonBridge.class) {
+            if (!established) {
+                return;
+            }
+            established = false;
+            MoonBridge.stopConnection();
+            MoonBridge.cleanupBridge();
+        }
         connectionAllowed.release();
     }
 
@@ -395,6 +415,9 @@ public class NvConnection {
                 int tryCount = 0;
 
                 do {
+                    if (cancelled) {
+                        return;
+                    }
                     boolean retry = false;
                     try {
                         if (!startApp()) {
@@ -451,6 +474,10 @@ public class NvConnection {
                 // Moonlight-core is not thread-safe with respect to connection start and stop, so
                 // we must not invoke that functionality in parallel.
                 synchronized (MoonBridge.class) {
+                    if (cancelled) {
+                        connectionAllowed.release();
+                        return;
+                    }
                     MoonBridge.setupBridge(videoDecoderRenderer, audioRenderer, connectionListener);
                     int ret = MoonBridge.startConnection(context.serverAddress.address,
                             context.serverAppVersion, context.serverGfeVersion, context.rtspSessionUrl,
@@ -472,6 +499,7 @@ public class NvConnection {
                         connectionAllowed.release();
                         return;
                     }
+                    established = true;
                 }
             }
         }).start();

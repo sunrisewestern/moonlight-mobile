@@ -20,6 +20,7 @@ It is based on [Artemis](https://github.com/ClassicOldSong/moonlight-android) 20
 - **Combat page and menu page**: in combat, touches between the buttons are ignored. On the menu page, tapping the picture is a mouse click, which is handy for the inventory and the passive tree.
 - **A clear view**: hold a button with the function **Hide buttons while held**, and all controls are invisible until you let go. They go on working, so you can keep moving meanwhile. To get this button, tap **Add → App functions** in the layout editor.
 - **The phone as a gamepad**: play on a big screen and use the phone only for the controls, see [below](#using-the-phone-as-a-gamepad).
+- **Meta Quest 3**: play on a large screen in VR, with the Touch controllers or a Bluetooth gamepad, see [below](#playing-on-a-meta-quest-3).
 - **Visual editor**: drag and pinch right on the stream, with multiple selection, alignment, undo and redo. While you change the opacity, the panel gets out of the way and the buttons look exactly as in the game. Without a stream, you can also hold the phone upright, with the landscape layout above its options. A button turns the screen.
 - **AI assistant**: tell it your skills and keys, and it builds the buttons, the icons and the whole layout. It also changes existing layouts and answers questions about the settings or changes them. You see a preview and decide whether to apply it.
 - **Settings sorted by topic, with a search** that knows English, Chinese and everyday terms.
@@ -108,6 +109,30 @@ On the combat page, touches between the buttons do nothing. The menu page is a t
 
 Leaving this mode only disconnects the phone. The game keeps running on the big screen.
 
+## Playing on a Meta Quest 3
+
+On a headset, the stream opens on a large screen in VR, and the Touch controllers work as an Xbox gamepad. The touch buttons are not used there. This is new and has only been written for the Quest 3.
+
+1. Turn on developer mode for the headset, connect it to a computer and install the `arm64-v8a` APK with `adb install -r <file>`. The app is then in the library under **Unknown sources**.
+2. Open the app, pair the PC and start the game as on a phone. The list of computers and the settings are a normal window.
+3. The screen appears where you are looking. Hold the **left grip** and press the **right stick** for the headset menu: size and distance of the screen, moving it to where you are looking, disconnecting, and quitting the game.
+
+| Touch controllers | By itself | With left grip held |
+| --- | --- | --- |
+| Sticks | Left and right stick | The same |
+| Triggers | LT, RT | LT, RT |
+| Right grip | RB | LB |
+| A, B, X, Y | A, B, X, Y | ←, →, ↓, ↑ |
+| Menu button | Menu | View |
+| Press left stick | L3 | L3 |
+| Press right stick | R3 | Headset menu |
+
+With the [default POE2 keys](#default-poe2-keys), this puts the basic attack on the right grip, the second set of skills on the left trigger, and the flasks and the map on the left grip with A, B and X.
+
+Each button can be changed under **Settings → Gamepad → Buttons of the Touch controllers**, also to keys and combinations. A Bluetooth gamepad that is paired with the headset works at the same time.
+
+If VR does not start, turn off **Settings → Gamepad → Stream on a large screen in VR**. The stream then opens in a window, where only a Bluetooth gamepad works. HDR, the performance overlay, and a mouse or keyboard are not available in VR.
+
 ## AI assistant
 
 1. Add an AI service in **Settings → AI assistant**: Claude, OpenAI, Gemini, DeepSeek, Qwen, Kimi, GLM and others. Enter your own API key and choose a model. Ollama or LM Studio on your own PC work as well, and so does any service that is compatible with the API of OpenAI or Anthropic.
@@ -175,7 +200,7 @@ The releases are signed with the same key as [RunAnalyzer](https://github.com/su
 
 Without them, builds are signed with `app/signing/shared.keystore`. This key is public and only makes sure that versions built on different computers can be installed over each other. Use your own key if you publish the app.
 
-The code of the touch layouts is in [`app/src/main/java/com/limelight/touchlayout`](app/src/main/java/com/limelight/touchlayout), the AI assistant in [`ai`](app/src/main/java/com/limelight/ai) and the backup in [`backup`](app/src/main/java/com/limelight/backup). The rest stays as close to Artemis as possible, which makes it easier to merge its updates.
+The code of the touch layouts is in [`app/src/main/java/com/limelight/touchlayout`](app/src/main/java/com/limelight/touchlayout), the AI assistant in [`ai`](app/src/main/java/com/limelight/ai), the backup in [`backup`](app/src/main/java/com/limelight/backup) and the view for headsets in [`xr`](app/src/main/java/com/limelight/xr). The rest stays as close to Artemis as possible, which makes it easier to merge its updates.
 
 ## License and credits
 
@@ -184,3 +209,4 @@ This project is licensed under the [GPLv3](LICENSE.txt).
 - [Moonlight](https://github.com/moonlight-stream/moonlight-android) and [Artemis](https://github.com/ClassicOldSong/moonlight-android): GPLv3
 - Built-in icons from [Material Design Icons](https://pictogrammers.com/library/mdi/): Apache 2.0
 - Table of simplified and traditional characters from [OpenCC](https://github.com/BYVoid/OpenCC): Apache 2.0
+- [OpenXR loader](https://github.com/KhronosGroup/OpenXR-SDK-Source) of the Khronos Group: Apache 2.0

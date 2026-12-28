@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The immersive view on Meta Quest headsets -->
+    <string name="settings_headset">Meta Quest headset</string>
+    <string name="title_headset_immersive">Stream on a large screen in VR</string>
+    <string name="summary_headset_immersive">The Touch controllers work as a gamepad there. Turn this off to stream in a window</string>
+    <string name="title_headset_buttons">Buttons of the Touch controllers</string>
+    <string name="summary_headset_buttons">What each button does in the game, also together with the left grip</string>
+
+    <string name="headset_buttons_hint">The sticks are always those of the gamepad. Hold the left grip to use the second column. The grip itself does nothing in the game.</string>
+    <string name="headset_alone">By itself</string>
+    <string name="headset_with_grip">With left grip held</string>
+    <string name="headset_grip_and">Left grip + %1$s</string>
+    <string name="headset_reset">Use defaults</string>
+    <string name="headset_reset_confirm">Give all buttons of the Touch controllers their original functions again?</string>
+    <string name="headset_left_trigger">Left trigger</string>
+    <string name="headset_right_trigger">Right trigger</string>
+    <string name="headset_right_grip">Right grip</string>
+    <string name="headset_menu_button">Menu button (left)</string>
+    <string name="headset_left_stick">Press left stick</string>
+    <string name="headset_right_stick">Press right stick</string>
+
+    <string name="headset_menu">Headset menu</string>
+    <string name="headset_resume">Back to the game</string>
+    <string name="headset_size">Size of the screen</string>
+    <string name="headset_distance">Distance</string>
+    <string name="headset_metres">%1$.1f m</string>
+    <string name="headset_centre">Move the screen to where I am looking</string>
+    <string name="headset_disconnect">Disconnect, the game goes on running</string>
+    <string name="headset_quit">Quit the game</string>
+    <string name="headset_panel_keys">Stick: choose and change · A: confirm · B: back</string>
+    <string name="headset_hint">Headset menu: %1$s</string>
+    <string name="headset_try_again">Try again</string>
+    <string name="headset_back">Back to the list of computers</string>
+
+    <string name="headset_failed_title">VR did not start</string>
+    <string name="headset_failed">You can stream in a window instead. The Touch controllers are not a gamepad there, but a Bluetooth gamepad works.\n\n%1$s</string>
+    <string name="headset_use_window">Always use a window</string>
+</resources>

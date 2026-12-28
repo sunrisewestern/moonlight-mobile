@@ -35,6 +35,8 @@ import com.limelight.profiles.ProfilesManager;
 import com.limelight.profiles.SettingsProfile;
 import com.limelight.shadows.ShadowGameManager;
 import com.limelight.shadows.ShadowMoonBridge;
+import com.limelight.xr.Headset;
+import com.limelight.xr.TouchBindingsActivity;
 
 import org.junit.After;
 import org.junit.Before;
@@ -368,6 +370,24 @@ public class SettingsScreenTest {
         assertEquals("*界面与菜单", String.valueOf(hub(activity).findPreference("page_interface").getTitle()));
         assertEquals("画面", String.valueOf(hub(activity).findPreference("page_video").getTitle()));
         assertEquals("手柄", String.valueOf(hub(activity).findPreference("page_gamepad").getTitle()));
+    }
+
+    @Test
+    public void onlyHeadsetsHaveSettingsForThem() {
+        StreamSettings phone = open().get();
+        phone.openPage("page_gamepad", null);
+        idle();
+        assertNull(page(phone).findPreference(Headset.IMMERSIVE_PREFERENCE));
+        assertFalse(titles(page(phone).getPreferenceScreen()).contains(context.getString(R.string.settings_headset)));
+
+        shadowOf(context.getPackageManager()).setSystemFeature("oculus.hardware.standalone_vr", true);
+        StreamSettings headset = open().get();
+        headset.openPage("page_gamepad", null);
+        idle();
+        assertTrue(((TwoStatePreference) page(headset).findPreference(Headset.IMMERSIVE_PREFERENCE)).isChecked());
+        page(headset).findPreference("option_headset_buttons").performClick();
+        assertEquals(TouchBindingsActivity.class.getName(),
+                shadowOf(headset).getNextStartedActivity().getComponent().getClassName());
     }
 
     @Test

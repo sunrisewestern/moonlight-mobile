@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The immersive view on Meta Quest headsets -->
+    <string name="settings_headset">Meta Quest 頭戴裝置</string>
+    <string name="title_headset_immersive">在 VR 大螢幕中串流</string>
+    <string name="summary_headset_immersive">Touch 控制器在裡面當遊戲手把用。關閉後在一般視窗中串流</string>
+    <string name="title_headset_buttons">Touch 控制器按鍵</string>
+    <string name="summary_headset_buttons">每個按鍵在遊戲裡的作用，以及按住左側握把鍵時的作用</string>
+
+    <string name="headset_buttons_hint">兩個搖桿固定對應遊戲手把的搖桿。按住左側握把鍵時，使用第二欄的功能。握把鍵本身在遊戲裡沒有作用。</string>
+    <string name="headset_alone">單獨按</string>
+    <string name="headset_with_grip">按住左握把鍵時</string>
+    <string name="headset_grip_and">左握把鍵 + %1$s</string>
+    <string name="headset_reset">恢復預設</string>
+    <string name="headset_reset_confirm">把 Touch 控制器的所有按鍵恢復成預設功能？</string>
+    <string name="headset_left_trigger">左扳機</string>
+    <string name="headset_right_trigger">右扳機</string>
+    <string name="headset_right_grip">右握把鍵</string>
+    <string name="headset_menu_button">選單鍵（左控制器）</string>
+    <string name="headset_left_stick">按下左搖桿</string>
+    <string name="headset_right_stick">按下右搖桿</string>
+
+    <string name="headset_menu">頭戴裝置選單</string>
+    <string name="headset_resume">回到遊戲</string>
+    <string name="headset_size">螢幕大小</string>
+    <string name="headset_distance">距離</string>
+    <string name="headset_metres">%1$.1f 公尺</string>
+    <string name="headset_centre">把螢幕移到我看的方向</string>
+    <string name="headset_disconnect">中斷連線，遊戲繼續執行</string>
+    <string name="headset_quit">結束遊戲</string>
+    <string name="headset_panel_keys">搖桿：選擇和調整 · A：確定 · B：返回</string>
+    <string name="headset_hint">頭戴裝置選單：%1$s</string>
+    <string name="headset_try_again">重試</string>
+    <string name="headset_back">回到電腦清單</string>
+
+    <string name="headset_failed_title">VR 沒有啟動</string>
+    <string name="headset_failed">可以改在一般視窗中串流。Touch 控制器在視窗裡不能當遊戲手把，藍牙手把可以。\n\n%1$s</string>
+    <string name="headset_use_window">以後都用視窗</string>
+</resources>

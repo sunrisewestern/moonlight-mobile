@@ -556,6 +556,21 @@
             android:title="@string/page_gamepad">
 
             <PreferenceCategory
+                android:title="@string/settings_headset"
+                app:iconSpaceReserved="false">
+                <CheckBoxPreference
+                    android:defaultValue="true"
+                    android:key="checkbox_headset_immersive"
+                    android:summary="@string/summary_headset_immersive"
+                    android:title="@string/title_headset_immersive"
+                    app:iconSpaceReserved="false" />
+                <Preference
+                    android:key="option_headset_buttons"
+                    android:summary="@string/summary_headset_buttons"
+                    android:title="@string/title_headset_buttons"
+                    app:iconSpaceReserved="false" />
+            </PreferenceCategory>
+            <PreferenceCategory
                 android:title="@string/settings_basic"
                 app:iconSpaceReserved="false">
                 <com.limelight.preferences.SeekBarPreference

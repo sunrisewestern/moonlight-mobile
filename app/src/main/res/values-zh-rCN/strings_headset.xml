@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The immersive view on Meta Quest headsets -->
+    <string name="settings_headset">Meta Quest 头显</string>
+    <string name="title_headset_immersive">在 VR 大屏幕中串流</string>
+    <string name="summary_headset_immersive">Touch 手柄在里面当游戏手柄用。关闭后在普通窗口中串流</string>
+    <string name="title_headset_buttons">Touch 手柄按键</string>
+    <string name="summary_headset_buttons">每个键在游戏里的作用，以及按住左侧握键时的作用</string>
+
+    <string name="headset_buttons_hint">两个摇杆固定对应游戏手柄的摇杆。按住左侧握键时，使用第二列的功能。握键本身在游戏里没有作用。</string>
+    <string name="headset_alone">单独按</string>
+    <string name="headset_with_grip">按住左握键时</string>
+    <string name="headset_grip_and">左握键 + %1$s</string>
+    <string name="headset_reset">恢复默认</string>
+    <string name="headset_reset_confirm">把 Touch 手柄的所有按键恢复成默认功能？</string>
+    <string name="headset_left_trigger">左扳机</string>
+    <string name="headset_right_trigger">右扳机</string>
+    <string name="headset_right_grip">右握键</string>
+    <string name="headset_menu_button">菜单键（左手柄）</string>
+    <string name="headset_left_stick">按下左摇杆</string>
+    <string name="headset_right_stick">按下右摇杆</string>
+
+    <string name="headset_menu">头显菜单</string>
+    <string name="headset_resume">回到游戏</string>
+    <string name="headset_size">屏幕大小</string>
+    <string name="headset_distance">距离</string>
+    <string name="headset_metres">%1$.1f 米</string>
+    <string name="headset_centre">把屏幕移到我看的方向</string>
+    <string name="headset_disconnect">断开连接，游戏继续运行</string>
+    <string name="headset_quit">退出游戏</string>
+    <string name="headset_panel_keys">摇杆：选择和调整 · A：确定 · B：返回</string>
+    <string name="headset_hint">头显菜单：%1$s</string>
+    <string name="headset_try_again">重试</string>
+    <string name="headset_back">回到电脑列表</string>
+
+    <string name="headset_failed_title">VR 没有启动</string>
+    <string name="headset_failed">可以改在普通窗口中串流。Touch 手柄在窗口里不能当游戏手柄，蓝牙手柄可以。\n\n%1$s</string>
+    <string name="headset_use_window">以后都用窗口</string>
+</resources>

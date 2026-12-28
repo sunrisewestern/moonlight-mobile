@@ -18,8 +18,8 @@ import java.util.Map;
 import java.util.Set;
 
 /** Lets the user choose what a button sends: a single key, a combination or several buttons at once. */
-final class OutputPicker extends LinearLayout {
-    interface Listener {
+public final class OutputPicker extends LinearLayout {
+    public interface Listener {
         /** Each inner list is one button. */
         void onPicked(List<List<Output>> buttons);
 
@@ -30,6 +30,7 @@ final class OutputPicker extends LinearLayout {
 
     private final Ui ui;
     private final boolean adding;
+    private final List<Output> functions;
     private final Listener listener;
     private final Set<Output> selected = new LinkedHashSet<>();
     private final Map<Output, TextView> chips = new LinkedHashMap<>();
@@ -40,9 +41,15 @@ final class OutputPicker extends LinearLayout {
 
     /** Without {@code adding} it edits the outputs of an existing button. */
     OutputPicker(Ui ui, int title, boolean adding, List<Output> initial, Listener listener) {
+        this(ui, ui.context.getString(title), adding, initial, Output.ofKind(Output.Kind.APP), listener);
+    }
+
+    /** With only these functions of the app. */
+    public OutputPicker(Ui ui, CharSequence title, boolean adding, List<Output> initial, List<Output> functions, Listener listener) {
         super(ui.context);
         this.ui = ui;
         this.adding = adding;
+        this.functions = functions;
         this.listener = listener;
         selected.addAll(initial);
         setOrientation(VERTICAL);
@@ -51,7 +58,7 @@ final class OutputPicker extends LinearLayout {
         setClickable(true);
 
         LinearLayout header = ui.row();
-        ui.addToRow(header, ui.heading(ui.context.getString(title)), 1);
+        ui.addToRow(header, ui.heading(title), 1);
         ui.addToRow(header, ui.iconButton("close", R.string.touch_close, listener::onClose), 0);
         ui.add(this, header, 0);
 
@@ -118,7 +125,7 @@ final class OutputPicker extends LinearLayout {
                 section(R.string.touch_tab_mouse, Output.ofKind(Output.Kind.MOUSE, Output.Kind.WHEEL));
                 break;
             default:
-                section(R.string.touch_tab_functions, Output.ofKind(Output.Kind.APP));
+                section(R.string.touch_tab_functions, functions);
                 break;
         }
     }
@@ -175,7 +182,7 @@ final class OutputPicker extends LinearLayout {
     }
 
     /** All outputs in the order in which they are pressed. */
-    static String describe(Context context, List<Output> outputs) {
+    public static String describe(Context context, List<Output> outputs) {
         List<Output> sorted = new ArrayList<>(outputs);
         Output.sortForChord(sorted);
         List<String> names = new ArrayList<>();

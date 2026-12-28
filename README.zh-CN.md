@@ -20,6 +20,7 @@
 - **战斗页和菜单页**：战斗时屏蔽按键之间的误触；切到菜单页后，直接点画面就是鼠标点击，适合整理背包和天赋树。
 - **看清画面**：按住“按住隐藏按键”这个功能键，所有按键都会消失，松手恢复。期间按键照常有效，可以继续移动。在布局编辑器里点“添加 → 功能”就能加上它。
 - **用手机当手柄**：在大屏幕上看画面，手机只负责操作，见[下文](#用手机当手柄)。
+- **Meta Quest 3**：在 VR 大屏幕上玩，用 Touch 手柄或蓝牙手柄操作，见[下文](#在-meta-quest-3-上玩)。
 - **可视化编辑**：在串流画面上直接拖动和双指缩放，支持多选、对齐、撤销和重做。调整不透明度时面板会自动让开，直接看到按键在游戏里的实际效果。不串流时也可以竖着拿手机编辑：上面是横屏布局，下面是选项，点旋转按钮可以切换横屏或竖屏。
 - **AI 助手**：告诉它技能和按键，它就能建好按钮、图标和整套布局；也能调整现有布局、解答和修改设置。改动先给你预览，由你决定是否应用。
 - **设置按主题分页，可以搜索**，中英文和常见说法都能找到。
@@ -108,6 +109,30 @@
 
 退出这个模式只会断开手机，大屏幕上的游戏会继续运行。
 
+## 在 Meta Quest 3 上玩
+
+在头显上，串流会在 VR 大屏幕中打开，Touch 手柄当作 Xbox 手柄使用，触控按键在这里不起作用。这是新功能，只针对 Quest 3 编写。
+
+1. 为头显打开开发者模式，连接电脑，用 `adb install -r <文件>` 安装 `arm64-v8a` 的 APK。应用在资源库的 **未知来源** 里。
+2. 打开应用，像在手机上一样配对电脑并启动游戏。电脑列表和设置是普通窗口。
+3. 屏幕会出现在你看的方向。按住 **左握键** 再按下 **右摇杆**，打开头显菜单：可以调整屏幕大小和距离、把屏幕移到你看的方向、断开连接和退出游戏。
+
+| Touch 手柄 | 单独按 | 按住左握键时 |
+| --- | --- | --- |
+| 摇杆 | 左、右摇杆 | 相同 |
+| 扳机 | LT、RT | LT、RT |
+| 右握键 | RB | LB |
+| A、B、X、Y | A、B、X、Y | ←、→、↓、↑ |
+| 菜单键 | Menu | View |
+| 按下左摇杆 | L3 | L3 |
+| 按下右摇杆 | R3 | 头显菜单 |
+
+配合 [POE2 预设的键位](#poe2-预设的键位)，普通攻击在右握键，第二组技能用左扳机，药剂和地图是左握键加 A、B、X。
+
+每个键都可以在 **设置 → 手柄 → Touch 手柄按键** 里修改，也可以改成键盘按键和组合键。和头显配对的蓝牙手柄可以同时使用。
+
+如果 VR 没有启动，请关闭 **设置 → 手柄 → 在 VR 大屏幕中串流**。之后串流会在普通窗口中打开，窗口里只能用蓝牙手柄。VR 里暂时没有 HDR、性能信息，也不能用鼠标和键盘。
+
 ## AI 助手
 
 1. 在 **设置 → AI 助手** 里添加一个 AI 服务：Claude、OpenAI、Gemini、DeepSeek、通义千问、Kimi、智谱等，填入自己的 API 密钥并选择模型。也可以使用自己电脑上的 Ollama 或 LM Studio，以及任何兼容 OpenAI 或 Anthropic 接口的服务。
@@ -175,7 +200,7 @@ cd thumblight
 
 没有设置时，使用 `app/signing/shared.keystore` 签名。这是公开的密钥，只用来保证不同电脑构建的版本可以互相覆盖安装。如果要公开发布，请换成自己的密钥。
 
-触控布局的代码在 [`app/src/main/java/com/limelight/touchlayout`](app/src/main/java/com/limelight/touchlayout)，AI 助手在 [`ai`](app/src/main/java/com/limelight/ai)，备份在 [`backup`](app/src/main/java/com/limelight/backup)，其余部分尽量保持与 Artemis 一致，方便合并上游更新。
+触控布局的代码在 [`app/src/main/java/com/limelight/touchlayout`](app/src/main/java/com/limelight/touchlayout)，AI 助手在 [`ai`](app/src/main/java/com/limelight/ai)，备份在 [`backup`](app/src/main/java/com/limelight/backup)，头显界面在 [`xr`](app/src/main/java/com/limelight/xr)，其余部分尽量保持与 Artemis 一致，方便合并上游更新。
 
 ## 许可和致谢
 
@@ -184,3 +209,4 @@ cd thumblight
 - [Moonlight](https://github.com/moonlight-stream/moonlight-android) 和 [Artemis](https://github.com/ClassicOldSong/moonlight-android)：GPLv3
 - 内置图标来自 [Material Design Icons](https://pictogrammers.com/library/mdi/)：Apache 2.0
 - 简繁对照表来自 [OpenCC](https://github.com/BYVoid/OpenCC)：Apache 2.0
+- Khronos Group 的 [OpenXR 加载库](https://github.com/KhronosGroup/OpenXR-SDK-Source)：Apache 2.0

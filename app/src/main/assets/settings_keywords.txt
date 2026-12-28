@@ -38,6 +38,8 @@ checkbox_vibrate_fallback|振动 手机 vibration phone 振動
 checkbox_enable_device_rumble|振动 手机 vibration phone 振動
 seekbar_vibrate_fallback_strength|振动 力度 vibration intensity 振動
 checkbox_mouse_emulation|光标 指针 cursor pointer 游標
+checkbox_headset_immersive|沉浸 头显 眼镜 虚拟现实 quest vr immersive headset 頭戴裝置 虛擬實境
+option_headset_buttons|按键映射 改键 头显 手柄 quest vr touch remap mapping 按鍵對應
 checkbox_gamepad_motion_sensors|陀螺仪 体感 gyro 陀螺儀
 checkbox_gamepad_motion_fallback|陀螺仪 体感 手机 gyro 陀螺儀
 checkbox_force_device_motion|陀螺仪 体感 手机 gyro 陀螺儀

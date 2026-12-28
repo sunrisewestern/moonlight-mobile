@@ -30,6 +30,7 @@ import com.limelight.utils.Messages;
 import com.limelight.utils.ServerHelper;
 import com.limelight.utils.ShortcutHelper;
 import com.limelight.utils.UiHelper;
+import com.limelight.xr.Headset;
 
 import android.app.ActivityManager;
 import android.app.AlertDialog;
@@ -149,6 +150,7 @@ public class PcView extends LocalizedActivity implements AdapterFragmentCallback
         }
 
         // Set default preferences if we've never been run
+        Headset.applyDefaults(this);
         PreferenceManager.setDefaultValues(this, R.xml.preferences, false);
 
         // Set the correct layout for the PC grid
@@ -372,6 +374,7 @@ public class PcView extends LocalizedActivity implements AdapterFragmentCallback
 
         // Display a decoder crash notification if we've returned after a crash
         UiHelper.showDecoderCrashDialog(this);
+        Headset.showFailure(this);
 
         refreshProfileButton();
 

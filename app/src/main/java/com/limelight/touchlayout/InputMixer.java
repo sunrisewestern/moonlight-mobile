@@ -37,6 +37,9 @@ public final class InputMixer {
     private final Set<Output> lifted = new HashSet<>();
     private final Map<Object, float[]> leftStick = new LinkedHashMap<>();
     private final Map<Object, float[]> rightStick = new LinkedHashMap<>();
+    /** How far triggers with a position are pulled. Those that are only up or down are holders. */
+    private final Map<Object, Float> leftTriggers = new LinkedHashMap<>();
+    private final Map<Object, Float> rightTriggers = new LinkedHashMap<>();
     /** Buttons, left and right stick and triggers as last sent. */
     private int[] sent = new int[7];
 
@@ -95,6 +98,15 @@ public final class InputMixer {
         (right ? rightStick : leftStick).remove(source);
     }
 
+    /** Pulls a trigger from 0 to 1. If several controls pull the same trigger, the furthest one counts. */
+    public void setTrigger(boolean right, Object source, float position) {
+        (right ? rightTriggers : leftTriggers).put(source, Math.max(0, Math.min(1, position)));
+    }
+
+    public void clearTrigger(boolean right, Object source) {
+        (right ? rightTriggers : leftTriggers).remove(source);
+    }
+
     private void send(Output output, boolean down) {
         switch (output.kind) {
             case KEY:
@@ -134,8 +146,8 @@ public final class InputMixer {
      */
     public void commit() {
         int buttons = 0;
-        byte leftTrigger = 0;
-        byte rightTrigger = 0;
+        byte leftTrigger = furthest(leftTriggers);
+        byte rightTrigger = furthest(rightTriggers);
         float[] leftKeys = new float[2];
         float[] rightKeys = new float[2];
         for (Output output : holders.keySet()) {
@@ -176,6 +188,14 @@ public final class InputMixer {
         return length <= 1 ? position : new float[]{position[0] / length, position[1] / length};
     }
 
+    private static byte furthest(Map<Object, Float> positions) {
+        float furthest = 0;
+        for (float position : positions.values()) {
+            furthest = Math.max(furthest, position);
+        }
+        return (byte) Math.round(furthest * 0xFF);
+    }
+
     private static int axis(float value) {
         return Math.round(value * 0x7FFE);
     }
@@ -189,6 +209,8 @@ public final class InputMixer {
         }
         leftStick.clear();
         rightStick.clear();
+        leftTriggers.clear();
+        rightTriggers.clear();
         commit();
     }
 }

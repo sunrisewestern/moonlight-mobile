@@ -23,6 +23,7 @@ import com.limelight.nvstream.http.NvApp;
 import com.limelight.nvstream.http.NvHTTP;
 import com.limelight.nvstream.jni.MoonBridge;
 import com.limelight.preferences.PreferenceConfiguration;
+import com.limelight.xr.Headset;
 
 import org.xmlpull.v1.XmlPullParserException;
 
@@ -93,7 +94,9 @@ public class ServerHelper {
                                            boolean withVDisplay) {
         Intent gameIntent = null;
         PreferenceConfiguration prefConfig = PreferenceConfiguration.readPreferences(parent);
-        if (app.isRemoteInput()) {
+        // Input for a game on another screen has nothing to show in a headset
+        boolean immersive = !app.isRemoteInput() && Headset.isImmersive(parent);
+        if (app.isRemoteInput() || immersive) {
             // There is nothing to see, and the controls belong on this screen
             prefConfig.enableFullExDisplay = false;
         }
@@ -136,7 +139,7 @@ public class ServerHelper {
             }
         }
 
-        return gameIntent;
+        return immersive ? Headset.immersive(parent, gameIntent) : gameIntent;
     }
 
     @RequiresApi(api = Build.VERSION_CODES.O)

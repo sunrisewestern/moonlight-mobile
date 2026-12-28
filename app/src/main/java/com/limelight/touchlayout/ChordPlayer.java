@@ -7,7 +7,7 @@ import java.util.List;
  * Plays one press of a button. The outputs of a combination go down one after the other, stay down
  * as long as the finger does, and are released at the same moment.
  */
-final class ChordPlayer {
+public final class ChordPlayer {
     /** A shorter press can fall between two frames of the game and be missed. */
     static final int MIN_HOLD_MS = 40;
     /** How long an output has to be up for the game to see a new press. */
@@ -31,14 +31,14 @@ final class ChordPlayer {
     private long endsAt;
     private long pressedAt;
 
-    ChordPlayer(InputMixer mixer, Clock clock, List<Output> chord, int stepMs) {
+    public ChordPlayer(InputMixer mixer, Clock clock, List<Output> chord, int stepMs) {
         this.mixer = mixer;
         this.clock = clock;
         this.chord = chord;
         this.stepMs = stepMs;
     }
 
-    void start(long delayMs) {
+    public void start(long delayMs) {
         endsAt = clock.now() + delayMs + (long) stepMs * chord.size() + GAP_MS + MIN_HOLD_MS;
         if (delayMs > 0) {
             clock.post(advance, delayMs);
@@ -76,7 +76,7 @@ final class ChordPlayer {
     }
 
     /** The finger is gone. A quick tap is still played in full. */
-    void release() {
+    public void release() {
         if (released || finished) {
             return;
         }
@@ -126,7 +126,7 @@ final class ChordPlayer {
     }
 
     /** Stops without playing the rest and without telling anyone. */
-    void abort() {
+    public void abort() {
         stop();
         finished = true;
     }
@@ -136,7 +136,7 @@ final class ChordPlayer {
     }
 
     /** Runs a task when the press is over, or now if it already is. */
-    void whenFinished(Runnable task) {
+    public void whenFinished(Runnable task) {
         if (finished) {
             task.run();
         } else {
