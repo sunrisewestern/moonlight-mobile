@@ -2,6 +2,7 @@ name: Build
 
 on:
   push:
+    branches: ['**']
   workflow_dispatch:
 
 permissions:
@@ -9,12 +10,16 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A release is not stopped halfway
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      version: ${{ steps.apks.outputs.version }}
+      signed: ${{ steps.apks.outputs.signed }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -45,6 +50,7 @@ jobs:
       # Signed with the key of RunAnalyzer, from secrets with the same names as there. Without them, for
       # example in a fork, the APKs get the public key in app/signing, but nothing can be released.
       - name: Build the APKs
+        id: apks
         env:
           KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           ORG_GRADLE_PROJECT_HEALTHANALYZER_STORE_PASSWORD: ${{ secrets.HEALTHANALYZER_STORE_PASSWORD }}
@@ -55,14 +61,12 @@ jobs:
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -di > "$RUNNER_TEMP/release.jks"
             export ORG_GRADLE_PROJECT_HEALTHANALYZER_STORE_FILE="$RUNNER_TEMP/release.jks"
-          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            echo "::error::A release needs the secret RELEASE_KEYSTORE_BASE64 and the three HEALTHANALYZER_ secrets."
-            exit 1
           else
-            echo "::warning::RELEASE_KEYSTORE_BASE64 is not set. The APKs are signed with the public key."
+            echo "::warning::RELEASE_KEYSTORE_BASE64 is not set. The APKs are signed with the public key and not released."
           fi
           ./gradlew :app:assembleNonRoot_gameRelease
           version=$(sed -n 's/.*versionName "\(.*\)"/\1/p' app/build.gradle)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           mkdir apks
           for abi in arm64-v8a armeabi-v7a x86_64; do
             cp app/build/outputs/apk/nonRoot_game/release/*-$abi-release.apk "apks/Thumblight-$version-$abi.apk"
@@ -78,6 +82,7 @@ jobs:
               fi
             done
             echo "Signed with the certificate $CERTIFICATE"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
           fi
 
       # Not zipped, so that it can be downloaded and opened on a phone
@@ -91,9 +96,9 @@ jobs:
           name: all-apks
           path: apks/
 
-  # Pushing a tag such as v1.0.0 publishes a release
+  # A new versionName on main is released, with a tag such as v1.0.0
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.signed == 'true'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -103,6 +108,14 @@ jobs:
         with:
           name: all-apks
           path: apks
-      - run: gh release create "$GITHUB_REF_NAME" apks/*.apk --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+      - name: Release the version if it is new
+        run: |
+          releases=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName --jq '.[].tagName')
+          if grep -qxF "$TAG" <<< "$releases"; then
+            echo "$TAG is already released"
+          else
+            gh release create "$TAG" apks/*.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" --generate-notes
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.build.outputs.version }}

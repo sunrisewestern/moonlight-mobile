@@ -171,7 +171,7 @@ cd moonlight-mobile
 ./gradlew :app:testNonRoot_gameDebugUnitTest    # tests
 ```
 
-The releases are signed with the same key as [RunAnalyzer](https://github.com/sunrisewestern/RunAnalyzer), which is not part of the repository. A build uses it if `HEALTHANALYZER_STORE_FILE`, `HEALTHANALYZER_STORE_PASSWORD`, `HEALTHANALYZER_KEY_ALIAS` and `HEALTHANALYZER_KEY_PASSWORD` are set in `~/.gradle/gradle.properties`. GitHub Actions takes the last three from secrets of the same name, and the key itself from the secret `RELEASE_KEYSTORE_BASE64`. Pushing a tag such as `v1.0.0` publishes a release, but only with this key.
+The releases are signed with the same key as [RunAnalyzer](https://github.com/sunrisewestern/RunAnalyzer), which is not part of the repository. A build uses it if `HEALTHANALYZER_STORE_FILE`, `HEALTHANALYZER_STORE_PASSWORD`, `HEALTHANALYZER_KEY_ALIAS` and `HEALTHANALYZER_KEY_PASSWORD` are set in `~/.gradle/gradle.properties`. GitHub Actions takes the last three from secrets of the same name, and the key itself from the secret `RELEASE_KEYSTORE_BASE64`. A new `versionName` in `app/build.gradle` is released with its tag as soon as it is on `main` and the tests pass, but only with this key. Increase `versionCode` as well.
 
 Without them, builds are signed with `app/signing/shared.keystore`. This key is public and only makes sure that versions built on different computers can be installed over each other. Use your own key if you publish the app.
 
