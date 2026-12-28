@@ -3,6 +3,7 @@ name: Build
 on:
   push:
     branches: ['**']
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -11,19 +12,27 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   # A release is not stopped halfway
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     outputs:
-      version: ${{ steps.apks.outputs.version }}
       signed: ${{ steps.apks.outputs.signed }}
     steps:
       - uses: actions/checkout@v6
         with:
           submodules: recursive
+
+      - name: Compare the tag with the version of the app
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version=$(sed -n 's/.*versionName "\(.*\)"/\1/p' app/build.gradle)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but versionName in app/build.gradle is $version."
+            exit 1
+          fi
 
       - uses: actions/setup-java@v5
         with:
@@ -66,7 +75,6 @@ jobs:
           fi
           ./gradlew :app:assembleNonRoot_gameRelease
           version=$(sed -n 's/.*versionName "\(.*\)"/\1/p' app/build.gradle)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
           mkdir apks
           for abi in arm64-v8a armeabi-v7a x86_64; do
             cp app/build/outputs/apk/nonRoot_game/release/*-$abi-release.apk "apks/Thumblight-$version-$abi.apk"
@@ -96,9 +104,9 @@ jobs:
           name: all-apks
           path: apks/
 
-  # A new versionName on main is released, with a tag such as v1.0.0
+  # Only a pushed tag such as v1.0.0 is released
   release:
-    if: github.ref == 'refs/heads/main' && needs.build.outputs.signed == 'true'
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && needs.build.outputs.signed == 'true'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -108,14 +116,8 @@ jobs:
         with:
           name: all-apks
           path: apks
-      - name: Release the version if it is new
-        run: |
-          releases=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName --jq '.[].tagName')
-          if grep -qxF "$TAG" <<< "$releases"; then
-            echo "$TAG is already released"
-          else
-            gh release create "$TAG" apks/*.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" --generate-notes
-          fi
+      - name: Release the tag
+        run: gh release create "$TAG" apks/*.apk --repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: v${{ needs.build.outputs.version }}
+          TAG: ${{ github.ref_name }}

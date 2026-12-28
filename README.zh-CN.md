@@ -171,7 +171,7 @@ cd thumblight
 ./gradlew :app:testNonRoot_gameDebugUnitTest    # 测试
 ```
 
-正式版使用和 [RunAnalyzer](https://github.com/sunrisewestern/RunAnalyzer) 相同的签名密钥，密钥不在仓库里。在 `~/.gradle/gradle.properties` 里设置了 `HEALTHANALYZER_STORE_FILE`、`HEALTHANALYZER_STORE_PASSWORD`、`HEALTHANALYZER_KEY_ALIAS` 和 `HEALTHANALYZER_KEY_PASSWORD` 时，构建就会使用它。GitHub Actions 从同名的 Secrets 读取后三项，密钥文件本身来自 `RELEASE_KEYSTORE_BASE64`。`app/build.gradle` 里的 `versionName` 换成新版本号并进入 `main` 后，测试通过就会自动创建标签并发布正式版，没有这把密钥则不会发布。`versionCode` 也要一起增加。
+正式版使用和 [RunAnalyzer](https://github.com/sunrisewestern/RunAnalyzer) 相同的签名密钥，密钥不在仓库里。在 `~/.gradle/gradle.properties` 里设置了 `HEALTHANALYZER_STORE_FILE`、`HEALTHANALYZER_STORE_PASSWORD`、`HEALTHANALYZER_KEY_ALIAS` 和 `HEALTHANALYZER_KEY_PASSWORD` 时，构建就会使用它。GitHub Actions 从同名的 Secrets 读取后三项，密钥文件本身来自 `RELEASE_KEYSTORE_BASE64`。要发布新版本，先增加 `app/build.gradle` 里的 `versionName` 和 `versionCode`，再推送版本号相同的标签，例如 `v1.2.0`。测试通过后会自动发布正式版，没有这把密钥则不会发布。只推送到 `main` 不会发布。
 
 没有设置时，使用 `app/signing/shared.keystore` 签名。这是公开的密钥，只用来保证不同电脑构建的版本可以互相覆盖安装。如果要公开发布，请换成自己的密钥。
 
