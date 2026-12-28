@@ -1129,7 +1129,7 @@
                 android:title="@string/title_debug_info"
                 app:iconSpaceReserved="false" />
             <com.limelight.preferences.WebLauncherPreference
-                url="https://github.com/sunrisewestern/moonlight-mobile"
+                url="https://github.com/sunrisewestern/thumblight"
                 android:key="option_software_release"
                 android:summary="@string/summary_project_page"
                 android:title="@string/title_software_update"
