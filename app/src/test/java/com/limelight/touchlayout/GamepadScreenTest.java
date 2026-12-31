@@ -12,6 +12,7 @@ import android.app.Application;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.view.View;
 import android.widget.ListAdapter;
 
@@ -51,6 +52,7 @@ public class GamepadScreenTest {
         // A service that only exists on devices of NVIDIA
         shadowOf((Application) context).declareComponentUnbindable(
                 new ComponentName("com.nvidia.blakepairing", "com.nvidia.blakepairing.AccessoryService"));
+        shadowOf(context.getPackageManager()).setSystemFeature(PackageManager.FEATURE_TOUCHSCREEN, true);
         // The user normally plays with a real gamepad
         PreferenceManager.getDefaultSharedPreferences(context).edit()
                 .putBoolean("checkbox_show_onscreen_controls", false).commit();
@@ -103,8 +105,13 @@ public class GamepadScreenTest {
         assertTrue(TestApp.shows(game.getWindow().getDecorView(), store.library().gameOf(expected.id).name));
     }
 
-    private List<String> menu(Game game) {
+    static List<String> menu(Game game) {
         new GameMenu(game).showMenu(null); // the activity stops before that if there is no decoder
+        return texts();
+    }
+
+    /** What the menu on the screen offers. */
+    static List<String> texts() {
         ListAdapter options = ((AlertDialog) ShadowDialog.getLatestDialog()).getListView().getAdapter();
         TestApp.waitUntil(() -> options.getCount() > 0);
         List<String> texts = new ArrayList<>();

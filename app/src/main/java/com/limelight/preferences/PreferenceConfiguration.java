@@ -6,8 +6,11 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.view.Display;
 
+import androidx.preference.PreferenceManager;
+
 import com.limelight.nvstream.jni.MoonBridge;
 import com.limelight.profiles.ProfilesManager;
+import com.limelight.utils.UiHelper;
 
 public class PreferenceConfiguration {
 
@@ -698,6 +701,10 @@ private static int getFramePacingValue(Context context) {
                 .remove(UNLOCK_FPS_STRING)
                 .remove(FULL_RANGE_PREF_STRING)
                 .apply();
+        if (UiHelper.isTelevision(context)) {
+            // The usual resolution of a TV can be the reason for the crashes
+            prefs.edit().putString(RESOLUTION_PREF_STRING, DEFAULT_RESOLUTION).apply();
+        }
     }
 
     public static boolean isShieldAtvFirmwareWithBrokenHdr() {
@@ -784,6 +791,11 @@ private static int getFramePacingValue(Context context) {
         }
         else {
             // Use the new preference location
+            SharedPreferences own = PreferenceManager.getDefaultSharedPreferences(context);
+            if (!own.contains(RESOLUTION_PREF_STRING) && UiHelper.isTelevision(context)) {
+                // 720p looks blurred on a TV. Like the small icons, this has to be written for the settings page
+                own.edit().putString(RESOLUTION_PREF_STRING, RES_1080P).apply();
+            }
             String resStr = prefs.getString(RESOLUTION_PREF_STRING, PreferenceConfiguration.DEFAULT_RESOLUTION);
 
             // Convert legacy resolution strings to the new style

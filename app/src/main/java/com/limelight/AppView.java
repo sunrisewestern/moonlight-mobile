@@ -691,6 +691,7 @@ public class AppView extends LocalizedActivity implements AdapterFragmentCallbac
             @Override
             public void run() {
                 boolean updated = false;
+                boolean wasEmpty = appGridAdapter.getCount() == 0;
 
                 // First handle app updates and additions
                 for (NvApp app : appList) {
@@ -755,6 +756,9 @@ public class AppView extends LocalizedActivity implements AdapterFragmentCallbac
 
                 if (updated) {
                     appGridAdapter.notifyDataSetChanged();
+                    if (wasEmpty) {
+                        UiHelper.selectFilledList(AppView.this);
+                    }
                 }
             }
         });
@@ -797,7 +801,8 @@ public class AppView extends LocalizedActivity implements AdapterFragmentCallbac
             }
         });
         // The last apps must not stay below the buttons
-        UiHelper.applyStatusBarPadding(listView, GamepadMode.isAvailable(this) ? (int) UiHelper.dpToPx(this, 88) : 0);
+        UiHelper.applyStatusBarPadding(listView, GamepadMode.isAvailable(this) || UiHelper.isTelevision(this)
+                ? (int) UiHelper.dpToPx(this, 88) : 0);
         registerForContextMenu(listView);
         listView.requestFocus();
     }

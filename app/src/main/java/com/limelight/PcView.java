@@ -878,6 +878,9 @@ public class PcView extends LocalizedActivity implements AdapterFragmentCallback
 
         // Notify the view that the data has changed
         pcGridAdapter.notifyDataSetChanged();
+        if (existingEntry == null && pcGridAdapter.getCount() == 1) {
+            UiHelper.selectFilledList(this);
+        }
     }
 
     @Override

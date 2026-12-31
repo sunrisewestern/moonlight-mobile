@@ -414,7 +414,7 @@ public class Game extends LocalizedActivity implements SurfaceHolder.Callback,
         }
 
         onExternelDisplay = currentDisplay.getDisplayId() != Display.DEFAULT_DISPLAY;
-        if (onExternelDisplay) {
+        if (onExternelDisplay || !getPackageManager().hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)) {
             // On-screen controls would be out of reach
             prefConfig.onscreenController = false;
         }
@@ -2545,11 +2545,30 @@ public class Game extends LocalizedActivity implements SurfaceHolder.Callback,
     public void toggleKeyboard() {
         if (isOnExternalDisplay()) {
             ExternalDisplayControlActivity.toggleKeyboard();
+        } else if (UiHelper.isTelevision(this)) {
+            streamContainer.typeWithRemote();
         } else {
             LimeLog.info("Toggling keyboard overlay");
             InputMethodManager inputManager = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
             inputManager.toggleSoftInput(0, 0);
         }
+    }
+
+    /**
+     * Opens the password field on the lock screen of the PC and the keyboard of the TV for it. Windows ignores
+     * keys there until its lock screen has the focus, but it takes a click, here between the clock and the picture
+     * of the account, where nothing else reacts to it.
+     */
+    public void unlockComputer() {
+        conn.sendMousePosition((short) 50, (short) 20, (short) 100, (short) 100);
+        conn.sendMouseButtonDown(MouseButtonPacket.BUTTON_LEFT);
+        Handler handler = new Handler(Looper.getMainLooper());
+        handler.postDelayed(() -> conn.sendMouseButtonUp(MouseButtonPacket.BUTTON_LEFT), 60);
+        handler.postDelayed(() -> {
+            if (!isFinishing()) {
+                toggleKeyboard();
+            }
+        }, 1000); // until Windows shows the field
     }
 
     private byte getLiTouchTypeFromEvent(MotionEvent event) {

@@ -35,11 +35,37 @@ It is based on [Artemis](https://github.com/ClassicOldSong/moonlight-android) 20
 
 ## Installation
 
-Download the `arm64-v8a` APK of the [latest release](https://github.com/sunrisewestern/thumblight/releases/latest). This is the right one for all phones of recent years. The app needs Android 5.0 or later, and Android 7.0 to cut icons out of the picture.
+Download the `arm64-v8a` APK of the [latest release](https://github.com/sunrisewestern/thumblight/releases/latest). This is the right one for all phones of recent years. For a TV, see [below](#on-a-tv). The app needs Android 5.0 or later, and Android 7.0 to cut icons out of the picture.
 
 It has its own application ID, so it can be installed next to Moonlight and Artemis. Up to version 1.0.0 it was called Moonlight Mobile. Newer versions install over it and keep the settings and layouts, and the backups are still named `MoonlightMobile`.
 
 Builds from before the release of 1.0.0 were signed with another key, and Android does not install the release over them. Save a [backup](#backup) to a file or WebDAV first, uninstall the old app, install the release and restore the backup. The PC has to be paired again.
+
+### On a TV
+
+The app also runs on the Chromecast with Google TV and on other devices with Android TV. There it shows the game, and you play with a real gamepad or [with the phone](#using-the-phone-as-a-gamepad).
+
+The Chromecast with Google TV needs the `armeabi-v7a` APK, although its processor would be able to run the other one. On other TVs, use this one if Android refuses `arm64-v8a`. To install it from a computer with [adb](https://developer.android.com/tools/adb):
+
+1. On the TV, open **Settings → System → About** and press OK on **Android TV OS build** seven times. This shows the developer options.
+2. Turn on **Wireless debugging** under **System → Developer options**, and choose **Pair device with pairing code** there.
+3. On the computer, in the same network, enter the address and the code that belong to the pairing. Then connect to the address on the page before, which has another port:
+
+```sh
+adb pair <address>:<pairing port>
+adb connect <address>:<port>
+adb -s <address>:<port> install -r Thumblight-<version>-armeabi-v7a.apk
+```
+
+On the PC, Apollo gives all permissions only to the first device that was paired. If the TV shows error 403 when a game starts, open the **PIN** page of Apollo and allow the TV to launch apps, and also gamepad, mouse and keyboard input.
+
+What is different on a TV:
+
+- A new installation streams with 1080p, 60 FPS and 20 Mbps instead of 720p.
+- Hold OK on a PC or a game for more options. During a stream, Back on the remote control opens the menu.
+- To unlock Windows with the remote control, open the menu and choose **Unlock the PC**. It clicks on the lock screen, so that the password field appears, and shows a keyboard. Type the password and press the arrow key **→** of the keyboard, which is Enter. For other text, choose **Show soft keyboard**. Back closes the keyboard.
+- Touch controls and all settings for them are hidden, because there is no touchscreen.
+- Many TVs have no app for choosing files. Use WebDAV for [backups](#backup) then.
 
 ## POE2 quick start
 
@@ -99,7 +125,7 @@ This needs [Apollo](https://github.com/ClassicOldSong/Apollo) or its fork [Vibep
 
 1. In the web page of Apollo, turn on **Configuration → Input → Enable Input Only Mode** and save. Then tap **Restart Apollo** under **Troubleshooting**, because Apollo only reads this setting when it starts. Skip this step with Vibepollo and leave the setting off: Vibepollo always offers this mode, and the setting only hides your other games while one is running.
 2. Apollo only gives the first paired device all permissions. If this phone is not the first one, open the **PIN** page of Apollo and allow **Launch Apps**, **Controller Input**, **Mouse Input** and **Keyboard Input** for it.
-3. Start the game on the big screen, with this app or any other Moonlight client. If it is this app, turn off the touch controls there.
+3. Start the game on the big screen, with this app or any other Moonlight client. If it is this app on a device with a touchscreen, turn off the touch controls there.
 4. On the phone, open the PC and tap **Use phone as gamepad**, or long-press the PC in the list and choose it there. If something is missing on the PC, the app lists what to change.
 
 The phone finds out which game is running and opens its layout, also if you start another game later. If the game is not in the list of Apollo, for example because you started it from the desktop, choose the layout in the panel behind the cog.

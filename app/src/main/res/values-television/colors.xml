@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What the remote control has selected has to be visible from a sofa -->
+    <color name="control_highlight">#B3E8B866</color>
+</resources>

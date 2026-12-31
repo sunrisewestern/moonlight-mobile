@@ -356,6 +356,7 @@
 
 	<!-- In Game menu -->
 	<string name="game_menu_toggle_keyboard">顯示軟體鍵盤</string>
+	<string name="game_menu_unlock_computer">解鎖電腦</string>
 	<string name="game_menu_toggle_hud">切換即時效能資訊</string>
 	<string name="game_menu_toggle_floating_button">切換浮動按鈕</string>
 	<string name="game_menu_select_mouse_mode">選擇滑鼠模式</string>

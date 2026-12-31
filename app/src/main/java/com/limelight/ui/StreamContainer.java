@@ -3,6 +3,8 @@ package com.limelight.ui;
 import android.content.Context;
 import android.graphics.PixelFormat;
 import android.opengl.GLSurfaceView;
+import android.os.Build;
+import android.text.InputType;
 import android.util.AttributeSet;
 import android.view.KeyEvent;
 import android.view.Surface;
@@ -11,6 +13,7 @@ import android.view.SurfaceView;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.FrameLayout;
 
 import com.limelight.Game;
@@ -49,6 +52,8 @@ public class StreamContainer extends FrameLayout implements SurfaceHolder.Callba
     private StreamMode renderMode = null;
     private InputCallbacks mInputCallbacks;
     private boolean commitTextEnabled = false;
+    /** The remote control of a TV types on the keyboard of the system, instead of being a gamepad. */
+    private boolean typingWithRemote = false;
 
     private double desiredAspectRatio;
     private boolean fillDisplay = false;
@@ -157,9 +162,22 @@ public class StreamContainer extends FrameLayout implements SurfaceHolder.Callba
         this.commitTextEnabled = enabled;
     }
 
+    /**
+     * Shows the keyboard of a TV. It only appears for something that takes text, and it needs the keys of the
+     * remote control before the game gets them. What it does not use, such as Back once it is closed, still
+     * arrives in the usual way.
+     */
+    public void typeWithRemote() {
+        typingWithRemote = true;
+        requestFocus();
+        InputMethodManager keyboard = (InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+        keyboard.restartInput(this);
+        keyboard.showSoftInput(this, 0);
+    }
+
     @Override
     public boolean onKeyPreIme(int keyCode, KeyEvent event) {
-        if (mInputCallbacks != null) {
+        if (mInputCallbacks != null && !typingWithRemote) {
             if (event.getAction() == KeyEvent.ACTION_DOWN) {
                 if (mInputCallbacks.handleKeyDown(event)) return true;
             } else if (event.getAction() == KeyEvent.ACTION_UP) {
@@ -172,6 +190,9 @@ public class StreamContainer extends FrameLayout implements SurfaceHolder.Callba
     @Override
     public void onWindowFocusChanged(boolean hasWindowFocus) {
         super.onWindowFocusChanged(hasWindowFocus);
+        if (!hasWindowFocus) {
+            typingWithRemote = false; // or Android opens the keyboard again after the menu
+        }
         if (mInputCallbacks != null) {
             mInputCallbacks.handleFocusChange(hasWindowFocus);
         }
@@ -179,11 +200,14 @@ public class StreamContainer extends FrameLayout implements SurfaceHolder.Callba
 
     @Override
     public boolean onCheckIsTextEditor() {
-        return commitTextEnabled || super.onCheckIsTextEditor();
+        return commitTextEnabled || typingWithRemote || super.onCheckIsTextEditor();
     }
 
     @Override
     public InputConnection onCreateInputConnection(EditorInfo outAttrs) {
+        if (typingWithRemote) {
+            return keysForRemote(outAttrs);
+        }
         if (!commitTextEnabled) {
             return super.onCreateInputConnection(outAttrs);
         }
@@ -197,6 +221,27 @@ public class StreamContainer extends FrameLayout implements SurfaceHolder.Callba
             @Override
             public boolean deleteSurroundingText(int beforeLength, int afterLength) {
                 return mInputCallbacks != null && mInputCallbacks.handleDeleteSurroundingText(beforeLength, afterLength) || super.deleteSurroundingText(beforeLength, afterLength);
+            }
+        };
+    }
+
+    /** Every letter becomes a key at once, because the lock screen of Windows needs keys. Nothing is learned. */
+    private InputConnection keysForRemote(EditorInfo outAttrs) {
+        outAttrs.inputType = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
+        outAttrs.imeOptions = EditorInfo.IME_ACTION_GO | EditorInfo.IME_FLAG_NO_EXTRACT_UI
+                | EditorInfo.IME_FLAG_NO_FULLSCREEN;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            outAttrs.imeOptions |= EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING;
+        }
+        return new BaseInputConnection(this, false) { // sends the text as keys
+            @Override
+            public boolean deleteSurroundingText(int beforeLength, int afterLength) {
+                for (int i = 0; i < beforeLength; i++) {
+                    sendKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL));
+                    sendKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL));
+                }
+                return true;
             }
         };
     }

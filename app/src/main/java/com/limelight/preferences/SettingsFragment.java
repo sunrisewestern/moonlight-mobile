@@ -1,6 +1,7 @@
 package com.limelight.preferences;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -54,6 +55,7 @@ import com.limelight.binding.video.MediaCodecHelper;
 import com.limelight.touchlayout.LayoutsActivity;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.FileUriUtils;
+import com.limelight.utils.UiHelper;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -232,7 +234,23 @@ public class SettingsFragment extends PreferenceFragmentCompat
     private void removeUnsupported() {
         PackageManager features = requireContext().getPackageManager();
         if (!features.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)) {
-            remove("page_touch");
+            remove("page_touch",
+                    // The way that fingers move the mouse
+                    "mouse_mode_list", "checkbox_remember_mouse_mode", "checkbox_multi_touch_gestures",
+                    "checkbox_enable_touch_sensitivity", "checkbox_enable_global_touch_sensitivity",
+                    "checkbox_enable_touch_sensitivity_rotation_auto", "seekbar_touch_sensitivity_opacity_x",
+                    "seekbar_touch_sensitivity_opacity_y", "seekbar_touchpad_sensitivity_opacity",
+                    "seekbar_touchpad_sensitivity_y_opacity",
+                    // The keyboard and the buttons on the picture
+                    "seekbar_keyboard_axi_opacity", "onscreen_keyboard_autofit", "seekbar_onscreen_keyboard_height",
+                    "seekbar_onscreen_keyboard_width", "list_onscreen_keyboard_align_mode",
+                    "checkbox_enable_sticky_modifier_key_virtual_keyboard", "checkbox_enable_floating_button",
+                    "checkbox_show_overlay_zoom_toggle_button", "checkbox_remember_zoom_pan");
+        }
+        if (UiHelper.isTelevision(requireContext())) {
+            // A TV has neither windows nor an upright screen
+            remove("checkbox_full_screen", "checkbox_auto_orientation", "checkbox_auto_invert_video_resolution",
+                    "checkbox_enable_view_top_center");
         }
         // Remote desktop mouse mode needs pointer capture. NVIDIA SHIELD devices support raw mouse input with it.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || features.hasSystemFeature("com.nvidia.feature.shield")) {
@@ -511,6 +529,14 @@ public class SettingsFragment extends PreferenceFragmentCompat
         }
     }
 
+    private void chooseFile(ActivityResultLauncher<String[]> launcher) {
+        try {
+            launcher.launch(new String[]{"application/json"});
+        } catch (ActivityNotFoundException e) { // some TVs
+            toast(R.string.backup_no_files_app);
+        }
+    }
+
     private void toast(int text) {
         Toast.makeText(requireContext(), text, Toast.LENGTH_SHORT).show();
     }
@@ -547,8 +573,8 @@ public class SettingsFragment extends PreferenceFragmentCompat
             onClick(page, () -> host().openPage(page, null));
         }
         onClick("option_touch_layouts", () -> startActivity(new Intent(getActivity(), LayoutsActivity.class)));
-        onClick("import_keyboard_file", () -> keyboardFile.launch(new String[]{"application/json"}));
-        onClick("import_special_button_file", () -> specialKeysFile.launch(new String[]{"application/json"}));
+        onClick("import_keyboard_file", () -> chooseFile(keyboardFile));
+        onClick("import_special_button_file", () -> chooseFile(specialKeysFile));
         onClick("export_keyboard_file", this::exportKeyboard);
         onClick("pref_debug_info", () -> startActivity(new Intent(getActivity(), DebugInfoActivity.class)));
         addCustomValues();

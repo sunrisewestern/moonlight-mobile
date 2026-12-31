@@ -8,6 +8,7 @@ import android.app.UiModeManager;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Insets;
@@ -22,6 +23,8 @@ import android.view.WindowManager;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.limelight.AppView;
 import com.limelight.Game;
 import com.limelight.LimeLog;
@@ -129,6 +132,38 @@ public class UiHelper {
         }
     }
 
+    public static boolean isTelevision(Context context) {
+        PackageManager features = context.getPackageManager();
+        return features.hasSystemFeature(PackageManager.FEATURE_TELEVISION)
+                || features.hasSystemFeature(PackageManager.FEATURE_LEANBACK); // API 21
+    }
+
+    /**
+     * An empty list cannot be selected, so a button is when a page opens. This selects the first entry of a list
+     * that was just filled, for the remote control of a TV.
+     */
+    public static void selectFilledList(Activity activity) {
+        View list = activity.findViewById(R.id.fragmentView);
+        if (list != null && isTelevision(activity)) {
+            list.post(list::requestFocus); // the list may have no size yet
+        }
+    }
+
+    /** Material buttons hardly change when they are selected, which nobody can see from a sofa. */
+    private static void frameSelectedButton(View rootView) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            return;
+        }
+        rootView.getViewTreeObserver().addOnGlobalFocusChangeListener((before, now) -> {
+            if (before instanceof MaterialButton || before instanceof FloatingActionButton) {
+                before.setForeground(null);
+            }
+            if (now instanceof MaterialButton || now instanceof FloatingActionButton) {
+                now.setForeground(now.getContext().getDrawable(R.drawable.tv_selected_button));
+            }
+        });
+    }
+
     public static void notifyNewRootView(final Activity activity)
     {
         View rootView = activity.findViewById(android.R.id.content);
@@ -155,6 +190,7 @@ public class UiHelper {
 
             rootView.setPadding(horizontalPaddingPixels, verticalPaddingPixels,
                     horizontalPaddingPixels, verticalPaddingPixels);
+            frameSelectedButton(rootView);
         }
         else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             // Draw under the status bar on Android Q devices

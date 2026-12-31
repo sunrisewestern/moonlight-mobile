@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
@@ -20,6 +21,7 @@ import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.touchlayout.TouchOverlay;
 import com.limelight.utils.KeyConfigHelper;
 import com.limelight.utils.KeyMapper;
+import com.limelight.utils.UiHelper;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -75,6 +77,11 @@ public class GameMenu implements Game.GameMenuCallbacks {
         return game.getResources().getString(id);
     }
 
+
+    /** Without one, nothing on the picture can be tapped, dragged or zoomed. */
+    private boolean hasTouchscreen() {
+        return game.getPackageManager().hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN);
+    }
 
     private void sendKeys(short[] keys) {
         game.sendKeys(keys);
@@ -252,12 +259,14 @@ public class GameMenu implements Game.GameMenuCallbacks {
         if (!game.isInputOnly) {
             options.add(new MenuOption(getString(R.string.game_menu_toggle_hud), true, game::toggleHUD));
         }
-        options.add(new MenuOption(getString(R.string.game_menu_toggle_floating_button), true, game::toggleFloatingButtonVisibility));
-        options.add(new MenuOption(getString(R.string.game_menu_toggle_keyboard_model), true, game::toggleKeyboardController));
-        if (!game.isOnExternalDisplay()) {
-            options.add(new MenuOption(getString(R.string.game_menu_toggle_virtual_model), true, game::toggleVirtualController));
+        if (hasTouchscreen()) {
+            options.add(new MenuOption(getString(R.string.game_menu_toggle_floating_button), true, game::toggleFloatingButtonVisibility));
+            options.add(new MenuOption(getString(R.string.game_menu_toggle_keyboard_model), true, game::toggleKeyboardController));
+            if (!game.isOnExternalDisplay()) {
+                options.add(new MenuOption(getString(R.string.game_menu_toggle_virtual_model), true, game::toggleVirtualController));
+            }
+            options.add(new MenuOption(getString(R.string.game_menu_toggle_virtual_keyboard_model), true, game::toggleFullKeyboard));
         }
-        options.add(new MenuOption(getString(R.string.game_menu_toggle_virtual_keyboard_model), true, game::toggleFullKeyboard));
         options.add(new MenuOption(getString(R.string.game_menu_task_manager), true, () -> sendKeys(new short[]{KeyboardTranslator.VK_LCONTROL, KeyboardTranslator.VK_LSHIFT, KeyboardTranslator.VK_ESCAPE})));
 
         // **FIXED:** This is a UI navigation action, so it should not use withGameFocus.
@@ -266,7 +275,9 @@ public class GameMenu implements Game.GameMenuCallbacks {
             showSpecialKeysMenu();
         }));
 
-        options.add(new MenuOption(getString(R.string.game_menu_switch_touch_sensitivity_model), true, game::switchTouchSensitivity));
+        if (hasTouchscreen()) {
+            options.add(new MenuOption(getString(R.string.game_menu_switch_touch_sensitivity_model), true, game::switchTouchSensitivity));
+        }
         if (device != null) {
             options.addAll(device.getGameMenuOptions());
         }
@@ -324,15 +335,20 @@ public class GameMenu implements Game.GameMenuCallbacks {
                     }
                 }));
 
+        if (UiHelper.isTelevision(game)) {
+            options.add(new MenuOption(getString(R.string.game_menu_unlock_computer), true,
+                    game::unlockComputer));
+        }
+
         options.add(new MenuOption(getString(R.string.game_menu_toggle_keyboard), true,
                 game::toggleKeyboard));
 
-        if (!game.isInputOnly) {
+        if (!game.isInputOnly && hasTouchscreen()) {
             options.add(new MenuOption(getString(game.isZoomModeEnabled() ? R.string.game_menu_disable_zoom_mode : R.string.game_menu_enable_zoom_mode), true,
                     game::toggleZoomMode));
         }
 
-        if (dialogScreenContext == game) {
+        if (dialogScreenContext == game && !UiHelper.isTelevision(game)) {
             options.add(new MenuOption(getString(R.string.game_menu_rotate_screen), true,
                     game::rotateScreen));
         }

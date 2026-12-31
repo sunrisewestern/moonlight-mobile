@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The icon of the app, for the channels on the home screen of a TV. The foreground has the empty border of
+     an adaptive icon, which is cut off here. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/ic_launcher_background"/>
-    <item android:drawable="@drawable/ic_lime_layer"
-          android:bottom="10dp"
-          android:left="10dp"
-          android:right="10dp"
-          android:top="10dp"
-        />
+    <item android:drawable="@drawable/ic_launcher_sky" />
+    <item
+        android:bottom="-14dp"
+        android:drawable="@drawable/ic_launcher_foreground"
+        android:left="-14dp"
+        android:right="-14dp"
+        android:top="-14dp" />
 </layer-list>
