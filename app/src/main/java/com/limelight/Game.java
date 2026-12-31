@@ -711,11 +711,10 @@ public class Game extends LocalizedActivity implements SurfaceHolder.Callback,
                 prefConfig.framePacing = PreferenceConfiguration.FRAME_PACING_BALANCED;
                 LimeLog.info("PreferLowerDelays: preferLowerDelays=true, timeout=500us, pacing=BALANCED");
             } else {
-                // Balanced default
+                // The frame pacing chosen in the settings
                 decoderRenderer.setPreferLowerDelays(false);
                 decoderRenderer.setPreferLowerDelaysTimeoutUs(2000); // 2 ms
-                prefConfig.framePacing = PreferenceConfiguration.FRAME_PACING_BALANCED;
-                LimeLog.info("Balanced: preferLowerDelays=false, timeout=2000us, pacing=BALANCED");
+                LimeLog.info("preferLowerDelays=false, timeout=2000us, pacing=" + prefConfig.framePacing);
             }
         } catch (Throwable ignored) {}
 

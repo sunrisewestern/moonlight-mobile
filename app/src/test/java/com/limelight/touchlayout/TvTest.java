@@ -27,6 +27,7 @@ import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
 
 import androidx.preference.PreferenceFragmentCompat;
+import androidx.preference.PreferenceManager;
 import androidx.test.core.app.ApplicationProvider;
 
 import com.limelight.Game;
@@ -274,6 +275,23 @@ public class TvTest {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
         assertEquals(Arrays.asList("move 50% 20%", "down 1", "up 1"), Mouse.ACTIONS);
         assertTrue(stream.onCheckIsTextEditor());
+    }
+
+    @Test
+    @Config(application = Application.class, shadows = TypedKeys.class)
+    public void theStreamUsesTheChosenFramePacing() {
+        assertEquals(PreferenceConfiguration.FRAME_PACING_MIN_LATENCY, framePacing("latency", false));
+        assertEquals(PreferenceConfiguration.FRAME_PACING_BALANCED, framePacing("balanced", false));
+        assertEquals(PreferenceConfiguration.FRAME_PACING_MAX_SMOOTHNESS, framePacing("smoothness", false));
+        assertEquals("the low latency queue needs the balanced mode",
+                PreferenceConfiguration.FRAME_PACING_BALANCED, framePacing("latency", true));
+    }
+
+    private int framePacing(String chosen, boolean lowLatencyQueue) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit().putString("frame_pacing", chosen)
+                .putBoolean("pref_low_latency_frame_balance", lowLatencyQueue).commit();
+        PreferenceConfiguration used = ReflectionHelpers.getField(startGame(), "prefConfig");
+        return used.framePacing;
     }
 
     private Game startGame() {
