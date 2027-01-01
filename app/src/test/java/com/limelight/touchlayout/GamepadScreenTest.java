@@ -22,6 +22,7 @@ import androidx.test.core.app.ApplicationProvider;
 import com.limelight.Game;
 import com.limelight.GameMenu;
 import com.limelight.R;
+import com.limelight.nvstream.ConnectionContext;
 import com.limelight.nvstream.http.NvApp;
 import com.limelight.shadows.ShadowGameManager;
 import com.limelight.shadows.ShadowMoonBridge;
@@ -34,6 +35,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowDialog;
+import org.robolectric.util.ReflectionHelpers;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -79,6 +81,14 @@ public class GamepadScreenTest {
         assertNotNull(game.getTouchOverlay());
         assertTrue(backdrop(game).getText().toString().contains(context.getString(R.string.gamepad_mode_buttons)));
         assertEquals(View.VISIBLE, backdrop(game).getVisibility());
+    }
+
+    @Test
+    public void thePhoneAnnouncesTheFirstGamepad() {
+        ConnectionContext connection = ReflectionHelpers.getField(open(NvApp.REMOTE_INPUT_UUID, true).conn, "context");
+        assertEquals(1, connection.streamConfig.getAttachedGamepadMask());
+        connection = ReflectionHelpers.getField(open(NvApp.REMOTE_INPUT_UUID, false).conn, "context");
+        assertEquals("it is only a touchpad", 0, connection.streamConfig.getAttachedGamepadMask());
     }
 
     @Test

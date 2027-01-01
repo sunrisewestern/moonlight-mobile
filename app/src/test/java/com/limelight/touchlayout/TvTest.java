@@ -19,8 +19,11 @@ import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.os.Build;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.InputType;
+import android.view.InputDevice;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
@@ -35,10 +38,13 @@ import com.limelight.GameMenu;
 import com.limelight.PcView;
 import com.limelight.ProfilesActivity;
 import com.limelight.R;
+import com.limelight.binding.input.ControllerHandler;
 import com.limelight.binding.input.GameInputDevice;
 import com.limelight.computers.ComputerManagerService;
+import com.limelight.nvstream.ConnectionContext;
 import com.limelight.nvstream.NvConnection;
 import com.limelight.nvstream.http.ComputerDetails;
+import com.limelight.nvstream.input.KeyboardPacket;
 import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.preferences.StreamSettings;
 import com.limelight.shadows.ShadowGameManager;
@@ -54,10 +60,15 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
+import org.robolectric.shadow.api.Shadow;
 import org.robolectric.shadows.ShadowDialog;
+import org.robolectric.shadows.ShadowInputDevice;
+import org.robolectric.shadows.ShadowInputEvent;
+import org.robolectric.shadows.ShadowInputManager;
 import org.robolectric.shadows.ShadowInputMethodManager;
 import org.robolectric.shadows.ShadowToast;
 import org.robolectric.util.ReflectionHelpers;
+import org.robolectric.util.ReflectionHelpers.ClassParameter;
 
 import java.io.IOException;
 import java.lang.reflect.Proxy;
@@ -292,6 +303,128 @@ public class TvTest {
                 .putBoolean("pref_low_latency_frame_balance", lowLatencyQueue).commit();
         PreferenceConfiguration used = ReflectionHelpers.getField(startGame(), "prefConfig");
         return used.framePacing;
+    }
+
+    /**
+     * Remembers which keys and gamepads reach the PC. Use it together with TypedKeys: Robolectric loads Android once
+     * more for every new combination of replaced classes.
+     */
+    @Implements(value = NvConnection.class, isInAndroidSdk = false)
+    public static class HostInput {
+        static final List<String> RECEIVED = new ArrayList<>();
+
+        @Implementation
+        protected void sendKeyboardInput(short key, byte direction, byte modifier, byte flags) {
+            RECEIVED.add((direction == KeyboardPacket.KEY_DOWN ? "key down " : "key up ") + Integer.toHexString(key & 0xFF));
+        }
+
+        @Implementation
+        protected int sendControllerArrivalEvent(byte number, short mask, byte type, int buttons, short capabilities) {
+            RECEIVED.add("new gamepad " + number + " of " + mask);
+            return 0;
+        }
+
+        @Implementation
+        protected void sendControllerInput(short number, short mask, int buttons, byte leftTrigger, byte rightTrigger,
+                                           short leftX, short leftY, short rightX, short rightY) {
+            RECEIVED.add("gamepad " + number + " of " + mask + ": " + buttons);
+        }
+    }
+
+    /** InputDevice.Builder only exists since Android 14, and these tests run on Android 13. */
+    private static InputDevice device(int id, String name, int vendor, int product, int sources) {
+        InputDevice device = ShadowInputDevice.makeInputDeviceNamed(name);
+        ShadowInputDevice shadow = Shadow.extract(device);
+        shadow.setVendorId(vendor);
+        shadow.setProductId(product);
+        ReflectionHelpers.setField(device, "mId", id);
+        ReflectionHelpers.setField(device, "mSources", sources);
+        ReflectionHelpers.setField(device, "mKeyboardType", InputDevice.KEYBOARD_TYPE_NON_ALPHABETIC);
+        ReflectionHelpers.setField(device, "mMotionRanges", new ArrayList<>());
+        if ((sources & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK) {
+            for (int axis : new int[]{MotionEvent.AXIS_X, MotionEvent.AXIS_Y}) {
+                ReflectionHelpers.callInstanceMethod(device, "addMotionRange",
+                        ClassParameter.from(int.class, axis), ClassParameter.from(int.class, InputDevice.SOURCE_JOYSTICK),
+                        ClassParameter.from(float.class, -1f), ClassParameter.from(float.class, 1f),
+                        ClassParameter.from(float.class, 0f), ClassParameter.from(float.class, 0f),
+                        ClassParameter.from(float.class, 0f));
+            }
+        }
+        return device;
+    }
+
+    private void connect(InputDevice device) {
+        ShadowInputManager devices = Shadow.extract(context.getSystemService(Context.INPUT_SERVICE));
+        devices.addInputDevice(device);
+    }
+
+    /** What the PC receives if a key is pressed and released. */
+    private static List<String> press(Game game, InputDevice device, int key) {
+        HostInput.RECEIVED.clear();
+        long now = SystemClock.uptimeMillis();
+        for (int action : new int[]{KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP}) {
+            KeyEvent event = new KeyEvent(now, now + 100, action, key, 0, 0, device.getId(), 0, 0, device.getSources());
+            Shadow.<ShadowInputEvent>extract(event).setDevice(device);
+            if (action == KeyEvent.ACTION_DOWN) {
+                game.handleKeyDown(event);
+            } else {
+                game.handleKeyUp(event);
+            }
+        }
+        return new ArrayList<>(HostInput.RECEIVED);
+    }
+
+    private static int announcedGamepads(Game game) {
+        ConnectionContext connection = ReflectionHelpers.getField(game.conn, "context");
+        return connection.streamConfig.getAttachedGamepadMask();
+    }
+
+    @Test
+    @Config(application = Application.class, shadows = {TypedKeys.class, HostInput.class})
+    public void aTvWithoutAGamepadDoesNotAnnounceOne() {
+        assertTrue("the touch controls are on by default",
+                PreferenceConfiguration.readPreferences(context).onscreenController);
+        Game game = startGame();
+        assertEquals(0, announcedGamepads(game));
+        short active = ReflectionHelpers.callInstanceMethod(
+                ReflectionHelpers.<ControllerHandler>getField(game, "controllerHandler"), "getActiveControllerMask");
+        assertEquals(0, active);
+    }
+
+    @Test
+    @Config(application = Application.class, shadows = {TypedKeys.class, HostInput.class})
+    public void theRemoteControlLeavesTheFirstGamepadToThePhone() {
+        InputDevice remote = device(7, "Chromecast Remote", 0x18d1, 0x9450,
+                InputDevice.SOURCE_KEYBOARD | InputDevice.SOURCE_DPAD);
+        InputDevice remoteOfPhone = device(8, "virtual-remote", 0x18d1, 0x0100,
+                InputDevice.SOURCE_KEYBOARD | InputDevice.SOURCE_DPAD | InputDevice.SOURCE_GAMEPAD);
+        connect(remote);
+        connect(remoteOfPhone);
+        Game game = startGame();
+        ReflectionHelpers.setField(game, "grabbedInput", true); // as soon as the stream is there
+        for (InputDevice device : Arrays.asList(remote, remoteOfPhone)) {
+            assertEquals(Arrays.asList("key down 26", "key up 26"), press(game, device, KeyEvent.KEYCODE_DPAD_UP));
+            assertEquals(Arrays.asList("key down d", "key up d"),
+                    press(game, device, KeyEvent.KEYCODE_DPAD_CENTER));
+            assertTrue("opens the menu", press(game, device, KeyEvent.KEYCODE_BACK).isEmpty());
+        }
+    }
+
+    @Test
+    @Config(application = Application.class, shadows = {TypedKeys.class, HostInput.class})
+    public void aRealGamepadOnATvStaysAGamepad() {
+        int buttons = InputDevice.SOURCE_KEYBOARD | InputDevice.SOURCE_DPAD | InputDevice.SOURCE_GAMEPAD;
+        InputDevice gamepad = device(9, "Gamepad", 0x045e, 0x02fd, buttons | InputDevice.SOURCE_JOYSTICK);
+        InputDevice gamepadWithoutSticks = device(10, "Old gamepad", 0x2dc8, 0x0001, buttons);
+        connect(gamepad);
+        connect(gamepadWithoutSticks);
+        Game game = startGame();
+        assertEquals("only the one with sticks is counted", 1, announcedGamepads(game));
+        for (InputDevice device : Arrays.asList(gamepad, gamepadWithoutSticks)) {
+            boolean isGameController = ReflectionHelpers.callInstanceMethod(game, "isGameController",
+                    ClassParameter.from(InputDevice.class, device));
+            assertTrue(device.getName(), isGameController);
+        }
     }
 
     private Game startGame() {

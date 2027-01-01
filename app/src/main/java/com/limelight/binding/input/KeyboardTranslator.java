@@ -255,6 +255,7 @@ public class KeyboardTranslator implements InputManager.InputDeviceListener {
                 break;
                 
             case KeyEvent.KEYCODE_ENTER:
+            case KeyEvent.KEYCODE_DPAD_CENTER: // OK on a remote control
                 translated = 0x0d;
                 break;
 

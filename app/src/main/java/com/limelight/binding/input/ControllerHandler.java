@@ -207,7 +207,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         // its initial InputEvent, we will move these from this set onto the
         // currentControllers set which will allow them to properly unplug
         // if they are removed.
-        initialControllers = getAttachedControllerMask(activityContext);
+        initialControllers = getAttachedControllerMask(activityContext, prefConfig);
 
         // Register ourselves for input device notifications
         inputManager.registerInputDeviceListener(this, null);
@@ -330,6 +330,21 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         return (device.getSources() & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD;
     }
 
+    /**
+     * Whether this device of a TV is a remote control. Its arrow keys would otherwise announce a gamepad to the
+     * host, and games that only listen to the first one would ignore the phone or gamepad that joins later.
+     */
+    public static boolean isRemoteControl(InputDevice device) {
+        if (device == null || hasJoystickAxes(device)
+                || (device.getSources() & InputDevice.SOURCE_DPAD) != InputDevice.SOURCE_DPAD
+                || device.getKeyboardType() == InputDevice.KEYBOARD_TYPE_ALPHABETIC) {
+            return false;
+        }
+        // The remote control in the Google TV app of a phone claims to have the buttons of a gamepad
+        boolean isVirtualRemote = device.getVendorId() == 0x18d1 && device.getProductId() == 0x0100;
+        return isVirtualRemote || !hasGamepadButtons(device);
+    }
+
     public static boolean isGameControllerDevice(InputDevice device) {
         if (device == null) {
             return true;
@@ -366,7 +381,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         return device.getKeyboardType() != InputDevice.KEYBOARD_TYPE_ALPHABETIC;
     }
 
-    public static short getAttachedControllerMask(Context context) {
+    /** The settings have to be the ones of this stream, which has no touch controls on a TV. */
+    public static short getAttachedControllerMask(Context context, PreferenceConfiguration prefConfig) {
         int count = 0;
         short mask = 0;
 
@@ -385,7 +401,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
 
         // Count all USB devices that match our drivers
-        if (PreferenceConfiguration.readPreferences(context).usbDriver) {
+        if (prefConfig.usbDriver) {
             UsbManager usbManager = (UsbManager) context.getSystemService(Context.USB_SERVICE);
             if (usbManager != null) {
                 for (UsbDevice dev : usbManager.getDeviceList().values()) {
@@ -400,7 +416,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             }
         }
 
-        if (PreferenceConfiguration.readPreferences(context).onscreenController) {
+        if (prefConfig.onscreenController) {
             LimeLog.info("Counting OSC gamepad");
             mask |= 1;
         }

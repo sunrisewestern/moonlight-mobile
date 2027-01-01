@@ -748,7 +748,7 @@ public class Game extends LocalizedActivity implements SurfaceHolder.Callback,
             }
         }
 
-        int gamepadMask = ControllerHandler.getAttachedControllerMask(this);
+        int gamepadMask = ControllerHandler.getAttachedControllerMask(this, prefConfig);
         if (!prefConfig.multiController) {
             // Always set gamepad 1 present for when multi-controller is
             // disabled for games that don't properly support detection
@@ -2162,6 +2162,12 @@ public class Game extends LocalizedActivity implements SurfaceHolder.Callback,
 
     @Override
     public boolean handleKeyDown(KeyEvent event) {
+    /** The remote control of a TV is a keyboard for the host. */
+    private boolean isGameController(InputDevice device) {
+        return ControllerHandler.isGameControllerDevice(device)
+                && !(ControllerHandler.isRemoteControl(device) && UiHelper.isTelevision(this));
+    }
+
         // Pass-through virtual navigation keys
         if ((event.getFlags() & KeyEvent.FLAG_VIRTUAL_HARD_KEY) != 0) {
             return false;
@@ -2196,7 +2202,7 @@ public class Game extends LocalizedActivity implements SurfaceHolder.Callback,
 
         boolean handled = false;
 
-        if (ControllerHandler.isGameControllerDevice(event.getDevice())) {
+        if (isGameController(event.getDevice())) {
             // Always try the controller handler first, unless it's an alphanumeric keyboard device.
             // Otherwise, controller handler will eat keyboard d-pad events.
             if (controllerHandler != null) {
@@ -2289,7 +2295,7 @@ public class Game extends LocalizedActivity implements SurfaceHolder.Callback,
         }
 
         boolean handled = false;
-        if (ControllerHandler.isGameControllerDevice(event.getDevice())) {
+        if (isGameController(event.getDevice())) {
             // Always try the controller handler first, unless it's an alphanumeric keyboard device.
             // Otherwise, controller handler will eat keyboard d-pad events.
             if (controllerHandler != null) {
