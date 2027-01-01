@@ -43,6 +43,7 @@
     <string name="osc_configure">調整按鍵</string>
     <string name="osc_move">移動</string>
     <string name="osc_resize">調整大小</string>
+    <string name="applist_running">正在執行</string>
     <string name="details_name">名稱</string>
     <string name="details_state">狀態</string>
     <string name="details_state_online">線上</string>

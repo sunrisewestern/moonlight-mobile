@@ -23,16 +23,20 @@ import android.view.MenuItem;
 import android.view.View;
 import android.widget.AbsListView;
 import android.widget.AdapterView;
+import android.widget.TextView;
 
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
+import androidx.preference.PreferenceManager;
 import androidx.preference.TwoStatePreference;
 import androidx.test.core.app.ApplicationProvider;
 
 import com.limelight.AppView;
+import com.limelight.Game;
 import com.limelight.R;
 import com.limelight.computers.ComputerManagerService;
 import com.limelight.nvstream.http.ComputerDetails;
+import com.limelight.nvstream.http.NvApp;
 import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.preferences.StreamSettings;
 import com.limelight.shadows.ShadowGameManager;
@@ -49,6 +53,7 @@ import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowActivity;
 import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowToast;
+import org.robolectric.util.ReflectionHelpers;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -63,9 +68,12 @@ import java.util.List;
 @Config(sdk = 33, shadows = {ShadowMoonBridge.class, ShadowGameManager.class}, qualifiers = "zh-rCN")
 public class EntryPointsTest {
     private static final String HOST = "5b0a7f3e-0000-4000-8000-1f2e3d4c5b6a";
+    private static final String POE = "53544541-4d00-5000-8000-000000291d5a";
+    private static final String ELDEN_RING = "53544541-4d00-5000-8000-0000001315b2";
 
     private Context context;
     private LayoutStore store;
+    private ComputerDetails computer;
 
     @Before
     public void setUp() {
@@ -108,14 +116,17 @@ public class EntryPointsTest {
 
     /** Opens the app list of a host, which was visited before. */
     private AppView openAppList() throws IOException {
+        return openAppList("<App><AppTitle>Desktop</AppTitle><ID>1</ID></App>"
+                + "<App><AppTitle>Path of Exile 2</AppTitle><ID>2</ID></App>", 2);
+    }
+
+    private AppView openAppList(String apps, int count) throws IOException {
         File list = new File(context.getCacheDir(), "applist/" + HOST);
-        assertTrue(list.getParentFile().mkdirs());
+        assertTrue(list.getParentFile().isDirectory() || list.getParentFile().mkdirs());
         try (FileOutputStream out = new FileOutputStream(list)) {
-            out.write(("<root status_code=\"200\">"
-                    + "<App><AppTitle>Desktop</AppTitle><ID>1</ID></App>"
-                    + "<App><AppTitle>Path of Exile 2</AppTitle><ID>2</ID></App></root>").getBytes(StandardCharsets.UTF_8));
+            out.write(("<root status_code=\"200\">" + apps + "</root>").getBytes(StandardCharsets.UTF_8));
         }
-        ComputerDetails computer = new ComputerDetails();
+        computer = new ComputerDetails();
         computer.uuid = HOST;
         computer.name = "PC";
         ComputerManagerService.ComputerManagerBinder binder = mock(ComputerManagerService.ComputerManagerBinder.class);
@@ -129,9 +140,35 @@ public class EntryPointsTest {
                 .putExtra(AppView.UUID_EXTRA, HOST).putExtra(AppView.NAME_EXTRA, "PC")).setup().get();
         TestApp.waitUntil(() -> {
             AbsListView grid = activity.findViewById(R.id.fragmentView);
-            return grid != null && grid.getAdapter() != null && grid.getAdapter().getCount() == 2;
+            return grid != null && grid.getAdapter() != null && grid.getAdapter().getCount() == count;
         });
         return activity;
+    }
+
+    /** Vibepollo lists the game that another device has started a second time. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "zh-rCN-w412dp-h915dp-port-420dpi")
+    public void theCopyOfARunningGameIsMarked() throws IOException {
+        for (boolean small : new boolean[]{false, true}) {
+            PreferenceManager.getDefaultSharedPreferences(context).edit()
+                    .putBoolean("checkbox_small_icon_mode", small).commit();
+            AppView activity = openAppList("<App><AppTitle>     Path of Exile 2</AppTitle><UUID>"
+                    + NvApp.VIBEPOLLO_RUNNING_GAME_UUID + "</UUID><IDX>0</IDX><ID>682142914</ID></App>"
+                    + "<App><AppTitle>Path of Exile 2</AppTitle><UUID>53544541-4d00-5000-8000-000000291d5a</UUID>"
+                    + "<IDX>1</IDX><ID>1755884738</ID></App>", 2);
+            TestApp.layOut(activity.getWindow().getDecorView(), 1081, 2401);
+            ScreensTest.save(activity.getWindow().getDecorView(), small ? "app_list_running_small" : "app_list_running");
+
+            AbsListView grid = activity.findViewById(R.id.fragmentView);
+            TextView copy = grid.getChildAt(0).findViewById(R.id.grid_running);
+            assertEquals(View.VISIBLE, copy.getVisibility());
+            assertEquals("正在运行", copy.getText().toString());
+            assertEquals("the game itself", View.GONE,
+                    grid.getChildAt(1).findViewById(R.id.grid_running).getVisibility());
+            View recycled = grid.getAdapter().getView(1, grid.getChildAt(0), grid);
+            assertEquals("a tile that is used again", View.GONE, recycled.findViewById(R.id.grid_running).getVisibility());
+        }
     }
 
     @Test
@@ -156,16 +193,9 @@ public class EntryPointsTest {
         assertEquals(context.getString(R.string.pair_pc_offline), ShadowToast.getTextOfLatestToast());
     }
 
-    @Test
-    public void everyAppOfAHostCanGetAnotherCharacter() throws IOException {
-        TouchGame game = store.library().games.get(0);
-        TouchLayout first = game.layouts.get(0), second = LayoutStore.duplicate(first, "女巫");
-        game.layouts.add(second);
-        AppView activity = openAppList();
+    /** Holds an app in the list and lets the user choose its layout. */
+    private AlertDialog openLayoutChoice(AppView activity, int position) {
         AbsListView grid = activity.findViewById(R.id.fragmentView);
-        int position = grid.getAdapter().getItem(1).toString().contains("Exile") ? 1 : 0;
-        assertEquals("Path of Exile 2", grid.getAdapter().getItem(position).toString());
-
         AdapterView.AdapterContextMenuInfo info = new AdapterView.AdapterContextMenuInfo(grid, position, position);
         List<MenuItem> items = new ArrayList<>();
         ContextMenu menu = mock(ContextMenu.class);
@@ -186,8 +216,20 @@ public class EntryPointsTest {
         }
         assertNotNull(chosen);
         assertTrue(activity.onContextItemSelected(chosen));
+        return (AlertDialog) ShadowDialog.getLatestDialog();
+    }
 
-        AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
+    @Test
+    public void everyAppOfAHostCanGetAnotherCharacter() throws IOException {
+        TouchGame game = store.library().games.get(0);
+        TouchLayout first = game.layouts.get(0), second = LayoutStore.duplicate(first, "女巫");
+        game.layouts.add(second);
+        AppView activity = openAppList();
+        AbsListView grid = activity.findViewById(R.id.fragmentView);
+        int position = grid.getAdapter().getItem(1).toString().contains("Exile") ? 1 : 0;
+        assertEquals("Path of Exile 2", grid.getAdapter().getItem(position).toString());
+
+        AlertDialog dialog = openLayoutChoice(activity, position);
         assertEquals(0, dialog.getListView().getCheckedItemPosition());
         assertEquals(game.name + " · 女巫", dialog.getListView().getAdapter().getItem(1));
         shadowOf(dialog).clickOnItem(1);
@@ -197,6 +239,50 @@ public class EntryPointsTest {
         TestApp.forgetInstances();
         assertEquals("saved", second.id,
                 LayoutStore.get(context).layoutFor(TouchLibrary.appKey(HOST, null, 2), "Path of Exile 2").id);
+    }
+
+    /** What the host lists while another device runs this game. */
+    private static String listWithCopy(String name, int copyId) {
+        return "<App><AppTitle>     " + name + "</AppTitle><UUID>" + NvApp.VIBEPOLLO_RUNNING_GAME_UUID
+                + "</UUID><IDX>0</IDX><ID>" + copyId + "</ID></App>"
+                + "<App><AppTitle>Path of Exile 2</AppTitle><UUID>" + POE + "</UUID><IDX>1</IDX><ID>2</ID></App>"
+                + "<App><AppTitle>Elden Ring</AppTitle><UUID>" + ELDEN_RING + "</UUID><IDX>2</IDX><ID>3</ID></App>";
+    }
+
+    /** Taps the first app in the list and returns the layout on the stream. */
+    private TouchLayout layoutAfterTap(AppView activity) {
+        computer.state = ComputerDetails.State.ONLINE;
+        computer.activeAddress = new ComputerDetails.AddressTuple("192.168.1.2", 47989);
+        AbsListView grid = activity.findViewById(R.id.fragmentView);
+        grid.performItemClick(grid.getAdapter().getView(0, null, grid), 0, 0);
+        Intent started = shadowOf(activity).getNextStartedActivity();
+        assertEquals("the host has to know that this is the copy", NvApp.VIBEPOLLO_RUNNING_GAME_UUID,
+                started.getStringExtra(Game.EXTRA_APP_UUID));
+        shadowOf((android.app.Application) context).declareComponentUnbindable( // only exists on devices of NVIDIA
+                new ComponentName("com.nvidia.blakepairing", "com.nvidia.blakepairing.AccessoryService"));
+        Game game = Robolectric.buildActivity(Game.class, started).create().get();
+        TestApp.runMainThread(50);
+        return ReflectionHelpers.getField(game.getTouchOverlay(), "layout");
+    }
+
+    /** All copies have the same UUID, whatever game is running. */
+    @Test
+    public void theCopyOfARunningGameHasTheLayoutOfTheGame() throws IOException {
+        TouchGame game = store.library().games.get(0);
+        TouchLayout witch = LayoutStore.duplicate(game.layouts.get(0), "女巫");
+        game.layouts.add(witch);
+
+        AppView activity = openAppList(listWithCopy("Path of Exile 2", 1073741826), 3);
+        shadowOf(openLayoutChoice(activity, 0)).clickOnItem(1);
+        TestApp.runMainThread(50);
+        assertEquals("chosen for the game", witch.id, store.library().apps.get(TouchLibrary.appKey(HOST, POE, 2)));
+        assertSame(witch, layoutAfterTap(activity));
+
+        TouchLayout other = layoutAfterTap(openAppList(listWithCopy("Elden Ring", 1073741827), 3));
+        assertTrue("another game", store.library().gameOf(other.id).fallback);
+
+        NvApp removed = new NvApp("Removed", NvApp.VIBEPOLLO_RUNNING_GAME_UUID, 5, false);
+        assertEquals("not in the list anymore", HOST + "/5", TouchLibrary.appKey(HOST, removed));
     }
 
     @Test

@@ -276,6 +276,8 @@ public class Game extends LocalizedActivity implements SurfaceHolder.Callback,
     public static final String EXTRA_VDISPLAY = "VirtualDisplay";
     public static final String EXTRA_SERVER_COMMANDS = "ServerCommands";
     public static final String EXTRA_DISPLAY_ID = "DisplayID";
+    /** For which app the touch layout is remembered. */
+    public static final String EXTRA_LAYOUT_KEY = "LayoutKey";
     /** Shows the touch controls, whatever the settings say. */
     public static final String EXTRA_SHOW_CONTROLS = "ShowControls";
 
@@ -1165,7 +1167,7 @@ public class Game extends LocalizedActivity implements SurfaceHolder.Callback,
     private void initTouchOverlay() {
         touchOverlay = new TouchOverlay((FrameLayout)rootView,
                 new StreamHost(this, controllerHandler, streamContainer.getSurfaceView()),
-                TouchLibrary.appKey(getIntent().getStringExtra(EXTRA_PC_UUID), appUUID, appId), appName);
+                getIntent().getStringExtra(EXTRA_LAYOUT_KEY), appName);
         useLayoutOfWatchedGame();
         updateTouchBlocking();
         touchOverlay.show();
@@ -2160,14 +2162,14 @@ public class Game extends LocalizedActivity implements SurfaceHolder.Callback,
         return handleKeyDown(event) || super.onKeyDown(keyCode, event);
     }
 
-    @Override
-    public boolean handleKeyDown(KeyEvent event) {
     /** The remote control of a TV is a keyboard for the host. */
     private boolean isGameController(InputDevice device) {
         return ControllerHandler.isGameControllerDevice(device)
                 && !(ControllerHandler.isRemoteControl(device) && UiHelper.isTelevision(this));
     }
 
+    @Override
+    public boolean handleKeyDown(KeyEvent event) {
         // Pass-through virtual navigation keys
         if ((event.getFlags() & KeyEvent.FLAG_VIRTUAL_HARD_KEY) != 0) {
             return false;

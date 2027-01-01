@@ -43,5 +43,20 @@
                 android:textSize="14sp" />
         </RelativeLayout>
 
+        <TextView
+            android:id="@+id/grid_running"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:background="#4F378B"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:padding="3dp"
+            android:text="@string/applist_running"
+            android:textColor="#EADDFF"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
     </androidx.cardview.widget.CardView>
 </RelativeLayout>

@@ -2,6 +2,8 @@ package com.limelight.nvstream.http;
 
 import com.limelight.LimeLog;
 
+import java.util.List;
+
 public class NvApp {
     /** Only accepts input for the game that is running. Apollo lists it if its input only mode is on. */
     public static final String REMOTE_INPUT_UUID = "8CB5C136-DA67-4F99-B4A1-F9CD35005CF4";
@@ -15,6 +17,7 @@ public class NvApp {
     private int appIndex;
     private boolean initialized;
     private boolean hdrSupported;
+    private NvApp original = this;
     
     public NvApp() {}
     
@@ -101,6 +104,26 @@ public class NvApp {
     /** Whether this only stands for the running game, which is in the list with its own UUID as well. */
     public boolean isRunningGame() {
         return VIBEPOLLO_RUNNING_GAME_UUID.equalsIgnoreCase(appUUID);
+    }
+
+    /** The game that this is a copy of, or this itself. */
+    public NvApp getOriginal() {
+        return original;
+    }
+
+    /** Finds the games that the copies in the list of a host stand for. */
+    static void findOriginals(List<NvApp> apps) {
+        for (NvApp copy : apps) {
+            if (!copy.isRunningGame()) {
+                continue;
+            }
+            for (NvApp app : apps) {
+                if (!app.isRunningGame() && app.getPlainName().equals(copy.getPlainName())) {
+                    copy.original = app;
+                    break;
+                }
+            }
+        }
     }
 
     /** The name without the spaces and invisible characters that some hosts add to sort their list. */

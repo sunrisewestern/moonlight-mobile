@@ -134,6 +134,8 @@ On the combat page, touches between the buttons do nothing. The menu page is a t
 
 Leaving this mode only disconnects the phone. The game keeps running on the big screen.
 
+While another device runs a game, Vibepollo lists it twice on the phone. The entry marked **Running** shows the picture of that game on the phone. You do not need it for the gamepad.
+
 ## AI assistant
 
 1. Add an AI service in **Settings → AI assistant**: Claude, OpenAI, Gemini, DeepSeek, Qwen, Kimi, GLM and others. Enter your own API key and choose a model. Ollama or LM Studio on your own PC work as well, and so does any service that is compatible with the API of OpenAI or Anthropic.

@@ -1,5 +1,7 @@
 package com.limelight.touchlayout;
 
+import com.limelight.nvstream.http.NvApp;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -28,6 +30,13 @@ public class TouchLibrary {
     /** Identifies an app of a host in {@link #apps}. */
     public static String appKey(String hostUuid, String appUuid, int appId) {
         return hostUuid + "/" + (appUuid == null || appUuid.isEmpty() ? String.valueOf(appId) : appUuid);
+    }
+
+    /** The same for an app in the list of a host. A copy of the running game counts as the game itself. */
+    public static String appKey(String hostUuid, NvApp app) {
+        NvApp game = app.getOriginal();
+        // All copies have the same UUID, but not the same ID
+        return appKey(hostUuid, game.isRunningGame() ? null : game.getAppUUID(), game.getAppId());
     }
 
     public TouchLayout findLayout(String layoutId) {

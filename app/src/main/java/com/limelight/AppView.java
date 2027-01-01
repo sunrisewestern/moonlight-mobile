@@ -595,7 +595,7 @@ public class AppView extends LocalizedActivity implements AdapterFragmentCallbac
             }
 
             case TOUCH_LAYOUT_ID:
-                LayoutsActivity.chooseFor(this, TouchLibrary.appKey(uuidString, app.app.getAppUUID(), app.app.getAppId()),
+                LayoutsActivity.chooseFor(this, TouchLibrary.appKey(uuidString, app.app),
                         app.app.getAppName());
                 return true;
 

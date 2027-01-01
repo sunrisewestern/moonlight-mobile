@@ -47,6 +47,9 @@
     <string name="osc_configure">Adjust button</string>
     <string name="osc_move">Move</string>
     <string name="osc_resize">Resize</string>
+    <!-- On the second entry of a game that another device has started -->
+    <string name="applist_running">Running</string>
+
     <!-- Details of a computer or an app -->
     <string name="details_name">Name</string>
     <string name="details_state">State</string>

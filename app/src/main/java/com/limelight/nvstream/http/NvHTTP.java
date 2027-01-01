@@ -776,6 +776,7 @@ public class NvHTTP {
                 i.remove();
             }
         }
+        NvApp.findOriginals(appList);
         
         return appList;
     }

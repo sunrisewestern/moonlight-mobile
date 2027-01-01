@@ -23,6 +23,7 @@ import com.limelight.nvstream.http.NvApp;
 import com.limelight.nvstream.http.NvHTTP;
 import com.limelight.nvstream.jni.MoonBridge;
 import com.limelight.preferences.PreferenceConfiguration;
+import com.limelight.touchlayout.TouchLibrary;
 
 import org.xmlpull.v1.XmlPullParserException;
 
@@ -111,6 +112,7 @@ public class ServerHelper {
         gameIntent.putExtra(Game.EXTRA_APP_UUID, app.getAppUUID());
         gameIntent.putExtra(Game.EXTRA_APP_ID, app.getAppId());
         gameIntent.putExtra(Game.EXTRA_APP_HDR, app.isHdrSupported());
+        gameIntent.putExtra(Game.EXTRA_LAYOUT_KEY, TouchLibrary.appKey(computer.uuid, app));
         gameIntent.putExtra(Game.EXTRA_UNIQUEID, managerBinder.getUniqueId());
         gameIntent.putExtra(Game.EXTRA_PC_UUID, computer.uuid);
         gameIntent.putExtra(Game.EXTRA_PC_NAME, computer.name);

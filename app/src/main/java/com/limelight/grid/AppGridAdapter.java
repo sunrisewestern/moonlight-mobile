@@ -183,6 +183,9 @@ public class AppGridAdapter extends GenericGridAdapter<AppView.AppObject> {
             gridMask.setBackgroundColor(0x00000000);
         }
 
+        // Some hosts list the game that another device has started a second time
+        parentView.findViewById(R.id.grid_running).setVisibility(obj.app.isRunningGame() ? View.VISIBLE : View.GONE);
+
         if (obj.isHidden) {
             parentView.setAlpha(0.40f);
         }
