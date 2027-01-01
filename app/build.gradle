@@ -148,6 +148,8 @@ android {
 
     testOptions {
         unitTests.includeAndroidResources = true
+        // Robolectric keeps several copies of Android in memory, the default of 512 MB is not enough
+        unitTests.all { maxHeapSize = '2g' }
     }
 }
 
